@@ -1587,7 +1587,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.2-presets-dec5';
+var VERSION='v7.2a-presets-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3976,7 +3976,7 @@ function presetId(){ var v=''; try{ v=localStorage.getItem('sw_preset')||''; }ca
 function presetDefs(){ var id=presetId(); return id?E.presetSeats(id):null; }
 function pzLoadPrices(){ if(PZ.asked||typeof fetch!=='function') return; PZ.asked=true;
   fetch(E.API+'/models',{credentials:'omit',referrerPolicy:'no-referrer'}).then(function(r){ return r.json(); }).then(function(j){ var p={};
-    (j.data||[]).forEach(function(m){ if(m&&m.id&&m.pricing&&E.PRESET_PRICES[m.id]){ var a=+m.pricing.prompt*1e6, b=+m.pricing.completion*1e6, w=+m.pricing.web_search||0; if(a>=0&&b>=0) p[m.id]=[a,b,w||E.PRESET_PRICES[m.id][2]||0]; } });
+    (j.data||[]).forEach(function(m){ if(m&&m.id&&m.pricing&&E.PRESET_PRICES[m.id]){ var a=+m.pricing.prompt*1e6, b=+m.pricing.completion*1e6, w=+m.pricing.web_search||0; var sw=E.PRESET_PRICES[m.id][2]; if(a>=0&&b>=0) p[m.id]=[a,b,sw?(w||sw):0]; } });
     if(Object.keys(p).length){ PZ.prices=Object.assign({},E.PRESET_PRICES,p); PZ.live=true; pzPaint(); } }).catch(function(){}); }
 function pzMoney(v){ return v<0.995?'$'+v.toFixed(2):'$'+v.toFixed(2); }
 function pzCost(defs){ return E.presetCost(defs, PZ.prices||E.PRESET_PRICES); }
@@ -3989,14 +3989,14 @@ function presetsInit(host){ if(!host||$('swPresets')) return; var d=document.cre
   row.innerHTML=chips.map(function(c){ return '<button type="button" class="pz-c" data-p="'+esc(c.id)+'">'+esc(c.name)+'</button>'; }).join('');
   row.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ var id=b.dataset.p||''; pzSet(id===presetId()?'':id); }); });
   pzPaint(); pzLoadPrices(); }
-function pzPaint(){ var row=$('swPzRow'), info=$('swPzInfo'); if(!row||!info) return; var id=presetId(), pm=pickMode();
+function pzPaint(){ var row=$('swPzRow'), info=$('swPzInfo'); if(!row||!info) return; var wasOpen=!!info.querySelector('.pz-d[open]'); var id=presetId(), pm=pickMode();
   row.querySelectorAll('button').forEach(function(b){ var on=(b.dataset.p||'')===id&&(id||pm==='table'); b.classList.toggle('on',!!on); b.setAttribute('aria-pressed',on?'true':'false'); });
   var defs=id?E.presetSeats(id):E.SEATS.map(function(x){ return {key:x.key,name:x.name,model:x.model,why:x.power}; });
   var p=id?E.presetOf(id):null, c=pzCost(defs), mode=(typeof SIMPLE!=='undefined'&&SIMPLE.mode==='full')?'full':'instant';
   if(!id&&pm!=='table'){ info.innerHTML='<p class="pz-m">Pick one to seat only the AIs that test best on that kind of question.</p>'; return; }
   info.innerHTML='<div class="pz-h"><b>'+esc(p?p.title:'Everything: all 7 AIs')+'</b><span class="pz-cost">About '+pzMoney(c.instant)+' a run (Instant) · '+pzMoney(c.full)+' (Full)</span></div>'+
     (p?'<p class="pz-m">'+esc(p.about)+'</p>':'')+
-    '<details class="pz-d"><summary>Who sits and why</summary><ul>'+defs.map(function(d,i){ var sc=c.seats[i]||{cost:0}; return '<li><b>'+esc(d.name)+'</b> <code>'+esc(String(d.model).split('/').pop())+'</code> <span class="pz-sc">~'+pzMoney(sc.cost)+'</span><br>'+esc(d.why||'')+'</li>'; }).join('')+
+    '<details class="pz-d"'+(wasOpen?' open':'')+'><summary>Who sits and why</summary><ul>'+defs.map(function(d,i){ var sc=c.seats[i]||{cost:0}; return '<li><b>'+esc(d.name)+'</b> <code>'+esc(String(d.model).split('/').pop())+'</code> <span class="pz-sc">~'+pzMoney(sc.cost)+'</span><br>'+esc(d.why||'')+'</li>'; }).join('')+
     '</ul><p class="pz-f">Estimates from '+(PZ.live?'live':'Dec 5')+' OpenRouter prices. The real cost shows live while it runs.'+(mode==='full'?' Full runs debate longer and cost more.':'')+'</p></details>'; }
 function teamCount(){ var pd=presetDefs(); if(pd) return pd.length; var k=teamKeys(); return k?k.length:E.SEATS.length; }
 function teamWords(cap){ var n=teamCount(), w=n===1?'your one AI':n===E.SEATS.length?'all seven AIs':'your '+n+' AIs'; return cap?w.charAt(0).toUpperCase()+w.slice(1):w; }
