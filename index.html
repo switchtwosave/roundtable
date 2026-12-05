@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Switch AI Oracle</title>
+<style>html,body{margin:0;height:100%;background:#070d1c;color:#eef2ff;font:16px system-ui}.lk{min-height:100%;display:grid;place-items:center}.lk form{background:#0f1a33;border:1px solid #2a3a66;border-radius:16px;padding:28px;width:min(360px,90vw);display:grid;gap:12px}.lk h1{margin:0;font-size:20px}.lk input{font:16px system-ui;padding:12px;border-radius:10px;border:1px solid #3a4a7a;background:#0a1226;color:#fff}.lk button{font:600 16px system-ui;padding:12px;border-radius:10px;border:0;background:#5b7cff;color:#fff;cursor:pointer}.lk button:disabled{opacity:.6}.lk p{margin:0;font-size:14px;color:#b8c3e6;min-height:1.2em}</style></head>
+<body><div class="lk"><form id="lkF"><h1>Switch AI Oracle</h1><input type="text" name="username" value="roundtable" autocomplete="username" hidden><input id="lkP" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required autofocus><button id="lkB">Unlock</button><p id="lkM"></p></form></div>
+<script>
+function swLockCore(){
+  var B=function(s){ var b=atob(s), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
+  var wrap=null;
+  function getWrap(){ return wrap?Promise.resolve(wrap):fetch('lock.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('nolock'); return r.json(); }).then(function(j){ wrap=j; return j; }); }
+  function unwrap(pw){ return getWrap().then(function(w){
+    return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey'])
+      .then(function(base){ return crypto.subtle.deriveKey({name:'PBKDF2',salt:B(w.salt),iterations:w.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']); })
+      .then(function(kek){ return crypto.subtle.decrypt({name:'AES-GCM',iv:B(w.iv)},kek,B(w.ct)); }); }); }
+  function openApp(raw){ return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']).then(function(K){
+    return fetch('app.enc',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('noapp'); return r.arrayBuffer(); }).then(function(buf){ var u=new Uint8Array(buf);
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12)); }); })
+    .then(function(gz){ return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }); }
+  return {unwrap:unwrap, getWrap:getWrap, openApp:openApp};
+}
+function swRelock(core){
+  var ov=null, hidden=[];
+  function lock(){ if(ov) return;
+    ov=document.createElement('div'); ov.id='swLockOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Locked');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(5,9,20,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:grid;place-items:center;font:16px system-ui;color:#eef2ff';
+    ov.innerHTML='<form style="background:#0f1a33;border:1px solid #2a3a66;border-radius:16px;padding:24px;width:min(340px,90vw);display:grid;gap:10px"><b style="font-size:18px">Locked</b><span style="font-size:14px;color:#b8c3e6">Locked after your last answer. Type your password to see it.</span><input type="text" name="username" value="roundtable" autocomplete="username" hidden><input type="password" autocomplete="current-password" aria-label="Password" style="font:16px system-ui;padding:12px;border-radius:10px;border:1px solid #3a4a7a;background:#0a1226;color:#fff"><button style="font:600 16px system-ui;padding:12px;border-radius:10px;border:0;background:#5b7cff;color:#fff;cursor:pointer">Unlock</button><span class="m" style="font-size:14px;color:#ffb4b4;min-height:1.2em"></span></form>';
+    hidden=[].slice.call(document.body.children).filter(function(el){ return !el.inert; }); hidden.forEach(function(el){ el.inert=true; });
+    document.body.appendChild(ov);
+    var f=ov.querySelector('form'), i=ov.querySelector('input[type=password]'), m=ov.querySelector('.m'); setTimeout(function(){ try{ i.focus(); }catch(x){} },60);
+    ov.addEventListener('keydown',function(e){ e.stopPropagation(); },true);
+    f.addEventListener('submit',function(e){ e.preventDefault(); var pw=i.value; m.style.color='#b8c3e6'; m.textContent='Checking…';
+      core.unwrap(pw).then(function(){ pw=''; i.value=''; hidden.forEach(function(el){ el.inert=false; }); hidden=[]; ov.remove(); ov=null; },
+        function(){ pw=''; i.value=''; m.style.color='#ffb4b4'; m.textContent='That password did not work.'; }); }); }
+  window.SW_LOCK=lock;
+  window.SW_AFTER_ANSWER=function(){ setTimeout(lock,400); };
+}
+
+(function(){
+  var core=swLockCore(), f=document.getElementById('lkF'), p=document.getElementById('lkP'), b=document.getElementById('lkB'), m=document.getElementById('lkM');
+  core.getWrap().catch(function(){ m.textContent='This page is not set up yet.'; b.disabled=true; });
+  f.addEventListener('submit',function(e){ e.preventDefault(); var pw=p.value; b.disabled=true; m.textContent='Unlocking…';
+    core.unwrap(pw).then(function(raw){ pw=''; p.value=''; m.textContent='Opening the app…'; return core.openApp(raw); },
+      function(err){ pw=''; p.value=''; b.disabled=false; m.textContent=(err&&err.message==='nolock')?'This page is not set up yet.':'That password did not work.'; p.focus(); throw null; })
+    .then(function(app){
+      var add='<script>('+swRelock.toString()+')(('+swLockCore.toString()+')());<\/script>';
+      var at=app.lastIndexOf('</body>'); app=at>=0?app.slice(0,at)+add+app.slice(at):app+add;
+      document.open(); document.write(app); document.close(); },
+      function(e){ if(e!==null){ b.disabled=false; m.textContent='The app did not open. Refresh and try again.'; } });
+  });
+})();
+</script></body></html>
