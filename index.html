@@ -1480,7 +1480,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.8-tpl-dec5';
+var VERSION='v6.9-films-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -4854,10 +4854,14 @@ function feelInit(){ if(typeof H3D==='undefined') return; H3D.pre=flPre; var cv=
 
 var CIN={url:{},cur:'',v:[],i:0,film:null,n:0,g:{x:0,y:0,tx:0,ty:0,b0:null,c0:null,on:false,asked:false},sw:null};
 var CIN_KEYS=['idle','scan','proof','answer'];
+var CIN_PARTS={idle:2,scan:1,proof:2,answer:1};
+async function cinSite(k){ var n=CIN_PARTS[k]||0, bs=[]; for(var i=0;i<n;i++){ var r=await fetch('films/'+k+'.'+i+'.bin?v=69'); if(!r.ok) return ''; bs.push(await r.blob()); }
+  if(!bs.length) return ''; var b=new Blob(bs,{type:'video/mp4'}); return b.size>20000?URL.createObjectURL(b):''; }
 function cinRM(){ return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); }
 function cinWanted(){ try{ return localStorage.getItem('sw_film2')!=='0'; }catch(x){ return true; } }
 async function cinLoad(){ if(!cinWanted()){ CIN.n=0; var c0=$('swHolo'); if(c0) c0.classList.remove('cn-on'); CIN.v.forEach(function(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(x){} }); CIN.cur=''; return 0; }
   for(var j=0;j<CIN_KEYS.length;j++){ var k=CIN_KEYS[j]; if(CIN.url[k]) continue; try{ var b=await idbGet('v3_'+k); if(b&&b.size>20000&&/video|octet|^$/.test(b.type||'')) CIN.url[k]=URL.createObjectURL(b); }catch(x){} }
+  if(!CIN.busy){ CIN.busy=true; try{ for(var j2=0;j2<CIN_KEYS.length;j2++){ var k2=CIN_KEYS[j2]; if(CIN.url[k2]) continue; try{ var u=await cinSite(k2); if(u){ CIN.url[k2]=u; CIN.n=Object.keys(CIN.url).length; var cc=$('swHolo'); if(cc) cc.classList.add('cn-on'); if(CIN.film) cinTick(); } }catch(x){} } }finally{ CIN.busy=false; } }
   CIN.n=Object.keys(CIN.url).length; var c=$('swHolo'); if(c) c.classList.toggle('cn-on',CIN.n>0); return CIN.n; }
 function cinKey(){ var sc=String((typeof H3D!=='undefined'&&H3D.scene)||'idle|').split('|')[0];
   if(sc==='council') return H3D.ph==='dig'?'proof':'scan'; if(sc==='bars') return 'proof'; if(sc==='scan'||sc==='answer') return sc; return 'idle'; }
