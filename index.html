@@ -1457,7 +1457,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7s-settle-dec5';
+var VERSION='v6.7t-paper-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -2509,18 +2509,18 @@ Run.prototype.table=async function(round){
     var prevNew=null;
     while(true){
       if(this.opinion && round>2 && (round>3 || this.opinionQuiet)){ this.log('settled',{round:round-1, opinion:true}); this.note('Opinion round: every AI gave its pick and saw the others ('+(round-2)+' reaction round'+(round>3?'s':'')+'). No push to agree.'); break; }
-      if(!this.cfg.maxRounds && round-1>FAST_ROUNDS){ this.log('settled',{round:round-1, fast:true}); this.note('Debate limit: '+FAST_ROUNDS+' rounds, then the verdict. Every position had its chance to be challenged.'); break; }
+      if(!this.cfg.maxRounds && round-1>FAST_ROUNDS && !this.lastMoved){ this.log('settled',{round:round-1, fast:true}); this.note('Debate limit: '+FAST_ROUNDS+' rounds and the last one changed no answer, so the verdict follows. Every position had its chance to be challenged.'); break; }
       if(this.cfg.instant && round>2){ this.log('settled',{round:round-1, instant:true}); this.note('Instant mode: one debate round, then the consensus.'); break; }
       var last=this.rounds[this.rounds.length-1]; var est=last.cost||0;
       var cap=this.overCap(est*1.1+0.08); if(cap){ this.capHit=cap; this.note('Cap reached before round '+(round-1)+': '+cap+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:cap}); break; }
       if(round-1>(this.cfg.maxRounds||MAX_ROUNDS)){ this.capHit='round cap ('+(this.cfg.maxRounds||MAX_ROUNDS)+' challenge rounds)'; this.note('Round cap reached: '+this.capHit+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:this.capHit}); break; }
       var nAt=this.userNotes.length; var rec=await this.challenge(round);
-      var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; } if(this.opinion) this.opinionQuiet=(moved===0&&newEv===0);
+      var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; } if(this.opinion) this.opinionQuiet=(moved===0&&newEv===0); this.lastMoved=moved>0;
       this.note('Round '+(round-1)+': '+filed+' filed, '+moved+' moved, '+newEv+' new evidence, $'+rec.cost.toFixed(3)+'.');
       var aliveN=this.seats.filter(function(s){return s.alive;}).length;
       if(!this.checkedIn && !this.opinion && typeof this.cfg.askUser==='function'){ this.checkedIn=true; if(await this.checkIn(round)){ round++; continue; } }
       if(rec.stress){ var nCh=Object.keys(rec.challengers||{}).length; this.note('Stress test: '+nCh+' of '+aliveN+' seats attacked the shared answer this round.'); this.log('stress',{round:round, attacked:nCh, of:aliveN});
-        if(false && nCh<aliveN && !this.stressRetried && moved===0 && newEv===0){ this.stressRetried=true; this.note('Not every seat attacked the shared answer, so one more stress round runs.'); round++; continue; } }
+        if(nCh<aliveN && !this.stressRetried && moved===0 && newEv===0){ this.stressRetried=true; this.note('Not every seat attacked the shared answer, so one more stress round runs.'); round++; continue; } }
       if(filed && filed>=aliveN && moved===0 && newEv===0 && this.userNotes.length===nAt){ this.log('settled',{round:round}); this.note('Stop rule met: every seat filed, no answer changed and no new evidence or source came in.'); break; }
       if(filed && moved===0 && this.userNotes.length===nAt && !this.opinion){ var tt=this.tally(), cs=tt.counts||{}, top=tt.top, ld=cs[top]||0, nx=0;
         Object.keys(cs).forEach(function(k){ if(k!=='U'&&k!==top&&cs[k]>nx) nx=cs[k]; });
