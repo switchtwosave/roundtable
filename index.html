@@ -1480,7 +1480,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7y-ver-dec5';
+var VERSION='v6.7z-ver-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -4489,9 +4489,10 @@ function cbInit(){ if($('swChatBar')) return; var d=document.createElement('div'
   tx.addEventListener('input',function(){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; });
   cbPaint(); setInterval(cbPaint,300); }
 
-function verLabel(){ var cb=document.querySelector('#swChatBar .cb-in'); if(!cb) return; var l=document.getElementById('swCbVer'); if(!l){ l=document.createElement('span'); l.id='swCbVer'; l.className='cb-ver'; cb.appendChild(l); } l.textContent='Version '+String(VERSION).split('-')[0]; }
+function appVer(){ var e=document.getElementById('sw-engine'); var m=/var VERSION='([^']*)'/.exec((e&&e.textContent)||''); return m?m[1]:''; }
+function verLabel(){ var cb=document.querySelector('#swChatBar .cb-in'); if(!cb) return; var l=document.getElementById('swCbVer'); if(!l){ l=document.createElement('span'); l.id='swCbVer'; l.className='cb-ver'; cb.appendChild(l); } l.textContent='Version '+appVer().split('-')[0]; }
 async function verCheck(){ try{ if(!/^https?:/.test(location.protocol)) return; var busy=state&&state.run&&!state.run.final&&!state.run.stopped&&state.run.status!=='error'; if(busy) return;
-  var r=await fetch(location.pathname+'?x='+Date.now(),{cache:'no-store'}); if(!r.ok) return; var t=await r.text(); var m=/var VERSION='([^']*)'/.exec(t); if(!m||m[1]===VERSION) return;
+  var r=await fetch(location.pathname+'?x='+Date.now(),{cache:'no-store'}); if(!r.ok) return; var t=await r.text(); var m=/var VERSION='([^']*)'/.exec(t); var cur=appVer(); if(!m||!cur||m[1]===cur) return;
   var key='sw_ver_try_'+m[1]; if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); location.replace(location.pathname+'?v='+encodeURIComponent(m[1].split('-')[0])+location.hash); }catch(x){} }
 setTimeout(function(){ try{ verLabel(); setInterval(verLabel,3000); }catch(x){} verCheck(); setInterval(verCheck,5*60000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) verCheck(); }); },1500);
 function micInit(){ var row=document.querySelector('#swChatBar .cb-row'); if(!row||document.getElementById('swCbMic')) return;
