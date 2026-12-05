@@ -1458,7 +1458,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7u-nolead-dec5';
+var VERSION='v6.7v-cost-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -1485,6 +1485,7 @@ function parseJSON(t){
   }
 }
 
+function cacheText(c){ return Array.isArray(c)?c.map(function(b){ return (b&&b.text)||''; }).join(''):String(c==null?'':c); }
 function makeCaller(getKey, opts){
   opts=opts||{};
   var prices=opts.prices||null;
@@ -1496,8 +1497,16 @@ function makeCaller(getKey, opts){
     var pt=+usage.prompt_tokens||0, ct=+usage.completion_tokens||0; if(!pt&&!ct) return null;
     return pt*p.prompt+ct*p.completion;
   }
+  function cacheShape(model, messages, o){
+    if(!o||!(o.cacheHead>0)||!/^anthropic\//.test(String(model||''))) return messages;
+    var done=false;
+    return messages.map(function(m){
+      if(m.role==='system'&&typeof m.content==='string') return {role:'system', content:[{type:'text', text:m.content, cache_control:{type:'ephemeral'}}]};
+      if(done||m.role!=='user'||typeof m.content!=='string'||m.content.length<=o.cacheHead) return m;
+      done=true; return {role:'user', content:[{type:'text', text:m.content.slice(0,o.cacheHead), cache_control:{type:'ephemeral'}},{type:'text', text:m.content.slice(o.cacheHead)}]}; });
+  }
   function call(model, messages, o){
-    o=o||{};
+    o=o||{}; messages=cacheShape(model, messages, o);
     if(antUsable(model,o)) return antCall(model,messages,o).then(function(r){ ANT.state='ok'; return r; },function(e){ if(e&&e.name==='AbortError'&&o.signal&&o.signal.aborted) throw e; ANT.err=String(e&&e.message||e).slice(0,140); return orCall(model,messages,o); });
     return orCall(model,messages,o);
   }
@@ -1561,7 +1570,7 @@ Run.prototype.tracked=function(raw, model, msgs, o){
   this.calls.push(e);
   try{ sha256full(JSON.stringify(msgs)).then(function(h){ e.promptHash=h; },function(){}); }catch(x){}
   return Promise.resolve().then(function(){ return raw(model,msgs,o); }).then(function(r){
-    r=r||{}; e.ms=now()-self.t0-e.at; e.served=r.model||''; e.cost=+r.cost||0; e.estimated=!!r.estimated; e.retried=!!r.retried; e.requests=r.requests||(r.retried?2:1); e.finish=r.finish||''; e.tokens=r.usage?(+r.usage.total_tokens||0):0; e.genId=r.id||''; e.provider=r.provider||'';
+    r=r||{}; e.ms=now()-self.t0-e.at; e.served=r.model||''; e.cost=+r.cost||0; e.estimated=!!r.estimated; e.retried=!!r.retried; e.requests=r.requests||(r.retried?2:1); e.finish=r.finish||''; e.tokens=r.usage?(+r.usage.total_tokens||0):0; e.genId=r.id||''; e.cachedTokens=r.usage&&r.usage.prompt_tokens_details?(+r.usage.prompt_tokens_details.cached_tokens||0):0; e.provider=r.provider||'';
     if(r.costUnknown){ e.costUnknown=true; self.unknownCalls++; }
     self.cost+=e.cost; self.emit({type:'cost',t:now()-self.t0},self); return r;
   }, function(err){
@@ -1648,10 +1657,11 @@ function antProbe(){ if(!antKey()){ ANT.state=''; return Promise.resolve(''); }
     function(){ ANT.state='blocked'; return ANT.state; }); }
 function antCall(model, messages, o){
   o=o||{}; var id=antModelId(model);
-  var sys=messages.filter(function(m){ return m.role==='system'; }).map(function(m){ return String(m.content||''); }).join('\n\n');
-  var msgs=messages.filter(function(m){ return m.role!=='system'; }).map(function(m){ return {role:m.role==='assistant'?'assistant':'user', content:String(m.content||'')}; });
+  var sysMark=messages.some(function(m){ return m.role==='system'&&Array.isArray(m.content); });
+  var sys=messages.filter(function(m){ return m.role==='system'; }).map(function(m){ return cacheText(m.content); }).join('\n\n');
+  var msgs=messages.filter(function(m){ return m.role!=='system'; }).map(function(m){ return {role:m.role==='assistant'?'assistant':'user', content:Array.isArray(m.content)?m.content.map(function(b){ var x={type:'text', text:String((b&&b.text)||'')}; if(b&&b.cache_control) x.cache_control=b.cache_control; return x; }):String(m.content||'')}; });
   var body={model:id, max_tokens:Math.max(4000,(o.max_tokens||2200)*2), messages:msgs, output_config:{effort:'low'}, fallbacks:'default'};
-  if(sys) body.system=sys;
+  if(sys) body.system=sysMark?[{type:'text', text:sys, cache_control:{type:'ephemeral'}}]:sys;
   var hd=antHeaders(); hd['anthropic-beta']='server-side-fallback-2026-07-01';
   var ctl=new AbortController(); var to=setTimeout(function(){ctl.abort();}, o.timeoutMs||240000);
   if(o.signal&&o.signal.addEventListener){ if(o.signal.aborted) ctl.abort(); else o.signal.addEventListener('abort',function(){ ctl.abort(); }); }
@@ -1660,10 +1670,10 @@ function antCall(model, messages, o){
       if(!r.ok||!j||j.type==='error'){ if(r.status===401||r.status===403) ANT.state='bad'; var er=new Error('Anthropic: '+((j&&j.error&&j.error.message)||('HTTP '+r.status))); er.status=r.status; throw er; }
       if(j.stop_reason==='refusal'){ var rf=new Error('Anthropic declined'); rf.code='refusal'; throw rf; }
       var text=(j.content||[]).filter(function(b){ return b&&b.type==='text'; }).map(function(b){ return b.text||''; }).join('');
-      var u=j.usage||{}, pin=(+u.input_tokens||0)+(+u.cache_read_input_tokens||0)+(+u.cache_creation_input_tokens||0), pout=+u.output_tokens||0;
+      var u=j.usage||{}, uIn=+u.input_tokens||0, uRd=+u.cache_read_input_tokens||0, uWr=+u.cache_creation_input_tokens||0, pin=uIn+uRd+uWr, pout=+u.output_tokens||0;
       var served=String(j.model||id), pr=ANT_PRICES[served]||ANT_PRICES[id], cost=0, unknown=false;
-      if(pr) cost=pin*pr.i+pout*pr.o; else unknown=true;
-      return {text:text, model:served===id?model:('anthropic/'+served), requested:model, usage:{prompt_tokens:pin, completion_tokens:pout}, cost:cost, estimated:!unknown, costUnknown:unknown, id:j.id, provider:'Anthropic (your key)', finish:j.stop_reason==='max_tokens'?'length':'stop'};
+      if(pr) cost=(uIn+uRd*(/fable|mythos/.test(served)?0.025:/opus-5-5|sonnet-5-5|haiku-5-5/.test(served)?0.05:0.1)+uWr*1.25)*pr.i+pout*pr.o; else unknown=true;
+      return {text:text, model:served===id?model:('anthropic/'+served), requested:model, usage:{prompt_tokens:pin, completion_tokens:pout, prompt_tokens_details:{cached_tokens:uRd}}, cost:cost, estimated:!unknown, costUnknown:unknown, id:j.id, provider:'Anthropic (your key)', finish:j.stop_reason==='max_tokens'?'length':'stop'};
     }); }, function(e){ if(e&&e.name==='AbortError') throw e; ANT.state='blocked'; throw e; })
     .finally(function(){ clearTimeout(to); }); }
 var ABOUT_DEFAULT=[{kind:'want',q:'What kind of answer do you need?',why:'The final answer comes in exactly this shape',options:SHAPE_CHOICES.slice()},
@@ -1832,14 +1842,15 @@ Run.prototype.ask=async function(s, round, userMsg, schema){
   if(this.opinion) userMsg=String(userMsg)+OPINION_NOTE;
   var kind=round===1?'blind':'round';
   var msgs=[{role:'system',content:this.seatSystem(s)},{role:'user',content:userMsg+'\n\nReturn this JSON shape:\n'+schema}];
-  var r=await this.call(s.model, msgs, {max_tokens:this.cfg.maxTokens||9000, effort:'low', timeoutMs:(round===1?150000:100000), purpose:'seat'});
+  var fsh=this.factSheet(), head=String(userMsg).indexOf(fsh)===0?fsh.length:0;
+  var r=await this.call(s.model, msgs, {max_tokens:this.cfg.maxTokens||9000, effort:'low', timeoutMs:(round===1?150000:100000), purpose:'seat', cacheHead:head});
   s.cost+=r.cost||0;
   s.servedModels.push(r.model);
   if(!this.sameModel(s, r.model)) this.note('PROVENANCE WARNING: '+s.name+' asked '+s.model+' but OpenRouter reported '+(r.model||'no model name')+'.');
   var o=null, errs; try{ o=parseJSON(r.text); errs=validate(o,kind); }catch(e){ errs=['reply was not JSON']; }
   if(errs.length){
     this.note(s.name+' round '+round+': reply broke the shape ('+errs.join('; ')+'). Asking once to repair.');
-    var r2=await this.call(s.model, msgs.concat([{role:'assistant',content:String(r.text).slice(0,6000)},{role:'user',content:'Your reply broke the required shape: '+errs.join('; ')+'. Return the same content again as valid JSON only, in exactly the shape asked.'}]), {max_tokens:9000, reasoningMax:2000, timeoutMs:90000, purpose:'seat repair'});
+    var r2=await this.call(s.model, msgs.concat([{role:'assistant',content:String(r.text).slice(0,6000)},{role:'user',content:'Your reply broke the required shape: '+errs.join('; ')+'. Return the same content again as valid JSON only, in exactly the shape asked.'}]), {max_tokens:9000, reasoningMax:2000, timeoutMs:90000, purpose:'seat repair', cacheHead:head});
     s.cost+=r2.cost||0;
     try{ o=parseJSON(r2.text); errs=validate(o,kind); }catch(e){ errs=['repair was not JSON']; }
     if(errs.length) throw new Error('ABSTAIN: reply still broke the shape after one repair ('+errs.join('; ')+')');
@@ -2515,18 +2526,21 @@ Run.prototype.table=async function(round){
       var last=this.rounds[this.rounds.length-1]; var est=last.cost||0;
       var cap=this.overCap(est*1.1+0.08); if(cap){ this.capHit=cap; this.note('Cap reached before round '+(round-1)+': '+cap+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:cap}); break; }
       if(round-1>(this.cfg.maxRounds||MAX_ROUNDS)){ this.capHit='round cap ('+(this.cfg.maxRounds||MAX_ROUNDS)+' challenge rounds)'; this.note('Round cap reached: '+this.capHit+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:this.capHit}); break; }
-      var nAt=this.userNotes.length; var rec=await this.challenge(round);
+      var nAt=this.userNotes.length;
+      if(!this.checkedIn && !this.checkInP && !this.opinion && typeof this.cfg.askUser==='function'){ this.checkInP=this.checkIn(round-1); this.checkInP.catch(function(){}); }
+      var rec=await this.challenge(round);
       var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; } if(this.opinion) this.opinionQuiet=(moved===0&&newEv===0); this.lastMoved=moved>0; this.lastNewEv=newEv; this.lastNewBy=Object.keys(rec.outputs).filter(function(k){ return (rec.outputs[k].newEvidence||0)>0; }).map(function(k){ var x=self0.seats.find(function(z){return z.key===k;}); return x?x.name:k; });
       this.note('Round '+(round-1)+': '+filed+' filed, '+moved+' moved, '+newEv+' new evidence, $'+rec.cost.toFixed(3)+'.');
       var aliveN=this.seats.filter(function(s){return s.alive;}).length;
-      if(!this.checkedIn && !this.opinion && typeof this.cfg.askUser==='function'){ this.checkedIn=true; if(await this.checkIn(round)){ round++; continue; } }
+      if(!this.checkedIn && this.checkInP){ this.checkedIn=true; var askedIn=false; try{ askedIn=await this.checkInP; }catch(x){} if(askedIn){ round++; continue; } }
       if(rec.stress){ var nCh=Object.keys(rec.challengers||{}).length; this.note('Stress test: '+nCh+' of '+aliveN+' seats attacked the shared answer this round.'); this.log('stress',{round:round, attacked:nCh, of:aliveN});
         if(nCh<aliveN && !this.stressRetried && moved===0 && newEv===0){ this.stressRetried=true; this.note('Not every seat attacked the shared answer, so one more stress round runs.'); round++; continue; } }
       if(filed && filed>=aliveN && moved===0 && newEv===0 && this.userNotes.length===nAt){ this.log('settled',{round:round}); this.note('Stop rule met: every seat filed, no answer changed and no new evidence or source came in.'); break; }
       if(filed && moved===0 && this.userNotes.length===nAt && !this.opinion){ var tt=this.tally(), cs=tt.counts||{}, top=tt.top, ld=cs[top]||0, nx=0;
         Object.keys(cs).forEach(function(k){ if(k!=='U'&&k!==top&&cs[k]>nx) nx=cs[k]; });
         var gap=ld-nx;
-        if(newEv===0){ // Dec 5: a vote lead alone never ends the debate (the Dot and Muse; David said yes). The lead is shown, not used to stop. this.log('settled',{round:round, sway:true, gap:gap});
+        if(newEv===0){ // Dec 5: a vote lead alone never ends the debate (the Dot and Muse; David said yes). The lead is shown, not used to stop.
+          this.log('settled',{round:round, sway:true, gap:gap});
           this.note('Stop rule met: no AI changed its answer and no new fact or objection came in this round (lead '+ld+' to '+nx+')'+(filed<aliveN?'; '+(aliveN-filed)+' seat(s) sat out and kept their last answer':'')+'. Another round would cost time and money without changing the decision.'); break; } }
       if(filed<aliveN) this.note('Not settled: '+(aliveN-filed)+' seat(s) did not file this round.');
       if(!filed){ this.note('No seat filed in round '+(round-1)+'; stopping.'); break; }
@@ -2777,7 +2791,7 @@ async function runTeam(task, call, o){ o=o||{}; var emit=o.emit||function(){}, t
     {max_tokens:4500,temperature:0.35,timeoutMs:240000});
   res.final=String(fr.text||'').trim(); res.status=res.jobs.some(function(j){ return j.state!=='done'; })?'partial':'done'; res.cost=total; res.ms=now()-res.started; emit('done',res); return res; }
 
-return {API:API, freePickList:freePickList, ANT:ANT, antKey:antKey, antUsable:antUsable, antCall:antCall, antProbe:antProbe, chatPick:chatPick, chatSystem:chatSystem, CHAT_RULES:CHAT_RULES, SHAPE_CHOICES:SHAPE_CHOICES, shapeFromWant:shapeFromWant, SHAPE_SPEC:SHAPE_SPEC, NONE_OPT:NONE_OPT, ABOUT_DEFAULT:ABOUT_DEFAULT, aboutQuestions:aboutQuestions, QTYPES:QTYPES, qtypeOf:qtypeOf, isOpinionQ:isOpinionQ, runTeam:runTeam, teamClean:teamClean, TEAM_LEAD:TEAM_LEAD, TEAM_REVIEWER:TEAM_REVIEWER, recheckVerdict:recheckVerdict, RECHECK_MODEL:RECHECK_MODEL, REFEREE:REFEREE, checkQuestion:checkQuestion, QC_GOALS:QC_GOALS, VERSION:VERSION, CLERK_MODEL:CLERK_MODEL, BACKUP_REFEREES:BACKUP_REFEREES, stableStringify:stableStringify, sha256full:sha256full, calcInputs:calcInputs, SEATS:SEATS, MODERATOR:MODERATOR, CHARTER:CHARTER, LEDGER:LEDGER, calc:calc, checkCalc:checkCalc, parseClaimed:parseClaimed, extractNums:extractNums, parseJSON:parseJSON, makeCaller:makeCaller, Run:Run};
+return {API:API, freePickList:freePickList, ANT:ANT, antKey:antKey, antUsable:antUsable, antCall:antCall, antProbe:antProbe, chatPick:chatPick, chatSystem:chatSystem, CHAT_RULES:CHAT_RULES, SHAPE_CHOICES:SHAPE_CHOICES, shapeFromWant:shapeFromWant, SHAPE_SPEC:SHAPE_SPEC, NONE_OPT:NONE_OPT, ABOUT_DEFAULT:ABOUT_DEFAULT, aboutQuestions:aboutQuestions, QTYPES:QTYPES, qtypeOf:qtypeOf, isOpinionQ:isOpinionQ, runTeam:runTeam, teamClean:teamClean, TEAM_LEAD:TEAM_LEAD, TEAM_REVIEWER:TEAM_REVIEWER, recheckVerdict:recheckVerdict, RECHECK_MODEL:RECHECK_MODEL, REFEREE:REFEREE, checkQuestion:checkQuestion, QC_GOALS:QC_GOALS, VERSION:VERSION, CLERK_MODEL:CLERK_MODEL, BACKUP_REFEREES:BACKUP_REFEREES, stableStringify:stableStringify, sha256full:sha256full, calcInputs:calcInputs, SEATS:SEATS, MODERATOR:MODERATOR, CHARTER:CHARTER, LEDGER:LEDGER, calc:calc, checkCalc:checkCalc, parseClaimed:parseClaimed, extractNums:extractNums, parseJSON:parseJSON, makeCaller:makeCaller, Run:Run, cacheText:cacheText};
 })();
 /*ENGINE-END*/
 </script>
@@ -4197,7 +4211,7 @@ function simpleEvent(e, run){
 function simpleAskUser(qs, run){
   return new Promise(function(done){
     var el=$('swSmAsk'), left=60, fin=false;
-    el.innerHTML='<div class="k">Paused for you</div><h3>The table has '+(qs.length===1?'a question':qs.length+' questions')+' for you</h3><p style="margin:0;color:var(--muted);font-size:14px">They finished a round of debate and need something only you know. Answer what you can.</p>'+
+    el.innerHTML='<div class="k">A question for you</div><h3>The table has '+(qs.length===1?'a question':qs.length+' questions')+' for you</h3><p style="margin:0;color:var(--muted);font-size:14px">They read the first answers and need something only you know. The debate keeps going while you answer, and the next round reads what you say.</p>'+
       qs.map(function(q,i){ return '<div class="qa"><p>'+esc(q.q)+'</p>'+(q.why?'<small>Why they ask: '+esc(q.why)+'</small>':'')+(q.options&&q.options.length?'<div class="opts">'+q.options.map(function(o){ return '<button type="button" data-i="'+i+'" data-opt="'+esc(o)+'">'+esc(o)+'</button>'; }).join('')+'</div>':'')+'<input id="swSmA'+i+'" placeholder="Or type your answer" maxlength="400"></div>'; }).join('')+
       '<div class="row"><button type="button" class="bigbtn p" id="swSmASend">Send answers</button><button type="button" class="btn" id="swSmASkip">Skip, let them decide</button><span id="swSmACd"></span></div>';
     el.hidden=false;
@@ -4206,7 +4220,7 @@ function simpleAskUser(qs, run){
     function end(ans,msg){ if(fin) return; fin=true; clearInterval(tick); el.hidden=true; el.innerHTML=''; if(msg) smTalk({kind:'sys',text:msg}); done(ans); }
     $('swSmASend').addEventListener('click',function(){ var a=qs.map(function(q,i){ return ($('swSmA'+i).value||'').trim(); }); end(a.some(Boolean)?a:null, a.some(Boolean)?'':'No answer given, so the table carried on.'); });
     $('swSmASkip').addEventListener('click',function(){ end(null,'You let them decide. The table carried on.'); });
-    try{ guideSay('The table has paused. They have '+(qs.length===1?'a question':'two questions')+' for you, and they say why they need it. Answer if you can. If not, they carry on by themselves in three minutes.',{step:'Paused · A question for you',prio:2,target:'swSmAsk'}); }catch(x){}
+    try{ guideSay('The table has '+(qs.length===1?'a question':'two questions')+' for you, and they say why they need it. They keep debating while you answer. If you do not answer, they carry on by themselves in a minute.',{step:'A question for you',prio:2,target:'swSmAsk'}); }catch(x){}
     if(SIMPLE.on){ setTimeout(function(){ var r=el.getBoundingClientRect(); if(r.top<60||r.bottom>innerHeight) window.scrollTo({top:Math.max(0,scrollY+r.top-80),behavior:'smooth'}); },80); } else { showOpen(2); }
   });
 }
