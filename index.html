@@ -1204,6 +1204,7 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
 <style id="sw-times-css">
 .smp-time{font-size:.9em;opacity:.85;margin:6px 0 2px;line-height:1.45}
 </style>
+<style id="sw-inc-css">.smp-inc{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--red,#ff6b6b)}.smp-inc b{font-weight:700}</style>
 </head>
 <body style="margin:0">
 <div id="sw">
@@ -1457,7 +1458,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7t-paper-dec5';
+var VERSION='v6.7u-nolead-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -2506,16 +2507,16 @@ Run.prototype.slowest=function(){ var self=this, a=(this.callTimes||[]).slice().
 Run.prototype.stageTimes=function(){ var a=this.stageAt||[], end=(this.final||this.status!=='running')?(this.tEnd||now()-this.t0):now()-this.t0; return a.map(function(x,i){ var nx=a[i+1]?a[i+1].t:end; return {stage:x.stage, secs:Math.round((nx-x.t)/1000)}; }); };
 Run.prototype.addNote=function(text){ var t=String(text||'').replace(/\s+/g,' ').trim().slice(0,600); if(!t||this.final||this.status!=='running') return false; this.userNotes.push(t); this.log('user_note',{text:t}); this.note('The person added a note mid-run.'); return true; };
 Run.prototype.table=async function(round){
-    var prevNew=null;
+    var prevNew=null, self0=this;
     while(true){
       if(this.opinion && round>2 && (round>3 || this.opinionQuiet)){ this.log('settled',{round:round-1, opinion:true}); this.note('Opinion round: every AI gave its pick and saw the others ('+(round-2)+' reaction round'+(round>3?'s':'')+'). No push to agree.'); break; }
-      if(!this.cfg.maxRounds && round-1>FAST_ROUNDS && !this.lastMoved){ this.log('settled',{round:round-1, fast:true}); this.note('Debate limit: '+FAST_ROUNDS+' rounds and the last one changed no answer, so the verdict follows. Every position had its chance to be challenged.'); break; }
+      if(!this.cfg.maxRounds && round-1>FAST_ROUNDS && !this.lastMoved){ this.log('settled',{round:round-1, fast:true}); this.note('Debate limit: '+FAST_ROUNDS+' rounds and the last one changed no answer, so the verdict follows. Every position had its chance to be challenged.'); if(this.lastNewEv) this.incomplete('time ran out before the table answered '+this.lastNewEv+' new fact'+(this.lastNewEv>1?'s or objections':' or objection')+' raised in the last round'+(this.lastNewBy&&this.lastNewBy.length?' by '+this.lastNewBy.join(', '):'')); break; }
       if(this.cfg.instant && round>2){ this.log('settled',{round:round-1, instant:true}); this.note('Instant mode: one debate round, then the consensus.'); break; }
       var last=this.rounds[this.rounds.length-1]; var est=last.cost||0;
       var cap=this.overCap(est*1.1+0.08); if(cap){ this.capHit=cap; this.note('Cap reached before round '+(round-1)+': '+cap+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:cap}); break; }
       if(round-1>(this.cfg.maxRounds||MAX_ROUNDS)){ this.capHit='round cap ('+(this.cfg.maxRounds||MAX_ROUNDS)+' challenge rounds)'; this.note('Round cap reached: '+this.capHit+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:this.capHit}); break; }
       var nAt=this.userNotes.length; var rec=await this.challenge(round);
-      var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; } if(this.opinion) this.opinionQuiet=(moved===0&&newEv===0); this.lastMoved=moved>0;
+      var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; } if(this.opinion) this.opinionQuiet=(moved===0&&newEv===0); this.lastMoved=moved>0; this.lastNewEv=newEv; this.lastNewBy=Object.keys(rec.outputs).filter(function(k){ return (rec.outputs[k].newEvidence||0)>0; }).map(function(k){ var x=self0.seats.find(function(z){return z.key===k;}); return x?x.name:k; });
       this.note('Round '+(round-1)+': '+filed+' filed, '+moved+' moved, '+newEv+' new evidence, $'+rec.cost.toFixed(3)+'.');
       var aliveN=this.seats.filter(function(s){return s.alive;}).length;
       if(!this.checkedIn && !this.opinion && typeof this.cfg.askUser==='function'){ this.checkedIn=true; if(await this.checkIn(round)){ round++; continue; } }
@@ -2525,8 +2526,8 @@ Run.prototype.table=async function(round){
       if(filed && moved===0 && this.userNotes.length===nAt && !this.opinion){ var tt=this.tally(), cs=tt.counts||{}, top=tt.top, ld=cs[top]||0, nx=0;
         Object.keys(cs).forEach(function(k){ if(k!=='U'&&k!==top&&cs[k]>nx) nx=cs[k]; });
         var gap=ld-nx;
-        if(newEv===0 || (top && top!=='U' && gap>=2)){ this.log('settled',{round:round, sway:true, gap:gap});
-          this.note('Stop rule met: no AI changed its answer this round'+(newEv?' and the new evidence ('+newEv+') did not move anyone while the lead is '+ld+' to '+nx:'')+(filed<aliveN?'; '+(aliveN-filed)+' seat(s) sat out and kept their last answer':'')+'. Another round would cost time and money without changing the decision.'); break; } }
+        if(newEv===0){ // Dec 5: a vote lead alone never ends the debate (the Dot and Muse; David said yes). The lead is shown, not used to stop. this.log('settled',{round:round, sway:true, gap:gap});
+          this.note('Stop rule met: no AI changed its answer and no new fact or objection came in this round (lead '+ld+' to '+nx+')'+(filed<aliveN?'; '+(aliveN-filed)+' seat(s) sat out and kept their last answer':'')+'. Another round would cost time and money without changing the decision.'); break; } }
       if(filed<aliveN) this.note('Not settled: '+(aliveN-filed)+' seat(s) did not file this round.');
       if(!filed){ this.note('No seat filed in round '+(round-1)+'; stopping.'); break; }
       round++;
@@ -4226,7 +4227,7 @@ function simpleFinal0(run){
     $('swSmHow').addEventListener('click',function(){ showOpen(2); }); $('swSmAgain').addEventListener('click',function(){ $('swNew').click(); }); return; }
   var V=f.verdict||{}, st=V.status, inc=V.incomplete, inst=!!(run.cfg&&run.cfg.instant);
   var rc=inc?'var(--red)':(st==='SUPPORTED'?'var(--green)':(st==='UNDECIDED'?'var(--muted)':'var(--gold)'));
-  var opin=!!f.opinion; var badge=(opin?'Opinion round · each AI picked its own · ':'')+(inc?'Stopped early · ':'')+(V.mostLikely?'Most likely pick · ':'')+({SUPPORTED:'Backed by checked evidence',NOT_VERIFIED:'Likely, not proven',UNDECIDED:'Not settled'}[st]||'Not settled');
+  var opin=!!f.opinion; var badge=(opin?'Opinion round · each AI picked its own · ':'')+(inc?'Incomplete · ':'')+(V.mostLikely?'Most likely pick · ':'')+({SUPPORTED:'Backed by checked evidence',NOT_VERIFIED:'Likely, not proven',UNDECIDED:'Not settled'}[st]||'Not settled');
   var plain={SUPPORTED:'The answer has real, checked evidence behind it.',NOT_VERIFIED:inst?'This is where the AIs landed after one round of debate. Its key facts could not be confirmed on the web, so treat it as likely, not proven.':'This is the best answer, but nothing behind it could be checked. Treat it as likely, not proven.',UNDECIDED:'The table could not settle it. Below is what is still open.'}[st]||'';
   var stances=showStances(run), alive=(run.seats||[]).filter(function(s){ return s.alive!==false; }), agree=V.answer?alive.filter(function(s){ return stances[s.key]===V.answer; }).length:0;
   var direct=f.direct||f.headline||f.answer||'';
@@ -4246,7 +4247,7 @@ function simpleFinal0(run){
   d.hidden=false;
   d.innerHTML='<div class="card smp-ans" style="--rc:'+rc+'"><div class="k">Your answer'+(inst?' · Instant':'')+(f.qtypeLabel?'<span class="smp-qt" title="'+esc((E.QTYPES[f.qtype]||{}).outcome||'')+'">'+esc(f.qtypeLabel)+'</span>':'')+'</div>'+
     smAlarmHtml(f)+'<h2 class="smp-direct smp-dec">'+esc(decision)+'</h2>'+(sub?'<p class="smp-sub">'+esc(cut(sub,260))+'</p>':'')+(opin?'<div class="smp-sec smp-picks"><b>Each AI\'s pick, and why</b>'+each+'</div>':'')+((f.order||[]).length>1?'<div class="smp-sec"><b>The order, best first</b><ol>'+f.order.map(function(x){ return '<li>'+esc(cut(x,120))+'</li>'; }).join('')+'</ol></div>':'')+((f.steps||[]).length>1?'<div class="smp-sec"><b>Steps</b><ol>'+f.steps.map(function(x){ return '<li>'+esc(cut(x,200))+'</li>'; }).join('')+'</ol></div>':'')+(f.leaning?'<p class="smp-lean"><b>Your leaning:</b> '+esc(cut(f.leaning,260))+'</p>':'')+
-    '<div class="smp-badges"><span class="st">'+esc(badge)+'</span>'+(V.answer?'<span>'+agree+' of '+alive.length+' AIs ended here</span>':'')+'<span>'+esc(mmss(secs*1000))+' · $'+cost.toFixed(2)+'</span></div>'+swTimeLine(f)+
+    '<div class="smp-badges"><span class="st">'+esc(badge)+'</span>'+(V.answer?'<span>'+agree+' of '+alive.length+' AIs ended here</span>':'')+'<span>'+esc(mmss(secs*1000))+' · $'+cost.toFixed(2)+'</span></div>'+(inc?'<p class="smp-inc"><b>Incomplete:</b> '+esc(cut(((V.reasons&&V.reasons.length)?V.reasons:(run.incompleteReasons||[])).join('; '),420))+'.</p>':'')+swTimeLine(f)+
     (reasons.length?'<div class="smp-sec smp-why"><b>Why, with the proof</b><ol>'+reasons.map(function(r){ var h=''; try{ h=r.source&&/^https?:/.test(r.source)?new URL(r.source).hostname.replace(/^www\./,''):cut(r.source||'',40); }catch(x){ h=cut(r.source||'',40); }
       return '<li><span>'+esc(cut(r.text,220))+'</span><em class="'+(r.checked?'ok':'no')+'">'+(r.checked?'Checked'+(h?' · '+esc(h):''):'Not checked yet')+'</em></li>'; }).join('')+'</ol></div>':(f.answer&&f.answer!==direct?'<div class="smp-sec"><b>Why</b><p>'+esc(cut(f.answer,420))+'</p></div>':''))+
     (nextStep?'<div class="smp-next"><b>Your next step</b><p>'+esc(cut(nextStep,260))+(f.professional?' For your own situation, check with '+esc(f.professional)+'.':'')+'</p>'+(f.next_link&&/^https:\/\//.test(f.next_link)?'<a class="smp-go" href="'+esc(f.next_link)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Go there: '+esc(cut(f.next_link.replace(/^https:\/\/(www\.)?/,''),48))+'</a>':'')+'</div>':'')+
