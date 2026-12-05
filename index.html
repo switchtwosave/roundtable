@@ -1195,6 +1195,12 @@ body.sw-stage.sw-done-top #swSimple > #swSmDone{display:block!important;grid-are
 body.sw-done-top #swSmDone .smp-dec{font-size:clamp(30px,4.6vw,48px)!important;line-height:1.12!important;margin:6px 0 10px!important}
 body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;line-height:1.4}
 </style>
+<style id="sw-opinion-css">
+.smp-picks .row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.smp-picks .row b{min-width:92px;color:var(--c,inherit)}
+.smp-picks .row span{display:flex;flex-direction:column;gap:2px;font-weight:600}
+.smp-picks .row em{font-style:normal;font-weight:400;opacity:.8;font-size:.92em}
+</style>
 </head>
 <body style="margin:0">
 <div id="sw">
@@ -1448,12 +1454,12 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7n-nostop-dec5';
+var VERSION='v6.7p-fast-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
 var BACKUP_REFEREES=[MODERATOR, CLERK_MODEL];
-var MAX_ROUNDS=6; // challenge rounds; the stop rule usually ends far sooner
+var MAX_ROUNDS=6; var FAST_ROUNDS=3; // challenge rounds; the stop rule usually ends far sooner
 var LIVE_SEAT='perplexity';
 var FREE_NUMS=[100,1000,1e6,1e9,1e12,12,24,52,60,360,365,3600];
 function calcInputs(expr){ return (String(expr||'').match(/\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)||[]).map(function(t){ return parseClaimed(t); }).filter(function(p){ return p&&isFinite(p.n) && !(Math.abs(p.n)<2) && !(p.dp===0&&p.n<=10) && FREE_NUMS.indexOf(p.n)<0; }); }
@@ -1685,17 +1691,17 @@ Run.prototype.intake=async function(){
    '"premise_ok":true,"premise_flags":["each false or doubtful assumption inside the question"],'+
    '"domain":"math|finance|health|law|history|science|markets|tech|general",'+
    '"qtype":"yes_no|pick_one|rank|number|how_to|why|check|advice|comment",'+
-   '"time_sensitive":false,'+
+   '"time_sensitive":false,'+'"wants_each_pick":false,'+
    '"options":[{"key":"A","label":"a possible answer in 8 words or fewer"}],'+
    '"calcs":[{"expr":"every arithmetic statement made inside the question, as a plain expression","claimed":null,"note":"what the question says it equals"}],'+
    '"facts":["facts the question states or assumes, which seats should check"],'+
    '"difficulty":{"score":5,"why":"one sentence: why this is easy or hard to get right"}}\n'+
    'Give 2 to 5 options that together cover the real answer space, including one that rejects the premise if the premise is doubtful. Options must be mutually exclusive. Never add a vague option such as "it depends" or "it varies": an option that depends on something must name the condition in its label (for example "Yes, if held over 10 years"), and only when the facts really split on that condition. Use null for "claimed" when the question claims no result. '+
    'qtype: yes_no = can be answered yes or no; pick_one = choose one from several ("which", "if you could only choose one", multiple choice); rank = put several in order; number = how much, how many, when, what price; how_to = how to do something; why = explain a cause; check = is a stated fact true; advice = what should I do, open strategy; comment = a statement or opinion, not a question, so test whether it holds up. '+
-   'Shape options to the type: yes_no gives Yes and No (with a named condition only if the facts split on it); pick_one gives each named choice only, never a "None" option, because the person needs one pick; rank gives the likely top picks; number gives ranges that do not overlap; check gives True, False and Partly true; comment gives Holds up, Does not hold up and Partly.';
-  var r=null; try{ r=await this.call(MODERATOR,[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:12000,reasoningMax:3000,temperature:0.2,timeoutMs:180000,purpose:'intake'}); }
+   'wants_each_pick: true only when the person is asking for each AI\'s own pick, favourite, guess or opinion (a poll of the table, like "which would each of you pick" or "who would you pick to move the most"), so separate picks with reasons are the answer and agreement is not needed; false when they want one answer that is tested until it holds up. '+'Shape options to the type: yes_no gives Yes and No (with a named condition only if the facts split on it); pick_one gives each named choice only, never a "None" option, because the person needs one pick; rank gives the likely top picks; number gives ranges that do not overlap; check gives True, False and Partly true; comment gives Holds up, Does not hold up and Partly.';
+  var r=null; try{ r=await this.call(MODERATOR,[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:12000,reasoningMax:1000,temperature:0.2,timeoutMs:75000,purpose:'intake'}); }
   catch(e){ this.note('Intake failed ('+e.message+'); trying once more with a shorter budget.');
-    try{ r=await this.call(CLERK_MODEL,[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:4000,reasoning:false,temperature:0.2,timeoutMs:120000,purpose:'intake retry'}); }
+    try{ r=await this.call(CLERK_MODEL,[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:4000,reasoning:false,temperature:0.2,timeoutMs:60000,purpose:'intake retry'}); }
     catch(e2){ this.note('Intake failed again ('+e2.message+'); using default options.'); r=null; } }
   var j; try{ if(!r) throw new Error('no intake'); j=parseJSON(r.text); }catch(e){ if(r) this.note('Intake raw reply ('+r.finish+', '+String(r.text||'').length+' chars): '+String(r.text||'').slice(0,200)); j={restated:this.q,options:[{key:'A',label:'Yes'},{key:'B',label:'No'}],calcs:[],facts:[],difficulty:{score:5,why:'Intake could not be parsed.'}}; this.note('Intake JSON unreadable; using default options.'); this.incomplete('intake failed, so default answer options were used'); }
   this.intakeOut=j;
@@ -1715,7 +1721,7 @@ Run.prototype.intake=async function(){
   var d=+this.difficulty.score||5; var sized=d<=6?2:3, tsized=(d<=3?6:(d<=6?10:15))*60000;
   this.cfg.spendCap=isFinite(this.capMax)?Math.min(this.capMax, sized):Infinity; this.cfg.timeCapMs=isFinite(this.timeMax)?Math.min(this.timeMax, tsized):Infinity;
   if(!isFinite(this.cfg.spendCap)&&!isFinite(this.cfg.timeCapMs)) this.note('No spend or time stop. The table ends when it settles, or after '+MAX_ROUNDS+' challenge rounds.'); else this.note('Caps sized to the question (difficulty '+d+'): $'+this.cfg.spendCap.toFixed(2)+' and '+Math.round(this.cfg.timeCapMs/60000)+' min, within your max of $'+this.capMax.toFixed(2)+' and '+Math.round(this.timeMax/60000)+' min.');
-  this.qtype=qtypeOf(j.qtype); if(this.shapeWanted&&QTYPES[this.shapeWanted]){ if(this.shapeWanted!==this.qtype) this.note('Answer shape set by you: '+QTYPES[this.shapeWanted].label+' (intake guessed '+QTYPES[this.qtype].label+').'); this.qtype=this.shapeWanted; } this.dropNoneOptions(); this.restated=j.restated||this.q; this.timeSensitive=!!j.time_sensitive; this.domain=j.domain||'general';
+  this.qtype=qtypeOf(j.qtype); if(this.shapeWanted&&QTYPES[this.shapeWanted]){ if(this.shapeWanted!==this.qtype) this.note('Answer shape set by you: '+QTYPES[this.shapeWanted].label+' (intake guessed '+QTYPES[this.qtype].label+').'); this.qtype=this.shapeWanted; } this.dropNoneOptions(); this.restated=j.restated||this.q; this.timeSensitive=!!j.time_sensitive; if(!this.opinion&&j.wants_each_pick===true&&!this.cfg.noOpinion){ this.opinion=true; this.note('Opinion round: the intake clerk read this as asking for each AI\'s own pick, so they answer, react, and stop. Agreement is not required.'); this.log('opinion',{on:true, by:'intake'}); } this.domain=j.domain||'general';
   if(this.timeSensitive) this.addLiveSeat();
   if(this.timeSensitive) await this.webFacts();
   this.log('intake',{qtype:this.qtype, options:this.options, facts:this.facts, difficulty:this.difficulty, premise_ok:j.premise_ok!==false});
@@ -1819,9 +1825,10 @@ Run.prototype.register=function(s, round, o){
 };
 
 Run.prototype.ask=async function(s, round, userMsg, schema){
+  if(this.opinion) userMsg=String(userMsg)+OPINION_NOTE;
   var kind=round===1?'blind':'round';
   var msgs=[{role:'system',content:this.seatSystem(s)},{role:'user',content:userMsg+'\n\nReturn this JSON shape:\n'+schema}];
-  var r=await this.call(s.model, msgs, {max_tokens:this.cfg.maxTokens||9000, effort:'low', timeoutMs:(round===1?150000:120000), purpose:'seat'});
+  var r=await this.call(s.model, msgs, {max_tokens:this.cfg.maxTokens||9000, effort:'low', timeoutMs:(round===1?150000:100000), purpose:'seat'});
   s.cost+=r.cost||0;
   s.servedModels.push(r.model);
   if(!this.sameModel(s, r.model)) this.note('PROVENANCE WARNING: '+s.name+' asked '+s.model+' but OpenRouter reported '+(r.model||'no model name')+'.');
@@ -2332,6 +2339,11 @@ Run.prototype.codeBeats=function(J){
     video:{hook:n?(keys.length===1?n+' AIs, one answer. Does it survive the checks?':n+' AIs split '+keys.length+' ways. Who holds?'):'', lines:lines.slice(0,5), closer:J&&J.label?('Verdict: '+J.label+'.'):''},
     moves:moves, challenges:ch};
 };
+var OPINION_ASK=/\b(opinion (round|poll)|poll (the|them|everyone|the table|the ais))\b/i;
+var OPINION_WHO=/\b(each (of you|of them|ai|one of you|seat)|every (ai|seat|one of you)|all (of you|of them|7|seven|the ais|the seats)|you all|your (own )?(picks?|choices?|favou?rites?|votes?)|their (own )?(picks?|choices?|favou?rites?|votes?)|if (you|they|each of you|you all) (had|have|were) to (pick|choose)|what would (you|they|each of you|you all|all of you|the ais|the seats) (pick|choose)|(who|what|which)( one)? (would|will|do) (you|they|each of you|you all|all of you) (pick|choose)|(you|they|each of you|you all|all of you) (would|will|'d) (pick|choose))\b/i;
+var OPINION_PICK=/\b(pick|picks|choose|chose|choice|choices|favou?rite|vote|votes|prefer|opinion)\b/i;
+function isOpinionQ(q){ q=String(q||''); return OPINION_ASK.test(q)||(OPINION_WHO.test(q)&&OPINION_PICK.test(q)); }
+var OPINION_NOTE='\n\nOPINION ROUND: the person wants each AI\'s own pick and why. You do not need to agree with the others, and nobody wins by getting everyone to agree. Keep your own pick unless someone shows you a real mistake in your facts or math. Say briefly where you agree or disagree with the others and why.';
 var JUDGMENT=/\b(should|recommend|worth|best|better|plan|strategy|forecast|predict|will|future|risks?|safe|change|what if|opinion|invest(ing|ment)?|buy|sell|outlook|likely|real right now)\b/i;
 var HEDGE=/\b(depends|it varies|varies|unclear|doubtful|uncertain|not settled)\b/i;
 Run.prototype.pressurePath=function(){
@@ -2359,7 +2371,7 @@ Run.prototype.verdict=async function(){
   this.collectIncomplete(); var J=this.judged=this.judge();
   var v=this.vote(); var st=this.stats();
   var sys='You are the moderator of the Switch AI Roundtable. You did not sit at the table and you cannot vote. Code has already set the answer from checked evidence (CODE VERDICT in the record); you cannot change it and you write no headline. Write the summary ONLY from the record. Every number you write must appear in the record, and every claim id you cite must exist; code removes any line that breaks this. Only a claim marked VERIFIED by the source check, or a CODE-VERIFIED fact, can go under survived; anything else goes under fell or undecided. Never invent a compromise midpoint. The verdict authorises no action. Write for someone with no background in the topic: short everyday words, short sentences, no jargon, and any needed term explained in a few words. Lead the person to a clear decision, using only what the record proves. The CODE VERDICT always names exactly one answer: "decision" and "direct" must name that answer, in the shape the person asked for. Never answer Undecided, never say it depends, never say none, and never only send them to a professional: when the record does not settle it, say plainly that it is the most likely answer and how sure (for example: Most likely yes, low confidence), and never sound surer than the record. Return JSON only.';
-  var user=this.record()+(this.qcheck&&this.qcheck.underlying?'\n\nWHAT THE PERSON MAY BE HOPING OR EXPECTING (inferred by the question check): '+this.qcheck.underlying:'')+(this.userGuess?'\n\nTHE PERSON\'S OWN GUESS BEFORE THE DEBATE (hidden from the seats): '+this.userGuess:'')+(this.userNotes.length?'\n\nNOTES FROM THE PERSON: '+this.userNotes.join(' | '):'')+(this.cfg.profile?'\n\nTHE PERSON\'S OWN PROFILE (fit "for_you" to it; general information only, never personal advice): '+String(this.cfg.profile).slice(0,800):'')+this.aboutLines()+'\n\nREQUIRED ANSWER SHAPE (code rejects a reply that does not match): '+(SHAPE_SPEC[this.qtype||'advice']||SHAPE_SPEC.advice)+'\n\nQUESTION TYPE: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).label+'. Shape "decision" to it: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).rule+'. What the person wants from this kind of question: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).outcome+'. Make sure "decision", "direct", "reasons" and "next_step" together give them exactly that.'+'\n\nSTATS: '+JSON.stringify(st)+'\n\nReturn:\n{"decision":"the decision in under 8 plain words, matching the CODE VERDICT, like: Yes, do it. / No, hold off for now. / Pick the first one.",'+
+  var user=this.record()+(this.qcheck&&this.qcheck.underlying?'\n\nWHAT THE PERSON MAY BE HOPING OR EXPECTING (inferred by the question check): '+this.qcheck.underlying:'')+(this.userGuess?'\n\nTHE PERSON\'S OWN GUESS BEFORE THE DEBATE (hidden from the seats): '+this.userGuess:'')+(this.userNotes.length?'\n\nNOTES FROM THE PERSON: '+this.userNotes.join(' | '):'')+(this.cfg.profile?'\n\nTHE PERSON\'S OWN PROFILE (fit "for_you" to it; general information only, never personal advice): '+String(this.cfg.profile).slice(0,800):'')+this.aboutLines()+'\n\nREQUIRED ANSWER SHAPE (code rejects a reply that does not match): '+(SHAPE_SPEC[this.qtype||'advice']||SHAPE_SPEC.advice)+'\n\nQUESTION TYPE: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).label+'. Shape "decision" to it: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).rule+'. What the person wants from this kind of question: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).outcome+'. Make sure "decision", "direct", "reasons" and "next_step" together give them exactly that.'+(this.opinion?'\n\nOPINION ROUND: the person asked for each AI\'s own pick and why; agreement was not the goal. In "direct", say how the picks split (counts and option names from the record). In "answer", give each AI by name with its pick and its main reason. Never call a seat wrong only for picking differently.':'')+'\n\nSTATS: '+JSON.stringify(st)+'\n\nReturn:\n{"decision":"the decision in under 8 plain words, matching the CODE VERDICT, like: Yes, do it. / No, hold off for now. / Pick the first one.",'+
    '"direct":"one plain sentence, under 25 words, that answers the exact question and gives the main reason. No jargon",'+
    '"reasons":[{"text":"one plain sentence a 12-year-old could follow, under 20 words","id":"the claim id in the record that proves it"}],'+
    '"next_step":"REQUIRED. One plain sentence, under 20 words, starting with a verb, that tells the person exactly what to do next, so they are led, not left with information.","leaning":"if the person showed a leaning (their own guess, or what the question check thinks they hope), one plain sentence saying whether the record points the same way, the other way, or does not settle it, and why; otherwise empty","next_link":"if the next step leads to a specific page that is in the record as a checked source (a CHECKED fact or a WEB-CHECKED fact), copy that exact URL here; otherwise empty. Never invent a URL.","_next_step_note":" General information only, no personal financial, legal or medical advice",'+
@@ -2374,7 +2386,7 @@ Run.prototype.verdict=async function(){
    '"difficulty":{"score":5,"why":"one sentence"},'+
    '"video":{"hook":"one line opener","lines":["up to 5 short lines: the key fights and who moved whom"],"closer":"one line that matches the code verdict"},'+
    '"professional":"name the kind of licensed professional to see, or empty"}\nUse seat names (Claude, ChatGPT, Gemini, Perplexity, Grok, DeepSeek, Meta), not labels.';
-  var r=null; this.refereeModel=REFEREE; try{ r=await this.call(REFEREE,[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:12000,reasoningMax:1000,temperature:0.2,timeoutMs:120000,purpose:'referee'}); }
+  var r=null; this.refereeModel=REFEREE; try{ r=await this.call(REFEREE,[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:12000,reasoningMax:1000,temperature:0.2,timeoutMs:90000,purpose:'referee'}); }
   catch(e){ this.note('Referee could not write the summary ('+e.message+').'); this.refereeError=e.message; }
   var okRef=false; try{ if(r){ parseJSON(r.text); okRef=true; } }catch(e){ if(r) this.note('Referee reply was not usable ('+r.finish+', '+String(r.text||'').length+' chars).'); }
   if(!okRef){ r=null; var tried=0;
@@ -2382,7 +2394,7 @@ Run.prototype.verdict=async function(){
       for(var att=1; att<=2 && !r; att++){
         if(this.overCap(0.05)){ this.note('Backup referee skipped: cap reached.'); bi=BACKUP_REFEREES.length; break; }
         tried++; this.note('Asking backup referee '+BACKUP_REFEREES[bi]+' (try '+att+').');
-        try{ var rb=await this.call(BACKUP_REFEREES[bi],[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:6000,reasoning:false,temperature:0.2,timeoutMs:120000,purpose:'backup referee'}); parseJSON(rb.text); r=rb; this.refereeError=null; this.refereeModel=BACKUP_REFEREES[bi]; this.note('Backup referee '+BACKUP_REFEREES[bi]+' wrote the summary.'); }
+        try{ var rb=await this.call(BACKUP_REFEREES[bi],[{role:'system',content:sys},{role:'user',content:user}],{max_tokens:6000,reasoning:false,temperature:0.2,timeoutMs:90000,purpose:'backup referee'}); parseJSON(rb.text); r=rb; this.refereeError=null; this.refereeModel=BACKUP_REFEREES[bi]; this.note('Backup referee '+BACKUP_REFEREES[bi]+' wrote the summary.'); }
         catch(e3){ this.note('Backup referee '+BACKUP_REFEREES[bi]+' failed ('+e3.message+').'); if(att===1) await new Promise(function(res){ setTimeout(res,2000); }); }
       }
     }
@@ -2404,7 +2416,7 @@ Run.prototype.verdict=async function(){
   if(!hadBeats){ w.beats=cb.beats; w.video=cb.video; this.storyBy='code'; } else { this.storyBy='moderator'; if(!w.video||!w.video.lines||!w.video.lines.length) w.video=cb.video; }
   var dissent=this.seats.filter(function(s){ return s.alive&&s.stance&&s.stance!=='U'&&s.stance!==J.answer; }).map(function(s){ return {seat:s.name, view:this.optLabel(s.stance)}; },this);
   this.final={verdict:J, vote:v, stats:st, cost:this.cost, unknownCalls:this.unknownCalls, calls:this.calls.length, seconds:Math.round(this.elapsed()/1000), date:new Date(this.t0).toISOString(),
-    qtype:this.qtype||'advice', qtypeLabel:(QTYPES[this.qtype||'advice']||QTYPES.advice).label, headline:J.label, decision:w.decision||'', reasons:w.reasons||[], next_step:w.next_step||this.codeNextStep(J),nextStepBy:w.next_step?'moderator':'code',next_link:w.next_link||'',order:w.order||[],steps:w.steps||[],shape:this.shapeLog||null,mostLikely:!!J.mostLikely,leaning:w.leaning||'', direct:w.direct||'', for_you:w.for_you||'', instinct:w.instinct||'', guess:this.userGuess||'', userNotes:this.userNotes.slice(), alarm:this.dissentAlarm(J), devil:this.devilList(), profileUsed:!!this.cfg.profile, answer:w.answer||this.codeSummary(J), answerBy:w.answer?'moderator (checked by code)':'code', how_sure:this.howSure(J),
+    opinion:!!this.opinion, qtype:this.qtype||'advice', qtypeLabel:(QTYPES[this.qtype||'advice']||QTYPES.advice).label, headline:J.label, decision:w.decision||'', reasons:w.reasons||[], next_step:w.next_step||this.codeNextStep(J),nextStepBy:w.next_step?'moderator':'code',next_link:w.next_link||'',order:w.order||[],steps:w.steps||[],shape:this.shapeLog||null,mostLikely:!!J.mostLikely,leaning:w.leaning||'', direct:w.direct||'', for_you:w.for_you||'', instinct:w.instinct||'', guess:this.userGuess||'', userNotes:this.userNotes.slice(), alarm:this.dissentAlarm(J), devil:this.devilList(), profileUsed:!!this.cfg.profile, answer:w.answer||this.codeSummary(J), answerBy:w.answer?'moderator (checked by code)':'code', how_sure:this.howSure(J),
     dissent:dissent, survived:w.survived, notChecked:w.notChecked, fell:w.fell, undecided:w.undecided, would_change:w.would_change, timing:w.timing, beats:w.beats, video:w.video, professional:w.professional,
     locked:L.problems, evidence:this.evidence||null, stress:this.stressSummary(), pressure:this.pressure||null, storyBy:this.storyBy, moves:cb.moves, challenges:cb.challenges};
   if(w.difficulty&&w.difficulty.score) this.difficulty={score:Math.round((+w.difficulty.score+(+this.difficulty.score||+w.difficulty.score))/2), why:w.difficulty.why||this.difficulty.why};
@@ -2413,12 +2425,13 @@ Run.prototype.verdict=async function(){
 
 Run.prototype.go=async function(){
   try{
+    this.opinion=!this.cfg.noOpinion&&!!(this.cfg.opinion||isOpinionQ(this.q)); if(this.opinion){ this.note('Opinion round: the person asked for each AI\'s own pick, so they answer, see the other picks once or twice, and stop. Agreement is not required.'); this.log('opinion',{on:true}); }
     this.promptHash=await sha256(CHARTER+'\n'+LEDGER+'\n'+BLIND_SCHEMA+'\n'+ROUND_SCHEMA);
     this.note('App '+VERSION+', prompt hash '+(this.promptHash||'n/a')+'.');
     await this.intake();
     await this.blind();
     await this.mergeOptions();
-    this.pressure=this.pressurePath(); this.note('Pressure path: '+this.pressure.path+' ('+this.pressure.why+').'); this.log('pressure',this.pressure);
+    this.pressure=this.opinion?{path:'opinion', why:'the person asked for each AI\'s own pick, so agreement is not required'}:this.pressurePath(); this.note('Pressure path: '+this.pressure.path+' ('+this.pressure.why+').'); this.log('pressure',this.pressure);
     if(this.pressure.path==='checked'){ this.log('settled',{round:1}); }
     else await this.table(2);
     if(this.cfg.instant) this.note('Instant mode: same rules, oath, question check, source check and seal as the full round table. Only the seats and rounds change.'); await this.verifySources();
@@ -2456,17 +2469,19 @@ Run.prototype.addNote=function(text){ var t=String(text||'').replace(/\s+/g,' ')
 Run.prototype.table=async function(round){
     var prevNew=null;
     while(true){
+      if(this.opinion && round>2 && (round>3 || this.opinionQuiet)){ this.log('settled',{round:round-1, opinion:true}); this.note('Opinion round: every AI gave its pick and saw the others ('+(round-2)+' reaction round'+(round>3?'s':'')+'). No push to agree.'); break; }
+      if(!this.cfg.maxRounds && round-1>FAST_ROUNDS){ this.log('settled',{round:round-1, fast:true}); this.note('Debate limit: '+FAST_ROUNDS+' rounds, then the verdict. Every position had its chance to be challenged.'); break; }
       if(this.cfg.instant && round>2){ this.log('settled',{round:round-1, instant:true}); this.note('Instant mode: one debate round, then the consensus.'); break; }
       var last=this.rounds[this.rounds.length-1]; var est=last.cost||0;
       var cap=this.overCap(est*1.1+0.08); if(cap){ this.capHit=cap; this.note('Cap reached before round '+(round-1)+': '+cap+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:cap}); break; }
       if(round-1>(this.cfg.maxRounds||MAX_ROUNDS)){ this.capHit='round cap ('+(this.cfg.maxRounds||MAX_ROUNDS)+' challenge rounds)'; this.note('Round cap reached: '+this.capHit+'. Verdict will be INCOMPLETE.'); this.log('cap',{cap:this.capHit}); break; }
       var nAt=this.userNotes.length; var rec=await this.challenge(round);
-      var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; }
+      var moved=0, newEv=0, filed=0; for(var k in rec.outputs){ filed++; if(rec.outputs[k].verdict==='MOVED') moved++; newEv+=rec.outputs[k].newEvidence||0; } if(this.opinion) this.opinionQuiet=(moved===0&&newEv===0);
       this.note('Round '+(round-1)+': '+filed+' filed, '+moved+' moved, '+newEv+' new evidence, $'+rec.cost.toFixed(3)+'.');
       var aliveN=this.seats.filter(function(s){return s.alive;}).length;
-      if(!this.checkedIn && typeof this.cfg.askUser==='function'){ this.checkedIn=true; if(await this.checkIn(round)){ round++; continue; } }
+      if(!this.checkedIn && !this.opinion && typeof this.cfg.askUser==='function'){ this.checkedIn=true; if(await this.checkIn(round)){ round++; continue; } }
       if(rec.stress){ var nCh=Object.keys(rec.challengers||{}).length; this.note('Stress test: '+nCh+' of '+aliveN+' seats attacked the shared answer this round.'); this.log('stress',{round:round, attacked:nCh, of:aliveN});
-        if(nCh<aliveN && !this.stressRetried && moved===0 && newEv===0){ this.stressRetried=true; this.note('Not every seat attacked the shared answer, so one more stress round runs.'); round++; continue; } }
+        if(false && nCh<aliveN && !this.stressRetried && moved===0 && newEv===0){ this.stressRetried=true; this.note('Not every seat attacked the shared answer, so one more stress round runs.'); round++; continue; } }
       if(filed && filed>=aliveN && moved===0 && newEv===0 && this.userNotes.length===nAt){ this.log('settled',{round:round}); this.note('Stop rule met: every seat filed, no answer changed and no new evidence or source came in.'); break; }
       if(filed<aliveN) this.note('Not settled: '+(aliveN-filed)+' seat(s) did not file this round.');
       if(!filed){ this.note('No seat filed in round '+(round-1)+'; stopping.'); break; }
@@ -2717,7 +2732,7 @@ async function runTeam(task, call, o){ o=o||{}; var emit=o.emit||function(){}, t
     {max_tokens:4500,temperature:0.35,timeoutMs:240000});
   res.final=String(fr.text||'').trim(); res.status=res.jobs.some(function(j){ return j.state!=='done'; })?'partial':'done'; res.cost=total; res.ms=now()-res.started; emit('done',res); return res; }
 
-return {API:API, freePickList:freePickList, ANT:ANT, antKey:antKey, antUsable:antUsable, antCall:antCall, antProbe:antProbe, chatPick:chatPick, chatSystem:chatSystem, CHAT_RULES:CHAT_RULES, SHAPE_CHOICES:SHAPE_CHOICES, shapeFromWant:shapeFromWant, SHAPE_SPEC:SHAPE_SPEC, NONE_OPT:NONE_OPT, ABOUT_DEFAULT:ABOUT_DEFAULT, aboutQuestions:aboutQuestions, QTYPES:QTYPES, qtypeOf:qtypeOf, runTeam:runTeam, teamClean:teamClean, TEAM_LEAD:TEAM_LEAD, TEAM_REVIEWER:TEAM_REVIEWER, recheckVerdict:recheckVerdict, RECHECK_MODEL:RECHECK_MODEL, REFEREE:REFEREE, checkQuestion:checkQuestion, QC_GOALS:QC_GOALS, VERSION:VERSION, CLERK_MODEL:CLERK_MODEL, BACKUP_REFEREES:BACKUP_REFEREES, stableStringify:stableStringify, sha256full:sha256full, calcInputs:calcInputs, SEATS:SEATS, MODERATOR:MODERATOR, CHARTER:CHARTER, LEDGER:LEDGER, calc:calc, checkCalc:checkCalc, parseClaimed:parseClaimed, extractNums:extractNums, parseJSON:parseJSON, makeCaller:makeCaller, Run:Run};
+return {API:API, freePickList:freePickList, ANT:ANT, antKey:antKey, antUsable:antUsable, antCall:antCall, antProbe:antProbe, chatPick:chatPick, chatSystem:chatSystem, CHAT_RULES:CHAT_RULES, SHAPE_CHOICES:SHAPE_CHOICES, shapeFromWant:shapeFromWant, SHAPE_SPEC:SHAPE_SPEC, NONE_OPT:NONE_OPT, ABOUT_DEFAULT:ABOUT_DEFAULT, aboutQuestions:aboutQuestions, QTYPES:QTYPES, qtypeOf:qtypeOf, isOpinionQ:isOpinionQ, runTeam:runTeam, teamClean:teamClean, TEAM_LEAD:TEAM_LEAD, TEAM_REVIEWER:TEAM_REVIEWER, recheckVerdict:recheckVerdict, RECHECK_MODEL:RECHECK_MODEL, REFEREE:REFEREE, checkQuestion:checkQuestion, QC_GOALS:QC_GOALS, VERSION:VERSION, CLERK_MODEL:CLERK_MODEL, BACKUP_REFEREES:BACKUP_REFEREES, stableStringify:stableStringify, sha256full:sha256full, calcInputs:calcInputs, SEATS:SEATS, MODERATOR:MODERATOR, CHARTER:CHARTER, LEDGER:LEDGER, calc:calc, checkCalc:checkCalc, parseClaimed:parseClaimed, extractNums:extractNums, parseJSON:parseJSON, makeCaller:makeCaller, Run:Run};
 })();
 /*ENGINE-END*/
 </script>
@@ -4162,7 +4177,7 @@ function simpleFinal0(run){
     $('swSmHow').addEventListener('click',function(){ showOpen(2); }); $('swSmAgain').addEventListener('click',function(){ $('swNew').click(); }); return; }
   var V=f.verdict||{}, st=V.status, inc=V.incomplete, inst=!!(run.cfg&&run.cfg.instant);
   var rc=inc?'var(--red)':(st==='SUPPORTED'?'var(--green)':(st==='UNDECIDED'?'var(--muted)':'var(--gold)'));
-  var badge=(inc?'Stopped early · ':'')+(V.mostLikely?'Most likely pick · ':'')+({SUPPORTED:'Backed by checked evidence',NOT_VERIFIED:'Likely, not proven',UNDECIDED:'Not settled'}[st]||'Not settled');
+  var opin=!!f.opinion; var badge=(opin?'Opinion round · each AI picked its own · ':'')+(inc?'Stopped early · ':'')+(V.mostLikely?'Most likely pick · ':'')+({SUPPORTED:'Backed by checked evidence',NOT_VERIFIED:'Likely, not proven',UNDECIDED:'Not settled'}[st]||'Not settled');
   var plain={SUPPORTED:'The answer has real, checked evidence behind it.',NOT_VERIFIED:inst?'This is where the AIs landed after one round of debate. Its key facts could not be confirmed on the web, so treat it as likely, not proven.':'This is the best answer, but nothing behind it could be checked. Treat it as likely, not proven.',UNDECIDED:'The table could not settle it. Below is what is still open.'}[st]||'';
   var stances=showStances(run), alive=(run.seats||[]).filter(function(s){ return s.alive!==false; }), agree=V.answer?alive.filter(function(s){ return stances[s.key]===V.answer; }).length:0;
   var direct=f.direct||f.headline||f.answer||'';
@@ -4181,7 +4196,7 @@ function simpleFinal0(run){
   var secs=Math.round((f.seconds||0)), cost=(f.cost||run.cost||0);
   d.hidden=false;
   d.innerHTML='<div class="card smp-ans" style="--rc:'+rc+'"><div class="k">Your answer'+(inst?' · Instant':'')+(f.qtypeLabel?'<span class="smp-qt" title="'+esc((E.QTYPES[f.qtype]||{}).outcome||'')+'">'+esc(f.qtypeLabel)+'</span>':'')+'</div>'+
-    smAlarmHtml(f)+'<h2 class="smp-direct smp-dec">'+esc(decision)+'</h2>'+(sub?'<p class="smp-sub">'+esc(cut(sub,260))+'</p>':'')+((f.order||[]).length>1?'<div class="smp-sec"><b>The order, best first</b><ol>'+f.order.map(function(x){ return '<li>'+esc(cut(x,120))+'</li>'; }).join('')+'</ol></div>':'')+((f.steps||[]).length>1?'<div class="smp-sec"><b>Steps</b><ol>'+f.steps.map(function(x){ return '<li>'+esc(cut(x,200))+'</li>'; }).join('')+'</ol></div>':'')+(f.leaning?'<p class="smp-lean"><b>Your leaning:</b> '+esc(cut(f.leaning,260))+'</p>':'')+
+    smAlarmHtml(f)+'<h2 class="smp-direct smp-dec">'+esc(decision)+'</h2>'+(sub?'<p class="smp-sub">'+esc(cut(sub,260))+'</p>':'')+(opin?'<div class="smp-sec smp-picks"><b>Each AI\'s pick, and why</b>'+each+'</div>':'')+((f.order||[]).length>1?'<div class="smp-sec"><b>The order, best first</b><ol>'+f.order.map(function(x){ return '<li>'+esc(cut(x,120))+'</li>'; }).join('')+'</ol></div>':'')+((f.steps||[]).length>1?'<div class="smp-sec"><b>Steps</b><ol>'+f.steps.map(function(x){ return '<li>'+esc(cut(x,200))+'</li>'; }).join('')+'</ol></div>':'')+(f.leaning?'<p class="smp-lean"><b>Your leaning:</b> '+esc(cut(f.leaning,260))+'</p>':'')+
     '<div class="smp-badges"><span class="st">'+esc(badge)+'</span>'+(V.answer?'<span>'+agree+' of '+alive.length+' AIs ended here</span>':'')+'<span>'+esc(mmss(secs*1000))+' · $'+cost.toFixed(2)+'</span></div>'+
     (reasons.length?'<div class="smp-sec smp-why"><b>Why, with the proof</b><ol>'+reasons.map(function(r){ var h=''; try{ h=r.source&&/^https?:/.test(r.source)?new URL(r.source).hostname.replace(/^www\./,''):cut(r.source||'',40); }catch(x){ h=cut(r.source||'',40); }
       return '<li><span>'+esc(cut(r.text,220))+'</span><em class="'+(r.checked?'ok':'no')+'">'+(r.checked?'Checked'+(h?' · '+esc(h):''):'Not checked yet')+'</em></li>'; }).join('')+'</ol></div>':(f.answer&&f.answer!==direct?'<div class="smp-sec"><b>Why</b><p>'+esc(cut(f.answer,420))+'</p></div>':''))+
@@ -4191,7 +4206,7 @@ function simpleFinal0(run){
     (f.next_step&&forYou?'<div class="smp-sec"><b>What this means for you</b><p>'+esc(forYou)+'</p></div>':'')+
     (dis.length?'<div class="smp-sec"><b>Not everyone agreed</b><p>'+esc(dis.join('. ')+'.')+'</p></div>':'')+
     smDevilHtml(f)+((f.would_change||[])[0]?'<div class="smp-sec"><b>What would change it</b><p>'+esc(cut(f.would_change[0],240))+'</p></div>':'')+
-    smFollowLine(run)+'<details class="smp-each"><summary>What each AI said ('+(run.seats||[]).length+')</summary>'+each+'</details></details>'+
+    smFollowLine(run)+(opin?'':'<details class="smp-each"><summary>What each AI said ('+(run.seats||[]).length+')</summary>'+each+'</details>')+'</details>'+
     '<div class="smp-act">'+(inst?'<button type="button" class="bigbtn p" id="swSmFull">Run the full check on this</button>':'<button type="button" class="bigbtn p" id="swSmVid">Watch the video answer</button>')+'<button type="button" class="bigbtn" id="swSmHow">See how they got there</button><button type="button" class="bigbtn" id="swSmAgain">Ask another</button></div>'+
     '<div class="smp-foot">Everything they said, every challenge and the sealed record are saved. Nothing here was edited after the fact.</div></div>';
   try{ smFollowSave(run); }catch(x){}
