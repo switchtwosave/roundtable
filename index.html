@@ -1340,7 +1340,7 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
       <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="swVoices" type="checkbox" checked style="width:auto;min-height:0"> Give the narrator and each seat a voice (OpenRouter text-to-speech, a few cents a video)</label>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="swGuideOn" type="checkbox" checked style="width:auto;min-height:0"> Live guide: a narrator walks you through each step while it runs</label>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="swGuideVoice" type="checkbox" checked style="width:auto;min-height:0"> Read the guide out loud (OpenRouter voice, a few cents a question)</label>
-      <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="swCine" type="checkbox" checked style="width:auto;min-height:0"> Cinematic clips: four fresh AI film clips per video from Google Veo 3.1 Fast, each checked and remade once if it comes out wrong (about $2.60 a video)</label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="swCine" type="checkbox" style="width:auto;min-height:0"> Fresh film clips: four new AI film clips made for each question by Google Veo 3.1 Fast (about $2.60 more a video). Off: the video uses the ready-made template clips and pictures, $0</label>
       <div class="f" id="swPackBox" style="gap:6px"><span id="swPackTx">Hologram visuals pack: not made yet. One time, about $2.50, kept in this browser and reused every run.</span><button class="btn" id="swPackGo" type="button">Make the visuals pack</button></div>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="swQCheck" type="checkbox" checked style="width:auto;min-height:0"> Check the question first with the seats you picked (about 15 to 30 cents with all seven; an already-settled question skips the debate)</label>
       <p style="font-size:13px;color:var(--muted);margin:0">A smaller team gets the live-search seat added on questions about what is true right now.</p>
@@ -1480,7 +1480,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7z-ver-dec5';
+var VERSION='v6.8-tpl-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3261,17 +3261,20 @@ async function buildCine(run, onMsg){
   var els=await Promise.all(ok.map(function(c){ return vidEl(c.url).catch(function(){ return null; }); }));
   var good=ok.map(function(c,i){ c.el=els[i]; return c; }).filter(function(c){ return c.el; }); if(!good.length) throw new Error('the clips came back but would not play'); var res={clips:good, cost:cost, redone:out.filter(function(c){ return c.redone; }).length, failed:out.filter(function(c){ return c.error; }).length}; await cineSave(run,res); return res;
 }
+async function tplLoad(){ REEL.tpl=REEL.tpl||{}; var ks=['idle','council','scan','proof','answer'];
+  for(var i=0;i<ks.length;i++){ var k=ks[i]; if(REEL.tpl[k]) continue; try{ var b=await idbGet('v3_'+k); if(b&&b.size>20000) REEL.tpl[k]=await vidEl(URL.createObjectURL(b)).catch(function(){ return null; }); }catch(x){} }
+  if(!PACK.ready){ try{ await loadPack(); }catch(x){} } return Object.keys(REEL.tpl).filter(function(k){ return REEL.tpl[k]; }).length+Object.keys(PACK.loops||{}).length+(PACK.stills||[]).length; }
 function cineAssign(P){
-  var C=(REEL.cine&&REEL.cine.clips)||[], L=PACK.loops||{}, S=PACK.stills||[], deb=P.scenes.filter(function(x){ return x.k==='debate'||x.k==='lines'||x.k==='ff'||x.k==='team'||x.k==='opening'; });
+  var F=REEL.tpl||{}, C=(REEL.cine&&REEL.cine.clips)||[], L=PACK.loops||{}, S=PACK.stills||[], deb=P.scenes.filter(function(x){ return x.k==='debate'||x.k==='lines'||x.k==='ff'||x.k==='team'||x.k==='opening'; });
   function clip(i){ return C.length?C[Math.min(i,C.length-1)].el:null; }
   P.scenes.forEach(function(sc){ var m=null;
-    if(sc.k==='hook'||sc.k==='question') m=clip(0)||L.core||S[0];
-    else if(sc.k==='oath') m=L.oath||S[1]||clip(0);
-    else if(sc.k==='verdict') m=clip(3)||L.vault||S[2];
-    else if(sc.k==='landed') m=S[3]||clip(2);
-    else if(sc.k==='receipts'||sc.k==='wall') m=L.tubes||S[4];
-    else if(sc.k==='end') m=L.table||S[5]||clip(3);
-    else if(deb.indexOf(sc)>=0) m=clip(deb.indexOf(sc)<deb.length/2?1:2)||L.table||S[6];
+    if(sc.k==='hook'||sc.k==='question') m=clip(0)||F.idle||L.core||S[0];
+    else if(sc.k==='oath') m=L.oath||S[1]||F.council||clip(0);
+    else if(sc.k==='verdict') m=clip(3)||F.answer||L.vault||S[2];
+    else if(sc.k==='landed') m=S[3]||F.answer||clip(2);
+    else if(sc.k==='receipts'||sc.k==='wall') m=F.proof||L.tubes||S[4];
+    else if(sc.k==='end') m=L.table||S[5]||F.idle||clip(3);
+    else if(deb.indexOf(sc)>=0) m=clip(deb.indexOf(sc)<deb.length/2?1:2)||(deb.indexOf(sc)<deb.length/2?F.council:F.scan)||L.table||S[6];
     sc.media=m||null; });
 }
 function cineBg(g,W,H,sc,k,vert){
@@ -3521,6 +3524,7 @@ async function makeReels(run){
     catch(e){ REEL.show=null; vnote='voices could not be made ('+String((e&&e.message)||e).slice(0,90)+'), so the full reel has music only'; }
   }
   try{ guideSay('Your video answer is being made now: film clips, the narrator and every seat\'s voice. It appears at the bottom of the page and saves to your Downloads when it is done.',{step:'Your video',look:'the bottom of the page',target:'swReels',prio:2,once:'reel'}); }catch(x){}
+  if(!cineP){ try{ var nT=await tplLoad(); cnote=nT?'ready-made template visuals, $0':'live graphics, $0'; }catch(x){} }
   if(cineP){ var mm=$('swReelMsg'); if(mm) mm.textContent='Filming the clips. This takes a few minutes…'; await cineP; }
   if(cnote) vnote=(vnote?vnote+'; ':'')+cnote;
   var fullLen=reelPlan(run,big).total;
