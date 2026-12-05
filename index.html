@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Switch AI Oracle</title>
@@ -1219,7 +1220,7 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
 .smp-time{font-size:.9em;opacity:.85;margin:6px 0 2px;line-height:1.45}
 </style>
 <style id="sw-inc-css">.smp-stood p{margin:4px 0 8px}.smp-inc{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--red,#ff6b6b)}.smp-inc b{font-weight:700}</style>
-<style id="sw-bar-css">
+<style id="sw-ver-css">#swChatBar .cb-ver{display:block;text-align:right;font:500 10px/1.2 ui-monospace,Menlo,monospace;color:#7f8bb0;margin:3px 6px 0;letter-spacing:.04em;pointer-events:none}</style><style id="sw-bar-css">
 @media (max-width:700px){
   #swChatBar .cb-row{flex-wrap:wrap;row-gap:8px}
   #swChatBar .cb-row textarea{order:-1;flex:1 0 100%;width:100%;min-height:44px;box-sizing:border-box;padding:10px 8px;border-radius:10px;background:rgba(255,255,255,.05)}
@@ -1479,7 +1480,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7x-sharp-dec5';
+var VERSION='v6.7y-ver-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -4487,6 +4488,12 @@ function cbInit(){ if($('swChatBar')) return; var d=document.createElement('div'
   tx.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); cbSend(); } });
   tx.addEventListener('input',function(){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; });
   cbPaint(); setInterval(cbPaint,300); }
+
+function verLabel(){ var cb=document.querySelector('#swChatBar .cb-in'); if(!cb) return; var l=document.getElementById('swCbVer'); if(!l){ l=document.createElement('span'); l.id='swCbVer'; l.className='cb-ver'; cb.appendChild(l); } l.textContent='Version '+String(VERSION).split('-')[0]; }
+async function verCheck(){ try{ if(!/^https?:/.test(location.protocol)) return; var busy=state&&state.run&&!state.run.final&&!state.run.stopped&&state.run.status!=='error'; if(busy) return;
+  var r=await fetch(location.pathname+'?x='+Date.now(),{cache:'no-store'}); if(!r.ok) return; var t=await r.text(); var m=/var VERSION='([^']*)'/.exec(t); if(!m||m[1]===VERSION) return;
+  var key='sw_ver_try_'+m[1]; if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); location.replace(location.pathname+'?v='+encodeURIComponent(m[1].split('-')[0])+location.hash); }catch(x){} }
+setTimeout(function(){ try{ verLabel(); setInterval(verLabel,3000); }catch(x){} verCheck(); setInterval(verCheck,5*60000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) verCheck(); }); },1500);
 function micInit(){ var row=document.querySelector('#swChatBar .cb-row'); if(!row||document.getElementById('swCbMic')) return;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition; var b=document.createElement('button'); b.type='button'; b.id='swCbMic'; b.className='cb-mic'; b.setAttribute('aria-label','Talk instead of typing'); b.title='Talk instead of typing';
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>';
