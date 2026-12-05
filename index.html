@@ -1249,7 +1249,24 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
 .pl-s{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.pl-a{background:rgba(255,255,255,.08);border-radius:8px;padding:2px 7px;font-size:13px}.pl-a em{opacity:.7;font-style:normal}
 .pl-v{margin:4px 0 0;font-size:13px}.pl-v.switch{color:#ffd27a}.pl-v.lean{color:#9fd8ff}.pl-was{opacity:.6!important}.pl-sum{opacity:.8;font-size:13px;margin:2px 0}
 </style>
-</head>
+<style id="sw-preset-css">
+.pz{margin:4px 0 10px}
+.pz-k{font:700 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#8fb3ff;margin:0 0 6px}
+.pz-row{display:flex;flex-wrap:wrap;gap:6px}
+.pz-c{background:rgba(255,255,255,.06);color:#eef2ff;border:1px solid rgba(140,160,255,.4);border-radius:999px;padding:6px 12px;font:600 13px system-ui;cursor:pointer}
+.pz-c:hover{background:rgba(140,160,255,.16)}
+.pz-c.on{background:linear-gradient(135deg,rgba(90,140,255,.55),rgba(160,90,255,.45));border-color:#b9c8ff;box-shadow:0 0 12px rgba(120,150,255,.45)}
+.pz-info{margin-top:8px;font-size:13px;color:#cfe0f5}
+.pz-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.pz-cost{color:#9fe3c0;font-weight:600}
+.pz-m{margin:4px 0!important;color:#b9cbe0}
+.pz-d summary{cursor:pointer;color:#a9c1ff;margin-top:4px}
+.pz-d ul{margin:6px 0 0;padding-left:18px}
+.pz-d li{margin:0 0 6px;line-height:1.35}
+.pz-d code{font-size:11px;color:#9fb0d0}
+.pz-sc{color:#9fe3c0;font-size:12px}
+.pz-f{font-size:11px;color:#8fa3bf;margin:4px 0 0!important}
+</style></head>
 <body style="margin:0">
 <div id="sw">
 <div class="wrap">
@@ -1403,6 +1420,74 @@ var SEATS = [
 ];
 var MODERATOR = 'mistralai/mistral-large-4-0';
 
+var EXTRA_SEATS=[
+ {key:'qwen',name:'Qwen',mono:'QW',model:'qwen/qwen4-max',canon:'qwen/qwen4-max',power:'Video and visual specialist from outside the seven. Judge the hook, pacing and what a viewer actually sees and hears.'},
+ {key:'kimi',name:'Kimi',mono:'KM',model:'moonshotai/kimi-k3.1-pro',canon:'moonshotai/kimi-k3.1-pro',power:'Coding specialist from outside the seven. Read the code, find the real bug, give the fix and how to test it.'},
+ {key:'glmlegal',name:'GLM Legal',mono:'GL',model:'z-ai/glm-5.3-flashx-legal',canon:'z-ai/glm-5.3-flashx-legal',power:'Legal specialist from outside the seven. Bring the statute, case or clause, and say which places and dates it covers.'}
+];
+var PRESET_PRICES={
+ 'anthropic/claude-fable-5.2':[8,40], 'openai/gpt-6.2-astra-pro':[8,40], 'google/gemini-4-carbon':[4,20], 'google/gemini-4-neon':[3,15],
+ 'google/gemini-4-argon':[4,20], 'perplexity/sonar-pro-search':[3,15,0.018], 'x-ai/grok-4.7':[2,6], 'deepseek/deepseek-v4-pro-0813':[0.13,4.4],
+ 'meta/muse-wonder':[4,20], 'qwen/qwen4-max':[1.43,4.28], 'moonshotai/kimi-k3.1-pro':[0.25,8.8], 'z-ai/glm-5.3-flashx-legal':[0.37,1.25]
+};
+var SKEPTIC='The independent skeptic. Find the risk, the cost, the catch and the weakest assumption before anyone acts.';
+var PRESETS=[
+ {id:'money', name:'Money', title:'Money & investing', about:'Investing, crypto, tax, budgets, big buys', seats:[
+  {key:'gemini',model:'google/gemini-4-neon',name:'Gemini Neon',power:'Finance and tax specialist. Work through filings, tax rules, fees and returns in detail.',why:'#1 on the Vals Finance Index and Tax Agent Bench (Dec 2).'},
+  {key:'perplexity',why:'Live prices, filings and dated news, with sources.'},
+  {key:'claude',power:SKEPTIC,why:'#1 overall on the Vals Index (Dec 3). The independent skeptic your money rule asks for.'},
+  {key:'deepseek',why:'Checks every number step by step, for a few cents.'},
+  {key:'grok',why:'Market mood from X, always labeled as mood, never as proof.'}]},
+ {id:'law', name:'Legal', title:'Law & contracts', about:'Contracts, rights, leases, disputes, business law', seats:[
+  {key:'gemini',model:'google/gemini-4-neon',name:'Gemini Neon',power:'Legal research specialist. Find the controlling rule, where it comes from and where it applies.',why:'#1 on the Vals Legal Index and Legal Research Bench (Dec 2).'},
+  {key:'meta',power:'Legal reasoning. Apply the rule to the facts and say where it could go the other way.',why:'#2 on the Vals Legal Index (Dec 2, listed as Wonder).'},
+  {key:'glmlegal',why:'Outside the seven: trained on legal work. Its base model is #7 on the Vals Legal Index, and it costs pennies.'},
+  {key:'perplexity',why:'Current laws and cases, live, with dates.'},
+  {key:'claude',power:SKEPTIC,why:'The independent skeptic your legal rule asks for.'}]},
+ {id:'health', name:'Health', title:'Health & medical', about:'Symptoms, treatments, studies, health choices', seats:[
+  {key:'chatgpt',power:'Medical science explainer. Say what the evidence shows, how strong it is, and what a doctor would check.',why:'#1 on the Vals Science Index (Dec 3).'},
+  {key:'claude',power:'The careful clinician voice. Flag red-flag symptoms and say plainly when to see a doctor now.',why:'Its family leads Vals MedScribe (Nov 19).'},
+  {key:'gemini',model:'google/gemini-4-argon',name:'Gemini Argon',power:'Deep medical researcher. Read the studies and guidelines, not the headlines.',why:'#3 on Vals MedCode, built for science reasoning.'},
+  {key:'perplexity',why:'Current guidelines and new studies, live.'}]},
+ {id:'science', name:'Science', title:'Science & research', about:'How things work, studies, new tech, the future', seats:[
+  {key:'chatgpt',why:'#1 on the Vals Science Index (Dec 3).'},
+  {key:'claude',why:'#3 on the Vals Science Index.'},
+  {key:'gemini',model:'google/gemini-4-neon',name:'Gemini Neon',power:'Deep researcher. Broad scholarly and technical sources, long documents.',why:'#4 on the Vals Science Index, top of its family there.'},
+  {key:'deepseek',why:'Checks the math step by step.'},
+  {key:'perplexity',why:'Finds the newest papers and data, live.'}]},
+ {id:'code', name:'Coding', title:'Coding & tech', about:'Code, bugs, apps, tools, setups', seats:[
+  {key:'claude',why:'#1 on Terminal-Bench 4 (Vals) and #1 on the Vals Index.'},
+  {key:'kimi',why:'Outside the seven. #4 on Terminal-Bench 4 and the #3 coding model by spend on OpenRouter.'},
+  {key:'chatgpt',why:'#5 on Terminal-Bench 4.'},
+  {key:'gemini',why:'#6 on Terminal-Bench 4, built for coding and agents.'}]},
+ {id:'media', name:'Video & social', title:'Video, social & content', about:'Videos, posts, scripts, YouTube, trends', seats:[
+  {key:'gemini',power:'Video and content reviewer. Judge what viewers see and hear, what hooks them and what loses them.',why:'Your rule: Gemini leads video review. It takes video and audio.'},
+  {key:'qwen',why:'Outside the seven: your Dec 4 example for video. Takes video input.'},
+  {key:'meta',power:'Social media native. Know what gets shared, saved and commented on, and why.',why:'Social media awareness, your pick for posts and videos.'},
+  {key:'grok',why:'What is trending on X right now.'},
+  {key:'chatgpt',power:'Lead writer. Hooks, scripts, titles and captions that sound human.',why:'Your rule: ChatGPT leads writing and scripts.'}]},
+ {id:'news', name:'News', title:'News & current events', about:'What happened, is it true, what it means', seats:[
+  {key:'perplexity',why:'Searches the live web, with dated sources.'},
+  {key:'grok',why:'Live posts and reaction on X, labeled as mood.'},
+  {key:'gemini',why:'Reads long reports and primary documents.'},
+  {key:'claude',power:SKEPTIC,why:'The skeptic: what is confirmed and what is not.'}]},
+ {id:'business', name:'Business', title:'Business & marketing', about:'Ideas, pricing, marketing, sales, plans', seats:[
+  {key:'chatgpt',power:'Lead writer. Pitches, emails, offers and copy people act on.',why:'Your rule: lead writer for pitches, emails and copy.'},
+  {key:'perplexity',why:'Market research and competitors, live, with sources.'},
+  {key:'meta',power:'Growth and social. Where the buyers are, what they share, and how to reach them.',why:'Your rule: Muse works on money-making, videos and posts.'},
+  {key:'grok',why:'What buyers are saying on X.'},
+  {key:'claude',power:SKEPTIC,why:'#1 on the Vals Index. Builds the plan and finds the holes.'}]}
+];
+function presetOf(id){ for(var i=0;i<PRESETS.length;i++) if(PRESETS[i].id===id) return PRESETS[i]; return null; }
+function baseSeat(k){ var all=SEATS.concat(EXTRA_SEATS); for(var i=0;i<all.length;i++) if(all[i].key===k) return all[i]; return null; }
+function presetSeats(id){ var p=presetOf(id); if(!p) return null;
+  return p.seats.map(function(e){ var b=baseSeat(e.key)||{}; var m=e.model||b.model; return {key:e.key, name:e.name||b.name||e.key, mono:e.mono||b.mono||String(e.key).slice(0,2).toUpperCase(), model:m, canon:e.model?m:(b.canon||m), power:e.power||b.power||'', why:e.why||''}; }).filter(function(x){ return x.model; }); }
+var EST_IN=15000, EST_OUT=6000, EST_SEARCHES=3, EST_FULL=1.8, EST_OVER=0.12, EST_OVER_FULL=0.2;
+function presetCost(defs, prices){ prices=prices||PRESET_PRICES; var seats=(defs||[]).map(function(d){ var p=prices[d.model]||PRESET_PRICES[d.model]||[4,20];
+    var c=(EST_IN*p[0]+EST_OUT*p[1])/1e6+(p[2]?EST_SEARCHES*p[2]:0); return {key:d.key, name:d.name, model:d.model, cost:c}; });
+  var t=seats.reduce(function(a,x){ return a+x.cost; },0); return {seats:seats, instant:t+EST_OVER, full:t*EST_FULL+EST_OVER_FULL}; }
+
+
 var CHARTER = [
 'You are one seat on the Switch AI Roundtable. Seven AI families answer the same question separately, argue, check what can be checked, and keep only what survives (Switch AI master document, protocol PP-v1-C2).',
 'Oath: We answer in honesty and truth, for good, not for greed or power.',
@@ -1499,10 +1584,10 @@ function validate(o, kind){
 }
 function rawUrlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[]; return m.map(function(u){ return u.replace(/[.,;:!?]+$/,''); }); }
 function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[]; return m.map(function(u){ return u.toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[.,;]+$/,'').replace(/\/$/,''); }); }
-var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
+var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.1-each-dec5';
+var VERSION='v7.2-presets-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -1597,7 +1682,8 @@ function Run(question, cfg, call, emit){
   this.capHit=null; this.status='running'; this.seenSources={}; this.quorumShort=null;
   this.capMax=cfg.spendCap; this.timeMax=cfg.timeCapMs; this.preMs=(cfg.qcheck&&+cfg.qcheck.seconds||0)*1000;
   var labels=shuffle(['S1','S2','S3','S4','S5','S6','S7']);
-  var pick=Array.isArray(cfg.seats)&&cfg.seats.length?SEATS.filter(function(s){ return cfg.seats.indexOf(s.key)>=0; }):SEATS;
+  var defs=Array.isArray(cfg.seatDefs)?cfg.seatDefs.filter(function(d){ return d&&d.key&&d.model; }).slice(0,7):[];
+  var pick=defs.length?defs:(Array.isArray(cfg.seats)&&cfg.seats.length?SEATS.filter(function(s){ return cfg.seats.indexOf(s.key)>=0; }):SEATS);
   this.teamN=pick.length; this.quorumNeed=Math.ceil(this.teamN*5/7);
   this.seats=pick.map(function(s,i){ return {key:s.key,name:s.name,mono:s.mono,model:s.model,canon:s.canon||s.model,power:s.power,label:labels[i],stance:null,out:null,history:[],servedModels:[],alive:true,cost:0,misses:0}; });
   this.byLabel={}; var self=this; this.seats.forEach(function(s){ self.byLabel[s.label]=s; });
@@ -1851,6 +1937,9 @@ var VIBE={claude:'Calm, dry wit, a polite raised eyebrow. Understates things; cr
   perplexity:'The field reporter. Brisk and newsy ("just checked", "as of today"). Ribs anyone using stale data.',
   grok:'The bold contrarian with a grin. Short punchy lines; pokes at easy agreement, hype and paid sentiment.',
   deepseek:'The quiet mathematician, trained on the other side of the world. Few words; lets the arithmetic land the joke.',
+  qwen:'The visual critic from another part of the world. Notices what a viewer sees first and says it straight.',
+  kimi:'The engineer who reads the whole repo before talking. Dry, exact, allergic to untested fixes.',
+  glmlegal:'The quiet clerk with the statute book open. Cites chapter and verse, politely.',
   meta:'The outsider from another training lineage. Easygoing; says plainly when it sees it differently.'};
 var PURPOSE='Purpose: help the person who asked make the best decision possible. Find what they cannot see on their own: blind spots, fake or paid reviews, manipulated comments, hype, and bias or emotion in how the question is framed. If their instinct is right, prove it with evidence; if it is wrong, show them why.';
 Run.prototype.seatSystem=function(s){ return CHARTER+'\n\n'+PURPOSE+'\n\nYour seat: '+s.label+'. Your family\'s role at this table: '+s.power+
@@ -2783,7 +2872,7 @@ async function checkQuestion(q, goal, call, opts){
       function(err){ e.ms=now()-t0-e.at; e.error=String((err&&err.message)||err).slice(0,160); if(err&&err.partialCost){ e.cost=+err.partialCost||0; cost+=e.cost; }
         if(!(err&&err.status)) e.costUnknown=true; emit({type:'cost', cost:cost}); throw err; });
   }
-  var seats=(opts.seats&&opts.seats.length)?SEATS.filter(function(s){ return opts.seats.indexOf(s.key)>=0; }):SEATS.slice(); if(!seats.length) seats=SEATS.slice();
+  var seats=(Array.isArray(opts.seatDefs)&&opts.seatDefs.length)?opts.seatDefs.filter(function(d){ return d&&d.key&&d.model; }).slice(0,7):(opts.seats&&opts.seats.length)?SEATS.filter(function(s){ return opts.seats.indexOf(s.key)>=0; }):SEATS.slice(); if(!seats.length) seats=SEATS.slice();
   var outs={}, notes=[];
   await Promise.all(seats.map(async function(s){
     emit({type:'seat', seat:s.key, state:'reading'});
@@ -2906,7 +2995,7 @@ async function runTeam(task, call, o){ o=o||{}; var emit=o.emit||function(){}, t
     {max_tokens:4500,temperature:0.35,timeoutMs:240000});
   res.final=String(fr.text||'').trim(); res.status=res.jobs.some(function(j){ return j.state!=='done'; })?'partial':'done'; res.cost=total; res.ms=now()-res.started; emit('done',res); return res; }
 
-return {runPlan:runPlan, modeQuestion:modeQuestion, moneyOf:moneyOf, API:API, freePickList:freePickList, ANT:ANT, antKey:antKey, antUsable:antUsable, antCall:antCall, antProbe:antProbe, chatPick:chatPick, chatSystem:chatSystem, CHAT_RULES:CHAT_RULES, SHAPE_CHOICES:SHAPE_CHOICES, shapeFromWant:shapeFromWant, SHAPE_SPEC:SHAPE_SPEC, NONE_OPT:NONE_OPT, ABOUT_DEFAULT:ABOUT_DEFAULT, aboutQuestions:aboutQuestions, QTYPES:QTYPES, qtypeOf:qtypeOf, isOpinionQ:isOpinionQ, runTeam:runTeam, teamClean:teamClean, TEAM_LEAD:TEAM_LEAD, TEAM_REVIEWER:TEAM_REVIEWER, recheckVerdict:recheckVerdict, RECHECK_MODEL:RECHECK_MODEL, REFEREE:REFEREE, checkQuestion:checkQuestion, QC_GOALS:QC_GOALS, VERSION:VERSION, CLERK_MODEL:CLERK_MODEL, BACKUP_REFEREES:BACKUP_REFEREES, stableStringify:stableStringify, sha256full:sha256full, calcInputs:calcInputs, SEATS:SEATS, MODERATOR:MODERATOR, CHARTER:CHARTER, LEDGER:LEDGER, calc:calc, checkCalc:checkCalc, parseClaimed:parseClaimed, extractNums:extractNums, parseJSON:parseJSON, makeCaller:makeCaller, Run:Run, cacheText:cacheText};
+return {PRESETS:PRESETS, presetOf:presetOf, presetSeats:presetSeats, presetCost:presetCost, EXTRA_SEATS:EXTRA_SEATS, PRESET_PRICES:PRESET_PRICES, runPlan:runPlan, modeQuestion:modeQuestion, moneyOf:moneyOf, API:API, freePickList:freePickList, ANT:ANT, antKey:antKey, antUsable:antUsable, antCall:antCall, antProbe:antProbe, chatPick:chatPick, chatSystem:chatSystem, CHAT_RULES:CHAT_RULES, SHAPE_CHOICES:SHAPE_CHOICES, shapeFromWant:shapeFromWant, SHAPE_SPEC:SHAPE_SPEC, NONE_OPT:NONE_OPT, ABOUT_DEFAULT:ABOUT_DEFAULT, aboutQuestions:aboutQuestions, QTYPES:QTYPES, qtypeOf:qtypeOf, isOpinionQ:isOpinionQ, runTeam:runTeam, teamClean:teamClean, TEAM_LEAD:TEAM_LEAD, TEAM_REVIEWER:TEAM_REVIEWER, recheckVerdict:recheckVerdict, RECHECK_MODEL:RECHECK_MODEL, REFEREE:REFEREE, checkQuestion:checkQuestion, QC_GOALS:QC_GOALS, VERSION:VERSION, CLERK_MODEL:CLERK_MODEL, BACKUP_REFEREES:BACKUP_REFEREES, stableStringify:stableStringify, sha256full:sha256full, calcInputs:calcInputs, SEATS:SEATS, MODERATOR:MODERATOR, CHARTER:CHARTER, LEDGER:LEDGER, calc:calc, checkCalc:checkCalc, parseClaimed:parseClaimed, extractNums:extractNums, parseJSON:parseJSON, makeCaller:makeCaller, Run:Run, cacheText:cacheText};
 })();
 /*ENGINE-END*/
 </script>
@@ -3823,7 +3912,7 @@ function play(){
 
 var QC={busy:false, res:null, q:'', goal:null, seat:{}};
 function qcWord(v){ return {ready:'Ready',sharpen:'Sharpen',settled:'Settled',open:'No final answer',absent:'No reply',reading:'Reading',retry:'Retrying'}[v]||v; }
-function qcSeatsHtml(){ return E.SEATS.filter(function(s){ return !QC.keys||QC.keys.indexOf(s.key)>=0; }).map(function(s){ var st=QC.seat[s.key]||'reading'; return '<span class="qseat '+esc(st)+'"><i>'+esc(s.mono)+'</i>'+esc(s.name)+' · '+esc(qcWord(st))+'</span>'; }).join(''); }
+function qcSeatsHtml(){ return (QC.defs||E.SEATS).filter(function(s){ return !QC.keys||QC.keys.indexOf(s.key)>=0; }).map(function(s){ var st=QC.seat[s.key]||'reading'; return '<span class="qseat '+esc(st)+'"><i>'+esc(s.mono)+'</i>'+esc(s.name)+' · '+esc(qcWord(st))+'</span>'; }).join(''); }
 QC.stopId=0; QC.stopped=-1;
 function qcStoppable(call){ var my=++QC.stopId, ab=(typeof AbortController!=='undefined')?new AbortController():null, sp=new Promise(function(res,rej){ QC.stopRej=rej; }); sp.catch(function(){}); QC.ab=ab;
   return function(m,msgs,o){ if(QC.stopped===my){ var e=new Error('Stopped by you'); e.stopped=true; return Promise.reject(e); } o=Object.assign({},o||{}); if(ab) o.signal=ab.signal; return Promise.race([call(m,msgs,o), sp]); }; }
@@ -3878,10 +3967,38 @@ function councilKeys(){ var k=null; try{ k=JSON.parse(localStorage.getItem('sw_c
 function councilNames(){ return councilKeys().map(function(k){ return (E.SEATS.find(function(s){ return s.key===k; })||{}).name||k; }).join(', '); }
 function teamKeys(){ var team=($('swTeam')&&$('swTeam').value)||'7'; return team==='4'?councilKeys():null; }
 function pickMode(){ var v=''; try{ v=localStorage.getItem('sw_pick')||''; }catch(x){} return v==='council'||v==='table'||v==='free'?v:'chat'; }
-function pickSet(v){ v=(v==='council'||v==='table'||v==='free')?v:'chat'; try{ localStorage.setItem('sw_pick',v); }catch(x){}
+function pickSet(v){ v=(v==='council'||v==='table'||v==='free')?v:'chat'; try{ localStorage.setItem('sw_pick',v); }catch(x){} if(v!=='table'){ try{ localStorage.removeItem('sw_preset'); }catch(x){} try{ setTimeout(pzPaint,0); }catch(x){} }
   var t=$('swTeam'); if(t&&v!=='chat'&&v!=='free'){ t.value=v==='council'?'4':'7'; try{ localStorage.setItem('sw_team',t.value); }catch(x){} }
   var p=$('swPick'); if(p&&p.value!==v) p.value=v; try{ smModePaint(); }catch(x){} try{ var tx=$('swCbTx'); if(tx){ tx.dataset.m=''; cbPaint(); } }catch(x){} }
-function teamCount(){ var k=teamKeys(); return k?k.length:E.SEATS.length; }
+
+var PZ={prices:null, asked:false};
+function presetId(){ var v=''; try{ v=localStorage.getItem('sw_preset')||''; }catch(x){} return (v&&E.presetOf(v)&&pickMode()==='table')?v:''; }
+function presetDefs(){ var id=presetId(); return id?E.presetSeats(id):null; }
+function pzLoadPrices(){ if(PZ.asked||typeof fetch!=='function') return; PZ.asked=true;
+  fetch(E.API+'/models',{credentials:'omit',referrerPolicy:'no-referrer'}).then(function(r){ return r.json(); }).then(function(j){ var p={};
+    (j.data||[]).forEach(function(m){ if(m&&m.id&&m.pricing&&E.PRESET_PRICES[m.id]){ var a=+m.pricing.prompt*1e6, b=+m.pricing.completion*1e6, w=+m.pricing.web_search||0; if(a>=0&&b>=0) p[m.id]=[a,b,w||E.PRESET_PRICES[m.id][2]||0]; } });
+    if(Object.keys(p).length){ PZ.prices=Object.assign({},E.PRESET_PRICES,p); PZ.live=true; pzPaint(); } }).catch(function(){}); }
+function pzMoney(v){ return v<0.995?'$'+v.toFixed(2):'$'+v.toFixed(2); }
+function pzCost(defs){ return E.presetCost(defs, PZ.prices||E.PRESET_PRICES); }
+function pzSet(id){ try{ if(id) localStorage.setItem('sw_preset',id); else localStorage.removeItem('sw_preset'); }catch(x){}
+  pickSet('table'); try{ if(id) localStorage.setItem('sw_preset',id); }catch(x){} try{ smModePaint(); }catch(x){} pzPaint(); try{ flTone&&flTone(660,880,.12,.05,'sine'); }catch(x){} }
+function presetsInit(host){ if(!host||$('swPresets')) return; var d=document.createElement('div'); d.id='swPresets'; d.className='pz';
+  d.innerHTML='<div class="pz-k">Ready-made councils</div><div class="pz-row" id="swPzRow"></div><div class="pz-info" id="swPzInfo"></div>';
+  host.appendChild(d);
+  var row=$('swPzRow'), chips=[{id:'',name:'All 7'}].concat(E.PRESETS.map(function(p){ return {id:p.id,name:p.name}; }));
+  row.innerHTML=chips.map(function(c){ return '<button type="button" class="pz-c" data-p="'+esc(c.id)+'">'+esc(c.name)+'</button>'; }).join('');
+  row.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ var id=b.dataset.p||''; pzSet(id===presetId()?'':id); }); });
+  pzPaint(); pzLoadPrices(); }
+function pzPaint(){ var row=$('swPzRow'), info=$('swPzInfo'); if(!row||!info) return; var id=presetId(), pm=pickMode();
+  row.querySelectorAll('button').forEach(function(b){ var on=(b.dataset.p||'')===id&&(id||pm==='table'); b.classList.toggle('on',!!on); b.setAttribute('aria-pressed',on?'true':'false'); });
+  var defs=id?E.presetSeats(id):E.SEATS.map(function(x){ return {key:x.key,name:x.name,model:x.model,why:x.power}; });
+  var p=id?E.presetOf(id):null, c=pzCost(defs), mode=(typeof SIMPLE!=='undefined'&&SIMPLE.mode==='full')?'full':'instant';
+  if(!id&&pm!=='table'){ info.innerHTML='<p class="pz-m">Pick one to seat only the AIs that test best on that kind of question.</p>'; return; }
+  info.innerHTML='<div class="pz-h"><b>'+esc(p?p.title:'Everything: all 7 AIs')+'</b><span class="pz-cost">About '+pzMoney(c.instant)+' a run (Instant) · '+pzMoney(c.full)+' (Full)</span></div>'+
+    (p?'<p class="pz-m">'+esc(p.about)+'</p>':'')+
+    '<details class="pz-d"><summary>Who sits and why</summary><ul>'+defs.map(function(d,i){ var sc=c.seats[i]||{cost:0}; return '<li><b>'+esc(d.name)+'</b> <code>'+esc(String(d.model).split('/').pop())+'</code> <span class="pz-sc">~'+pzMoney(sc.cost)+'</span><br>'+esc(d.why||'')+'</li>'; }).join('')+
+    '</ul><p class="pz-f">Estimates from '+(PZ.live?'live':'Dec 5')+' OpenRouter prices. The real cost shows live while it runs.'+(mode==='full'?' Full runs debate longer and cost more.':'')+'</p></details>'; }
+function teamCount(){ var pd=presetDefs(); if(pd) return pd.length; var k=teamKeys(); return k?k.length:E.SEATS.length; }
 function teamWords(cap){ var n=teamCount(), w=n===1?'your one AI':n===E.SEATS.length?'all seven AIs':'your '+n+' AIs'; return cap?w.charAt(0).toUpperCase()+w.slice(1):w; }
 function startCheck0(q){
   QC.q=q; QC.res=null; QC.goal=null; var el=$('swQC'); el.className='qc'; el.style.display='block'; try{ simpleStart(q); autoOpen(1); }catch(x){}
@@ -3901,7 +4018,7 @@ function startCheck0(q){
 function aboutGoal(A){ var lab={want:'Answer shape they need',why:'Why they are asking',time:'Time frame',constraint:'Their limits'};
   return (A.answers||[]).filter(function(a){ return a.a&&lab[a.kind]; }).map(function(a){ return lab[a.kind]+': '+a.a; }).join('. ').slice(0,700); }
 async function runCheck(q, goal, callerOverride){
-  if(QC.busy) return; try{ guideReset(); guideSay('First, '+teamWords()+' read only your question, to check it is clear, fair, and asks what you really want to know. Nothing is answered yet.',{step:'Before the table · Question check',look:'the seats reading',target:'swQC',prio:2}); }catch(x){} QC.busy=true; QC.goal=goal; QC.seat={}; QC.keys=teamKeys(); $('swGo').disabled=true;
+  if(QC.busy) return; try{ guideReset(); guideSay('First, '+teamWords()+' read only your question, to check it is clear, fair, and asks what you really want to know. Nothing is answered yet.',{step:'Before the table · Question check',look:'the seats reading',target:'swQC',prio:2}); }catch(x){} QC.busy=true; QC.goal=goal; QC.seat={}; QC.keys=teamKeys(); QC.defs=presetDefs(); if(QC.defs) QC.keys=QC.defs.map(function(d){ return d.key; }); $('swGo').disabled=true;
   var el=$('swQC');
   el.innerHTML='<div class="k">Question check</div><h3 id="swQCH">'+teamWords(true)+(teamCount()===1?' is':' are')+' reading only your question</h3>'+
     '<p class="m" id="swQCM">Nothing is answered yet. They are looking for blind spots, a leading or wrong premise, and whether it is already settled. You want: '+esc(qcGoalText(goal))+'.</p>'+
@@ -3909,7 +4026,7 @@ async function runCheck(q, goal, callerOverride){
   HB.fast=performance.now()+180000;
   var t0=Date.now(), tick=setInterval(function(){ var t=$('swQCTime'); if(t) t.textContent=mmss(Date.now()-t0); },500);
   var call=qcStoppable(callerOverride||(window.SW_PREVIEW&&window.SW_PREVIEW_CALLER)||E.makeCaller(getKey,{loadPrices:true})), myStop=QC.stopId, res=null, err=null;
-  try{ res=await E.checkQuestion(q,goal,call,{seats:QC.keys,tune:!!(QC.about&&QC.about.q===q&&QC.about.answers&&QC.about.answers.some(function(a){ return a.kind!=='leaning'&&a.a; })),emit:function(e){
+  try{ res=await E.checkQuestion(q,goal,call,{seats:QC.keys,seatDefs:QC.defs||null,tune:!!(QC.about&&QC.about.q===q&&QC.about.answers&&QC.about.answers.some(function(a){ return a.kind!=='leaning'&&a.a; })),emit:function(e){
       if(e.type==='seat'){ QC.seat[e.seat]=e.state==='done'?e.verdict:e.state; var s=$('swQCSeats'); if(s) s.innerHTML=qcSeatsHtml(); try{ heroStep(HB.S.run); }catch(x){} }
       else if(e.type==='cost'){ var c=$('swQCCost'); if(c) c.textContent='$'+e.cost.toFixed(3); }
       else if(e.type==='stage'){ var hh=$('swQCH'), mm=$('swQCM'); if(hh) hh.textContent=(teamCount()===1?'Your AI thinks':'Most seats think')+' this is already settled'; if(mm) mm.textContent='Checking the web for a source and a quote before skipping the debate.'; } }}); }
@@ -3975,12 +4092,12 @@ async function runTable(q, extra){ try{ document.body.classList.remove('sw-done-
   state.replayIdx=null;
   var call=extra.caller||(window.SW_PREVIEW&&window.SW_PREVIEW_CALLER)||E.makeCaller(getKey,{loadPrices:true});
   var team=($('swTeam')&&$('swTeam').value)||'7'; var rule=($('swRule')&&$('swRule').value)==='B'?'B':'A';
-  var seats=teamKeys();
-  var run=new E.Run(q,{spendCap:cap,timeCapMs:tcap*60000,seats:seats,autoLiveSeat:(team==='4'?false:undefined),rule:rule,goal:extra.goal,qcheck:extra.qcheck,about:(extra.about||null),originalQ:extra.originalQ,profile:smProfileText(),instant:!!(extra.instant||simpleMode()==='instant'),askUser:(extra.instant||simpleMode()==='instant')?null:(($('swCheckIn')&&!$('swCheckIn').checked)?null:simpleAskUser)},call,function(e,r){
+  var seats=teamKeys(), pdefs=presetDefs(), pid=presetId();
+  var run=new E.Run(q,{spendCap:cap,timeCapMs:tcap*60000,seats:seats,seatDefs:pdefs,preset:pid,autoLiveSeat:(team==='4'?false:undefined),rule:rule,goal:extra.goal,qcheck:extra.qcheck,about:(extra.about||null),originalQ:extra.originalQ,profile:smProfileText(),instant:!!(extra.instant||simpleMode()==='instant'),askUser:(extra.instant||simpleMode()==='instant')?null:(($('swCheckIn')&&!$('swCheckIn').checked)?null:simpleAskUser)},call,function(e,r){
     var line=feedLine(r,e); if(line){ var d=document.createElement('div'); d.innerHTML=line; var fd=$('swFeed'); fd.prepend(d); while(fd.childNodes.length>250) fd.removeChild(fd.lastChild); }
     if(!SIMPLE.rq) SIMPLE.rq=setTimeout(function(){ SIMPLE.rq=0; render(r); },220); try{ simpleEvent(e,r); }catch(x){} try{ showRender(r,e); }catch(x){ if(window.console) console.warn('show',x); } try{ guideEvent(e,r); }catch(x){}
   });
-  state.run=run; window.SW_LAST_RUN=run; try{ if(run.plan) smTalk({kind:'sys', text:'How this runs: '+run.plan.how}); }catch(x){} try{ showReset(run); }catch(x){}
+  state.run=run; window.SW_LAST_RUN=run; try{ if(pdefs) smTalk({kind:'sys', text:E.presetOf(pid).title+' council seated: '+pdefs.map(function(d){ return d.name; }).join(', ')+'.'}); }catch(x){} try{ if(run.plan) smTalk({kind:'sys', text:'How this runs: '+run.plan.how}); }catch(x){} try{ showReset(run); }catch(x){}
   var tick=setInterval(function(){ $('swTime').textContent=mmss(run.elapsed()); $('swClock').textContent=mmss(run.elapsed()); },500);
   if(!simpleOn()) $('swLive').scrollIntoView({behavior:'smooth',block:'start'});
   await run.go();
@@ -4245,6 +4362,7 @@ function smModePaint(){
   ['4','7'].forEach(function(k){ var e=$('swEst'+k); if(e) e.textContent=SM_EST[m][k][0]+' · '+SM_EST[m][k][1]; var l=document.querySelector('#swMode label[data-t="'+k+'"]'); if(l) l.classList.toggle('on',k===t); });
   try{ var tl=$('swTeamLine'); if(tl){ var tk=teamKeys(), nm=tk&&tk.length===1?((E.SEATS.find(function(x){ return x.key===tk[0]; })||{}).name||'One AI'):''; var pmT=pickMode(); tl.textContent=pmT==='free'?'Free chat: one of OpenRouter\'s free AIs answers. $0, with a daily limit.':pmT==='chat'?'Chat: one AI, picked to fit your question, answers at once.':pmT==='council'?'Council: '+councilNames()+'. One pressure-tested answer.':'Round table: all 7 AIs. One pressure-tested answer.'; } }catch(x){}
   var h=$('swModeHint'); if(h) h.textContent=m==='instant'?'Instant: question check, blind answers, one debate round, fact check, then the consensus.':'Full run: question check, blind answers, debate until nothing changes, outside fact check, then a sealed verdict and an optional video. Chat answers at once with one AI. Council is four AIs (set which four in Advanced settings). Round table is all seven.';
+  try{ var pdT=presetDefs(), tlP=$('swTeamLine'); if(pdT&&tlP) tlP.textContent=E.presetOf(presetId()).title+' council: '+pdT.map(function(d){ return d.name; }).join(', ')+'. One pressure-tested answer.'; pzPaint(); }catch(x){}
   var g=$('swGo'); if(g) g.textContent=m==='instant'?'ASK':'ASK';
 }
 function simpleSet(on){ SIMPLE.on=!!on; try{ localStorage.setItem('sw_simple',on?'1':'0'); }catch(x){} simpleApply(); if(!on&&state.run) showOpen(state.run.final?3:2); }
@@ -4920,7 +5038,7 @@ function stgMode(on){ cbTopEnsure(); var m=$('swMode'), h=$('swCbModeSlot'); if(
 function stageInit(){ var s=$('swSimple'); if(!s||$('swStgHello')) return;
   var h=document.createElement('div'); h.id='swStgHello'; h.className='card stg-hello';
   h.innerHTML='<div class="k">Switch AI Oracle</div><h2>Ask anything.</h2><p id="swTeamLine">7 AIs. One pressure-tested answer.</p><div id="swStgModeSlot"></div>';
-  s.appendChild(h); try{ smModePaint(); }catch(x){}
+  s.appendChild(h); try{ presetsInit(h); }catch(x){} try{ smModePaint(); }catch(x){}
   var m=document.createElement('button'); m.type='button'; m.id='swStgMore'; m.className='stg-more'; m.textContent='All details'; m.addEventListener('click',function(){ simpleSet(false); }); s.appendChild(m);
   var xb=document.createElement('button'); xb.type='button'; xb.id='swStgExp'; xb.innerHTML='&#9654; Watch the explainer'; xb.addEventListener('click',stgExplainer); s.appendChild(xb);
   setInterval(stgPaint,400); addEventListener('resize',stgPaint); stgPaint(); }
