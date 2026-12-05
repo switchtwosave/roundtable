@@ -1219,7 +1219,14 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
 .smp-time{font-size:.9em;opacity:.85;margin:6px 0 2px;line-height:1.45}
 </style>
 <style id="sw-inc-css">.smp-stood p{margin:4px 0 8px}.smp-inc{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--red,#ff6b6b)}.smp-inc b{font-weight:700}</style>
-</head>
+<style id="sw-bar-css">
+@media (max-width:700px){
+  #swChatBar .cb-row{flex-wrap:wrap;row-gap:8px}
+  #swChatBar .cb-row textarea{order:-1;flex:1 0 100%;width:100%;min-height:44px;box-sizing:border-box;padding:10px 8px;border-radius:10px;background:rgba(255,255,255,.05)}
+  #swChatBar #swPick{flex:1 1 auto;max-width:none;min-width:0}
+}
+@media (min-resolution:2dppx){ #swHolo .hl-scan{background:none} }
+</style></head>
 <body style="margin:0">
 <div id="sw">
 <div class="wrap">
@@ -1472,7 +1479,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v6.7w-fast-dec5';
+var VERSION='v6.7x-sharp-dec5';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -4665,9 +4672,9 @@ function hlChain(expr){ var t=String(expr||'').replace(/[x×]/g,'*').replace(/÷
   var v=parseFloat(m[1]), out=[v], ops=m[2].match(/[*\/+\-]\(?-?\d+(?:\.\d+)?\)?/g)||[]; ops.slice(0,6).forEach(function(op){ var n=parseFloat(op.slice(1).replace(/[()]/g,'')); var o=op[0]; v=o==='*'?v*n:o==='/'?v/n:o==='+'?v+n:v-n; out.push(Math.round(v*1e6)/1e6); }); return out.length>1?out:null; }
 function hlHead(f){ var s=String((f&&(f.direct||f.headline||f.answer))||''); var m=s.match(/[-$€£]?\d[\d,]*(?:\.\d+)?\s?%?(?:\s?(?:k|K|M|B|million|billion))?/); if(m){ var hd=m[0].replace(/\s+/g,'').replace(/[,.]+$/,''); if(hd.length<=9) return hd; }
   var w=s.trim().split(/[\s.,:;!]+/)[0]||''; if(/^(yes|no|maybe|both|neither|depends)$/i.test(w)) return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase(); return '✓'; }
-function hlGL(cv){ var gl=cv.getContext('webgl',{antialias:true,premultipliedAlpha:true,alpha:true}); if(!gl) return null;
+function hlGL(cv){ var gl=cv.getContext('webgl',{antialias:true,premultipliedAlpha:true,alpha:true,powerPreference:'high-performance'}); if(!gl) return null;
   var vs='attribute vec3 p;attribute vec4 c;attribute float s;uniform float ca,sa,cb,sb,f,asp,dpr,D,yo;varying vec4 v;void main(){float x=p.x*ca+p.z*sa;float z=-p.x*sa+p.z*ca;float y=p.y*cb-z*sb;float zz=p.y*sb+z*cb+D;gl_Position=vec4(x*f/asp,(y+yo)*f,0.0,zz);gl_PointSize=max(1.2,s*dpr*12.0/zz);v=c;}';
-  var fs='precision mediump float;varying vec4 v;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*5.5)*0.6+exp(-r*38.0)*1.15;vec3 col=mix(v.rgb,vec3(1.0),exp(-r*45.0)*0.7);gl_FragColor=vec4(col*v.a*a*1.25,v.a*a);}';
+  var fs='precision mediump float;varying vec4 v;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*9.0)*0.42+exp(-r*30.0)*1.35;vec3 col=mix(v.rgb,vec3(1.0),exp(-r*55.0)*0.8);gl_FragColor=vec4(col*v.a*a*1.25,v.a*a);}';
   function sh(t,src){ var s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
   var pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
   var U={}; ['ca','sa','cb','sb','f','asp','dpr','D','yo'].forEach(function(k){ U[k]=gl.getUniformLocation(pr,k); });
@@ -4707,7 +4714,7 @@ function hlStats(){ var r=state.run, el=$('swHoloS'); if(!el) return; if(!r){ el
   el.innerHTML=(alive?'<b>'+alive+'</b> AIs':'')+(src?' · <b>'+src+'</b> sources':'')+(pf?' · <b>'+pf+'</b> proofs':''); }
 function hlFrame(now){ H3D.raf=requestAnimationFrame(hlFrame); if(!H3D.vis||document.hidden) return; try{ hlDraw(now); H3D.frames=(H3D.frames||0)+1; }catch(x){ H3D.err=String(x&&x.stack||x).slice(0,400); } }
 function hlDraw(now){ var G=H3D.gl, gl=G.gl, cv=$('swHoloC'); if(!cv) return;
-  var dpr=Math.min(2.5,window.devicePixelRatio||1), W=Math.round(cv.clientWidth*dpr), H=Math.round(cv.clientHeight*dpr); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; }
+  var dpr=Math.min(3,window.devicePixelRatio||1), W=Math.round(cv.clientWidth*dpr), H=Math.round(cv.clientHeight*dpr); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; }
   var t=(now-H3D.t0)/1000, rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches; if(!H3D.lastT) H3D.lastT=now; var dt=Math.min(.05,(now-H3D.lastT)/1000); H3D.lastT=now; if(H3D.pre){ try{ H3D.pre(dt,now,t); }catch(x){} }
   if(H3D.hold){} else if(H3D.spin) H3D.ang+=dt*.22*H3D.spin*(rm?.3:1); else { var A=((H3D.ang+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; H3D.ang=A+(Math.sin(t*.35)*.3-A)*Math.min(1,dt*1.6); }
   var P=H3D.P,V=H3D.V,T=H3D.T,C=H3D.C,CT=H3D.CT,n=H3D.n,M=n-H3D.table, since=(now-H3D.sceneT)/1000;
@@ -4724,7 +4731,7 @@ function hlDraw(now){ var G=H3D.gl, gl=G.gl, cv=$('swHoloC'); if(!cv) return;
   [['p',P,3],['c',C,4],['s',H3D.S,1]].forEach(function(x){ gl.bindBuffer(gl.ARRAY_BUFFER,G.B[x[0]]); gl.bufferData(gl.ARRAY_BUFFER,x[1],gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(G.L[x[0]]); gl.vertexAttribPointer(G.L[x[0]],x[2],gl.FLOAT,false,0,0); });
   gl.drawArrays(gl.POINTS,0,n);
   var L=$('swHoloL'); if(L&&H3D.labels.length){ var sp=L.children; for(var y=0;y<sp.length;y++){ var lb=H3D.labels[y]; if(!lb) continue; var xy=hlProject(lb.p); sp[y].style.transform='translate('+xy[0].toFixed(1)+'px,'+xy[1].toFixed(1)+'px) translate(-50%,-100%)'; } } }
-function holoInit(){ if($('swHolo')) return; var host=$('swSimple'); if(!host) return; var big=Math.max(screen.width||0,innerWidth)>=900; H3D.n=big?9000:6800; H3D.table=big?2000:1500;
+function holoInit(){ if($('swHolo')) return; var host=$('swSimple'); if(!host) return; var big=Math.max(screen.width||0,innerWidth)>=900; H3D.n=big?9000:8200; H3D.table=big?2000:1600;
   var d=document.createElement('div'); d.id='swHolo'; d.className='hl-card'; d.hidden=true;
   d.innerHTML='<canvas id="swHoloC" aria-label="Hologram of the AI table at work" role="img"></canvas><div class="hl-glow" aria-hidden="true"></div><div class="hl-scan" aria-hidden="true"></div><div class="hl-labels" id="swHoloL" aria-hidden="true"></div>'+
     '<div class="hl-hud"><div class="hl-tl"><i class="hl-dot"></i><span id="swHoloMode">Ready</span></div><div class="hl-tr" id="swHoloS"></div></div><div class="hl-cap" id="swHoloCap" aria-live="polite"></div>';
