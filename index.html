@@ -1433,6 +1433,33 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
 #swV78 [hidden]{display:none!important}
 @media (max-height:700px){ #swV78 .v8-mon{flex-basis:34%} #swV78 .v8-tbl{flex-basis:24%} #swV78 .v8-m{font-size:13.5px} }
 </style>
+<style id="sw-v79-css">
+#sw .s3{margin:2px 0 8px}
+#sw .s3 .s3-ans{font-weight:800;color:#fff;margin:.1em 0 .35em!important}
+#sw .s3-chat .s3-ans{font-size:19px;line-height:1.2;font-weight:800;color:#fff;margin:0 0 8px}
+#sw .s3-sure,#swV78 .s3-sure{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;font-size:14px;color:#dfe6f5}
+#sw .s3-l,#swV78 .s3-l{display:inline-block;min-width:64px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9fb0d0;margin-right:6px}
+#sw .s3-bar,#swV78 .s3-bar{flex:1 1 110px;max-width:220px;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+#sw .s3-bar i,#swV78 .s3-bar i{display:block;height:100%;border-radius:6px;background:#4fe3a1}
+#sw .s3-sure.md .s3-bar i,#swV78 .s3-sure.md .s3-bar i{background:#ffc35c}
+#sw .s3-sure.lo .s3-bar i,#swV78 .s3-sure.lo .s3-bar i{background:#ff7a6b}
+#sw .s3-sure b,#swV78 .s3-sure b{font-size:16px;color:#fff}
+#sw .s3-w,#swV78 .s3-w{color:#b9c4dc;font-size:13px}
+#sw .s3-row,#swV78 .s3-row{margin:0 0 8px;font-size:16px;line-height:1.4;color:#eef2fa;display:flex;gap:4px;align-items:baseline}
+#sw .s3-next,#swV78 .s3-next{color:#fff;font-weight:600}
+#sw .s3-next .s3-l,#swV78 .s3-next .s3-l{color:#4fe3a1}
+#sw .s3-go{margin-left:6px;color:#4da3ff;font-weight:700;white-space:nowrap}
+#sw .s3-list{margin:2px 0 10px 1.2em;padding:0;font-size:15px;line-height:1.4;color:#eef2fa}
+#sw .s3-warn{margin:4px 0 8px;font-size:13px;color:#ffc35c}
+#sw .s3-more,#swV78 .s3-more{margin-top:4px;font-size:14px;color:#cfd8ea}
+#sw .s3-more summary,#sw details.smp-more3>summary{cursor:pointer;font-weight:700;color:#9fc3ff;font-size:14px;padding:6px 0;list-style:none}
+#sw details.smp-more3{margin:4px 0 10px;border-top:1px solid rgba(255,255,255,.1);padding-top:4px}
+body.sw-stage #swSmDone details.smp-more3{display:block!important}
+body.sw-stage #swSmDone details.smp-more3[open] .smp-sec,body.sw-stage #swSmDone details.smp-more3[open] .smp-each,body.sw-stage #swSmDone details.smp-more3[open] .smp-foot,body.sw-stage #swSmDone details.smp-more3[open] details{display:block!important}
+body.sw-stage #swSmDone .smp-act{display:flex!important}
+#sw .smp-qtl{font-size:12px;color:#9fb0d0;margin:6px 0}
+@media (max-width:600px){ #sw .s3-row{font-size:15px} #sw .s3-l{min-width:52px} }
+</style>
 </head>
 <body style="margin:0">
 <div id="sw">
@@ -1754,7 +1781,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.8-stage-dec6';
+var VERSION='v7.9-simple-dec6';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -2049,7 +2076,7 @@ function mediaParse(j, kind){ var pages=(j&&j.query&&j.query.pages)||{}, out=[];
   }); return out; }
 function proofMark(from, status){ status=String(status||''); if(status==='VERIFIED') return 'ok'; if(status==='CONTRADICTED') return 'bad';
   if(from==='challenge') return 'bad'; if(from==='claim') return 'ok'; return 'maybe'; }
-function chatSystem(seat){ return 'You are '+seat.name+', answering one person in a quick chat. Answer straight away, in plain language, leading with the answer. Keep it short unless they ask for detail. If you are not sure, say so in one line. No personal investment advice.'+(seat.key==='perplexity'?' Search the live web and name your sources with their dates.':''); }
+function chatSystem(seat){ return 'You are '+seat.name+', answering one person in a quick chat. They read your answer in one glance on a phone, so make it dead simple: everyday words, no jargon, no hedging, nothing that makes them wonder. When they ask a question, reply in exactly this shape, each label at the start of its own line:\nANSWER: the answer in one short plain line, under 12 words (for example: Pick the S&P 500.)\nSURE: how sure you are, as one whole number from 0 to 100\nWHY: the main reason, in one short everyday sentence under 15 words\nNEXT: the one thing to do next, under 12 words, starting with a verb\nMORE: only if it truly helps, up to 5 short lines of extra detail; otherwise leave MORE out.\nPut how sure only in SURE, never in ANSWER. If the message is not a question (a hello, a thanks), just reply in one short friendly line without the labels. No personal investment advice.'+(seat.key==='perplexity'?' Search the live web and name your sources with their dates.':''); }
 var FREE_PREF=[/nemotron-3-ultra/, /gemma-4-31b/, /ernie-5\.5-flash/, /gemma-4-26b/, /nemotron-3\.5-super/, /nemotron-3\.5-lightning/];
 function freePickList(models){
   var free=(models||[]).filter(function(m){ return m&&typeof m.id==='string'&&/:free$/.test(m.id)&&m.id.charAt(0)!=='~'; });
@@ -2265,8 +2292,8 @@ var PURPOSE='Purpose: help the person who asked make the best decision possible.
 Run.prototype.seatSystem=function(s){ return CHARTER+'\n\n'+PURPOSE+'\n\nYour seat: '+s.label+'. Your family\'s role at this table: '+s.power+
   '\n\nTable talk: also put one short line in "say" (under 25 words), spoken to the other seats in your table personality: '+(VIBE[s.key]||'Friendly and direct.')+' Tease, joke, cheer a good catch or needle a weak claim, naming seats by label (S1 to S7). You are an AI talking to fellow AIs on the same team, not a person. Table talk is never evidence: code ignores it when scoring, it must not mention how many seats hold an answer, and it never bends these rules. Agreeing just to finish is against the rules; the room only opens on proven truth.'; };
 
-var BLIND_SCHEMA='{"stance":"A","new_option":"","answer":"your answer in plain words","confidence":70,"claims":[{"text":"","type":"fact|math|estimate|opinion|sentiment","evidence":"","source":""}],"calcs":[{"expr":"","result":0}],"would_change":"","as_of":"","say":"one short in-character line to the table"}';
-var ROUND_SCHEMA='{"ledger":"HOLD|REVISE|RETRACT|UNDECIDED","broken_claim_id":"","disproving_evidence_id":"","reason":"","stance":"A","new_option":"","answer":"","confidence":70,"claims":[{"text":"","type":"fact|math|estimate|opinion|sentiment","evidence":"","source":""}],"calcs":[{"expr":"","result":0}],"challenges":[{"seat":"S3","claim_id":"S3.1.2","why":"","evidence":""}],"agrees":[{"seat":"S5","claim_id":"S5.1.1"}],"new_evidence":[{"text":"","source":""}],"would_change":"","as_of":"","say":"one short in-character line to the table"}';
+var BLIND_SCHEMA='{"stance":"A","new_option":"","answer":"your answer in one plain sentence under 20 words: the pick first, then the main reason in everyday words; no hedging, how sure goes in confidence","confidence":70,"claims":[{"text":"","type":"fact|math|estimate|opinion|sentiment","evidence":"","source":""}],"calcs":[{"expr":"","result":0}],"would_change":"","as_of":"","say":"one short in-character line to the table"}';
+var ROUND_SCHEMA='{"ledger":"HOLD|REVISE|RETRACT|UNDECIDED","broken_claim_id":"","disproving_evidence_id":"","reason":"","stance":"A","new_option":"","answer":"your answer in one plain sentence under 20 words: the pick first, then the main reason in everyday words; no hedging, how sure goes in confidence","confidence":70,"claims":[{"text":"","type":"fact|math|estimate|opinion|sentiment","evidence":"","source":""}],"calcs":[{"expr":"","result":0}],"challenges":[{"seat":"S3","claim_id":"S3.1.2","why":"","evidence":""}],"agrees":[{"seat":"S5","claim_id":"S5.1.1"}],"new_evidence":[{"text":"","source":""}],"would_change":"","as_of":"","say":"one short in-character line to the table"}';
 
 Run.prototype.resolveStance=function(o){
   var k=String(o.stance||'').trim().toUpperCase();
@@ -2751,13 +2778,13 @@ Run.prototype.badNumbers=function(text, allowed){
     return !allowed.some(function(a){ return numClose(p, a.n, a.pct) || (a.pct===p.pct && numClose({n:a.n,dp:p.dp,unit:p.unit,pct:p.pct}, p.n, p.pct)); });
   });
 };
-Run.prototype.codeNextStep=function(J){ var lab=String((J&&J.label)||'').trim().slice(0,80); if(!lab||(J&&J.incomplete)) return 'Read the reasons above, then ask again with more detail, since this run could not settle it.'; var t=this.qtype||'advice';
-  if(t==='yes_no') return 'Act on "'+lab+'" for now, and look again if what would change it happens.';
-  if(t==='pick_one'||t==='rank') return 'Start with '+lab+', and confirm today\'s price and terms before you commit.';
-  if(t==='number') return 'Use '+lab+' as your working figure, and recheck it on a current source before you rely on it.';
-  if(t==='how_to') return 'Do the first step above today.';
-  if(t==='check') return 'Treat it as '+lab+', and keep the proof above in case you need it.';
-  return 'Act on "'+lab+'", or tell me what is missing and I will look again.'; };
+Run.prototype.codeNextStep=function(J){ var lab=String((J&&J.label)||'').trim().slice(0,80); if(!lab||(J&&J.incomplete)) return 'Ask again with a little more detail so the AIs can finish.'; var t=this.qtype||'advice';
+  if(t==='yes_no') return 'Go with "'+lab+'" for now.';
+  if(t==='pick_one'||t==='rank') return 'Go with '+lab+'. Check today\'s price before you commit.';
+  if(t==='number') return 'Use '+lab+' as your number.';
+  if(t==='how_to') return 'Do step 1 today.';
+  if(t==='check') return 'Treat it as '+lab+'.';
+  return 'Go with "'+lab+'".'; };
 Run.prototype.lockWriteup=function(j){
   var self=this; var allowed=this.numbersAllowed(); var problems=[];
   var idRe=/\b(S[1-7]\.\d+\.(?:\d+|e\d+)|F\d+)\b/g;
@@ -2939,11 +2966,11 @@ Run.prototype.verdict=async function(){
   this.log('stage',{stage:'verdict'});
   this.collectIncomplete(); var J=this.judged=this.judge();
   var v=this.vote(); var st=this.stats();
-  var sys='You are the moderator of the Switch AI Roundtable. You did not sit at the table and you cannot vote. Code has already set the answer from checked evidence (CODE VERDICT in the record); you cannot change it and you write no headline. Write the summary ONLY from the record. Every number you write must appear in the record, and every claim id you cite must exist; code removes any line that breaks this. Only a claim marked VERIFIED by the source check, or a CODE-VERIFIED fact, can go under survived; anything else goes under fell or undecided. Never invent a compromise midpoint. The verdict authorises no action. Write for someone with no background in the topic: short everyday words, short sentences, no jargon, and any needed term explained in a few words. Lead the person to a clear decision, using only what the record proves. The CODE VERDICT always names exactly one answer: "decision" and "direct" must name that answer, in the shape the person asked for. Never answer Undecided, never say it depends, never say none, and never only send them to a professional: when the record does not settle it, say plainly that it is the most likely answer and how sure (for example: Most likely yes, low confidence), and never sound surer than the record. Return JSON only.';
-  var user=this.record()+(this.qcheck&&this.qcheck.underlying?'\n\nWHAT THE PERSON MAY BE HOPING OR EXPECTING (inferred by the question check): '+this.qcheck.underlying:'')+(this.userGuess?'\n\nTHE PERSON\'S OWN GUESS BEFORE THE DEBATE (hidden from the seats): '+this.userGuess:'')+(this.userNotes.length?'\n\nNOTES FROM THE PERSON: '+this.userNotes.join(' | '):'')+(this.cfg.profile?'\n\nTHE PERSON\'S OWN PROFILE (fit "for_you" to it; general information only, never personal advice): '+String(this.cfg.profile).slice(0,800):'')+this.aboutLines()+'\n\nREQUIRED ANSWER SHAPE (code rejects a reply that does not match): '+(SHAPE_SPEC[this.qtype||'advice']||SHAPE_SPEC.advice)+'\n\nQUESTION TYPE: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).label+'. Shape "decision" to it: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).rule+'. What the person wants from this kind of question: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).outcome+'. Make sure "decision", "direct", "reasons" and "next_step" together give them exactly that.'+(this.opinion?'\n\nOPINION ROUND: the person asked for each AI\'s own pick and why; agreement was not the goal. In "direct", say how the picks split (counts and option names from the record). In "answer", give each AI by name with its pick and its main reason. Never call a seat wrong only for picking differently.'+(this.planMoney?' Each AI also gave a money plan: in "answer" give each AI\'s split in a few words, and in "direct" say which kinds of split were most common.':''):'')+(this.plan?'\n\nWHAT THE PERSON WAS PROMISED BEFORE THE RUN (deliver each piece, in this order): '+this.plan.get.join('; '):'')+'\n\nSTATS: '+JSON.stringify(st)+'\n\nReturn:\n{"decision":"the decision in under 8 plain words, matching the CODE VERDICT, like: Yes, do it. / No, hold off for now. / Pick the first one.",'+
+  var sys='You are the moderator of the Switch AI Roundtable. You did not sit at the table and you cannot vote. Code has already set the answer from checked evidence (CODE VERDICT in the record); you cannot change it and you write no headline. Write the summary ONLY from the record. Every number you write must appear in the record, and every claim id you cite must exist; code removes any line that breaks this. Only a claim marked VERIFIED by the source check, or a CODE-VERIFIED fact, can go under survived; anything else goes under fell or undecided. Never invent a compromise midpoint. The verdict authorises no action. Write for someone with no background in the topic: short everyday words, short sentences, no jargon, and any needed term explained in a few words. Lead the person to a clear decision, using only what the record proves. The CODE VERDICT always names exactly one answer: "decision" and "direct" must name that answer, in the shape the person asked for. Never answer Undecided, never say it depends, never say none, and never only send them to a professional: when the record does not settle it, say plainly that it is the most likely answer and how sure (for example: Most likely yes, low confidence), and never sound surer than the record. The person reads your answer in four lines at a glance: the answer, how sure (a percent code works out), why, and what to do next. Make each line so plain they never have to wonder what it means. Return JSON only.';
+  var user=this.record()+(this.qcheck&&this.qcheck.underlying?'\n\nWHAT THE PERSON MAY BE HOPING OR EXPECTING (inferred by the question check): '+this.qcheck.underlying:'')+(this.userGuess?'\n\nTHE PERSON\'S OWN GUESS BEFORE THE DEBATE (hidden from the seats): '+this.userGuess:'')+(this.userNotes.length?'\n\nNOTES FROM THE PERSON: '+this.userNotes.join(' | '):'')+(this.cfg.profile?'\n\nTHE PERSON\'S OWN PROFILE (fit "for_you" to it; general information only, never personal advice): '+String(this.cfg.profile).slice(0,800):'')+this.aboutLines()+'\n\nREQUIRED ANSWER SHAPE (code rejects a reply that does not match): '+(SHAPE_SPEC[this.qtype||'advice']||SHAPE_SPEC.advice)+'\n\nQUESTION TYPE: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).label+'. Shape "decision" to it: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).rule+'. What the person wants from this kind of question: '+(QTYPES[this.qtype||'advice']||QTYPES.advice).outcome+'. Make sure "decision", "direct", "reasons" and "next_step" together give them exactly that.'+(this.opinion?'\n\nOPINION ROUND: the person asked for each AI\'s own pick and why; agreement was not the goal. In "direct", say how the picks split (counts and option names from the record). In "answer", give each AI by name with its pick and its main reason. Never call a seat wrong only for picking differently.'+(this.planMoney?' Each AI also gave a money plan: in "answer" give each AI\'s split in a few words, and in "direct" say which kinds of split were most common.':''):'')+(this.plan?'\n\nWHAT THE PERSON WAS PROMISED BEFORE THE RUN (deliver each piece, in this order): '+this.plan.get.join('; '):'')+'\n\nSTATS: '+JSON.stringify(st)+'\n\nReturn:\n{"decision":"the decision in under 8 plain words, matching the CODE VERDICT, like: Yes, do it. / No, hold off for now. / Pick the first one. Say it flat: the person sees how sure as a separate percent, so leave out maybe, might, it depends and other hedges.",'+
    '"direct":"one plain sentence, under 25 words, that answers the exact question and gives the main reason. No jargon",'+
-   '"reasons":[{"text":"one plain sentence a 12-year-old could follow, under 20 words","id":"the claim id in the record that proves it"}],'+
-   '"next_step":"REQUIRED. One plain sentence, under 20 words, starting with a verb, that tells the person exactly what to do next, so they are led, not left with information.","leaning":"if the person showed a leaning (their own guess, or what the question check thinks they hope), one plain sentence saying whether the record points the same way, the other way, or does not settle it, and why; otherwise empty","follow_ups":["2 or 3 short questions, under 15 words each, that the person would naturally ask next, drawn from what this run found or left open; plain words, no answers inside"],"next_link":"if the next step leads to a specific page that is in the record as a checked source (a CHECKED fact or a WEB-CHECKED fact), copy that exact URL here; otherwise empty. Never invent a URL.","_next_step_note":" General information only, no personal financial, legal or medical advice",'+
+   '"reasons":[{"text":"one plain sentence a 12-year-old could follow, under 15 words, everyday words only; the first reason is the main one and is shown on its own as the Why line","id":"the claim id in the record that proves it"}],'+
+   '"next_step":"REQUIRED. One plain sentence, under 15 words, starting with a verb, that tells the person exactly what to do next, so they are led, not left with information.","leaning":"if the person showed a leaning (their own guess, or what the question check thinks they hope), one plain sentence saying whether the record points the same way, the other way, or does not settle it, and why; otherwise empty","follow_ups":["2 or 3 short questions, under 15 words each, that the person would naturally ask next, drawn from what this run found or left open; plain words, no answers inside"],"next_link":"if the next step leads to a specific page that is in the record as a checked source (a CHECKED fact or a WEB-CHECKED fact), copy that exact URL here; otherwise empty. Never invent a URL.","_next_step_note":" General information only, no personal financial, legal or medical advice",'+
    '"order":["only for a ranked question: the option names, best first"],"steps":["only for a how-to question: each step, starting with a verb"],'+
    '"_reasons_rule":"give 2 or 3 reasons, strongest first; every reason must cite a claim id from the record, and code drops any reason without one",'+
    '"for_you":"two plain sentences: what this answer means for the person who asked and a sensible next step. General information only, no personal financial, legal or medical advice",'+
@@ -5021,6 +5048,23 @@ function swDoneTop(run){ var d=$('swSmDone'); if(!d||d.hidden) return; document.
 function swSaveLast(run){ try{ var a=JSON.parse(localStorage.getItem('sw_last_runs')||'[]'); if(!Array.isArray(a)) a=[];
   a.unshift({q:String(run.q||'').slice(0,200), at:new Date(run.t0).toISOString(), seconds:Math.round((run.tEnd||run.elapsed())/1000), cost:+(+run.cost||0).toFixed(2), status:run.status, stopped:!!run.stopped, error:run.error||'', steps:(run.stageTimes?run.stageTimes():[]), waiting:(run.waitingOn?run.waitingOn():[]), last:(run.audit||[]).slice(-8)});
   localStorage.setItem('sw_last_runs', JSON.stringify(a.slice(0,10))); }catch(x){} }
+function smSurePc(run,V,agree,alive,inc,opin){ var n=alive.length||1, pc;
+  if(V.answer) pc=agree/n*100; else { try{ var vt=run.vote(); pc=((vt.counts||{})[vt.top]||0)/(vt.n||n)*100; }catch(x){ pc=50; } }
+  var cap={SUPPORTED:95,NOT_VERIFIED:80,UNDECIDED:55}[V.status]||70; if(inc) cap=Math.min(cap,50); if(opin) cap=Math.min(cap,90);
+  return Math.round(Math.max(5,Math.min(cap,pc))); }
+function smWhy(f,reasons,direct,decision){ var w=reasons&&reasons[0]&&reasons[0].text; if(!w&&direct&&direct!==decision) w=direct; if(!w&&f.answer) w=f.answer;
+  w=String(w||'').replace(/\s+/g,' ').trim(); var m=w.match(/^[^.!?]{3,170}[.!?]/); return m?m[0]:cut(w,170); }
+function smSimple(run,f,V,decision,direct,reasons,nextStep,agree,alive,inc,opin){
+  var pc=smSurePc(run,V,agree,alive,inc,opin), extra=V.answer?(agree+' of '+alive.length+' AIs agree'):(opin?'AIs picked their own':'');
+  if(inc) extra=(extra?extra+', ':'')+'run did not finish';
+  var why=smWhy(f,reasons,direct,decision), nx=String(nextStep||'').trim(), al=f.alarm&&f.alarm.level==='strong'&&f.alarm.seats&&f.alarm.seats.length;
+  var list=(f.steps||[]).length>1?f.steps:((f.order||[]).length>1?f.order:null);
+  var link=f.next_link&&/^https:\/\//.test(f.next_link)?' <a class="s3-go" href="'+esc(f.next_link)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Go there</a>':'';
+  return '<div class="s3"><h2 class="smp-direct smp-dec s3-ans">'+esc(decision)+'</h2>'+sureBar(pc,extra)+
+    (why?'<p class="s3-row"><span class="s3-l">Why</span>'+esc(why)+'</p>':'')+
+    (nx?'<p class="s3-row s3-next"><span class="s3-l">Next</span>'+esc(cut(nx,200))+(f.professional?' For your own situation, check with '+esc(f.professional)+'.':'')+link+'</p>':'')+
+    (list?'<ol class="s3-list">'+list.slice(0,6).map(function(x){ return '<li>'+esc(cut(x,110))+'</li>'; }).join('')+'</ol>':'')+
+    (al?'<p class="s3-warn">Heads up: '+f.alarm.seats.length+' AI'+(f.alarm.seats.length>1?'s':'')+' did not accept this. Their side is under More.</p>':'')+'</div>'; }
 function simpleFinal0(run){
   var d=$('swSmDone'); smPaint(run); var f=run.final; try{ document.body.classList.toggle('sw-answered',!!f); }catch(x){} $('swSmLive').hidden=true; $('swSmAsk').hidden=true;
   if(!f){ d.hidden=false; d.innerHTML='<div class="card smp-ans" style="--rc:var(--red)"><div class="k">'+(run.stopped?'You stopped it':'The run stopped')+'</div><p class="smp-sec">'+(run.stopped?'No verdict. No new AI calls started after you stopped. Spent: $'+(+run.cost||0).toFixed(2)+'.':esc(cut(run.error||'Something went wrong before a verdict.',240)))+'</p><div class="smp-act"><button type="button" class="btn" id="swSmHow">See what happened</button><button type="button" class="btn" id="swSmAgain">Ask again</button></div></div>';
@@ -5042,23 +5086,25 @@ function simpleFinal0(run){
   if(f.instinct) guessLine=f.instinct;
   else if(state.guess&&V.answer){ guessLine=state.guess.key===V.answer?'You guessed "'+cut(state.guess.label,70)+'". The table agrees, and now you have the evidence behind your instinct.':'You guessed "'+cut(state.guess.label,70)+'". The evidence points the other way. The reasons below are what changed it.'; }
   var each=(run.seats||[]).map(function(s){ var o=stances[s.key], out=s.out||{}; var moved=(run.events||[]).some(function(e){ return e.type==='move'&&e.seat===s.key; });
-    return '<div class="row" style="--c:var(--s'+smSeatIx(s.key)+')"><b>'+esc(s.name)+'</b><span>'+esc(o?cut(run.optLabel(o),90):'No answer')+(moved?' (changed its mind)':'')+'<em>'+esc(cut(smLabels(run,out.answer||''),200))+'</em></span></div>'; }).join('');
+    return '<div class="row" style="--c:var(--s'+smSeatIx(s.key)+')"><b>'+esc(s.name)+'</b><span>'+esc(o?cut(run.optLabel(o),90):'No answer')+(moved?' (changed its mind)':'')+(out.confidence!=null&&!isNaN(+out.confidence)?' · '+Math.round(+out.confidence)+'% sure':'')+'<em>'+esc(cut(smLabels(run,out.answer||''),200))+'</em></span></div>'; }).join('');
   var secs=Math.round((f.seconds||0)), cost=(f.cost||run.cost||0);
   d.hidden=false;
-  d.innerHTML='<div class="card smp-ans" style="--rc:'+rc+'"><div class="k">Your answer'+(inst?' · Instant':'')+(f.qtypeLabel?'<span class="smp-qt" title="'+esc((E.QTYPES[f.qtype]||{}).outcome||'')+'">'+esc(f.qtypeLabel)+'</span>':'')+'</div>'+
-    smPromiseHtml(f)+smAlarmHtml(f)+'<h2 class="smp-direct smp-dec">'+esc(decision)+'</h2>'+(sub?'<p class="smp-sub">'+esc(cut(sub,260))+'</p>':'')+(opin?((f.plans||[]).some(function(p){ return p.plan||p.react; })?smPlansHtml(f,run):'<div class="smp-sec smp-picks"><b>Each AI\'s pick, and why</b>'+each+'</div>'):'')+((f.order||[]).length>1?'<div class="smp-sec"><b>The order, best first</b><ol>'+f.order.map(function(x){ return '<li>'+esc(cut(x,120))+'</li>'; }).join('')+'</ol></div>':'')+((f.steps||[]).length>1?'<div class="smp-sec"><b>Steps</b><ol>'+f.steps.map(function(x){ return '<li>'+esc(cut(x,200))+'</li>'; }).join('')+'</ol></div>':'')+(f.leaning?'<p class="smp-lean"><b>Your leaning:</b> '+esc(cut(f.leaning,260))+'</p>':'')+
+  var s3=smSimple(run,f,V,decision,direct,reasons,nextStep,agree,alive,inc,opin);
+  d.innerHTML='<div class="card smp-ans smp-v79" style="--rc:'+rc+'"><div class="k">Your answer'+(inst?' · Instant':'')+'</div>'+
+    s3+'<details class="smp-more3"><summary>More</summary>'+(f.qtypeLabel?'<p class="smp-qtl">Question type: '+esc(f.qtypeLabel)+'</p>':'')+
+    smPromiseHtml(f)+smAlarmHtml(f)+(sub?'<p class="smp-sub">'+esc(cut(sub,260))+'</p>':'')+(opin?((f.plans||[]).some(function(p){ return p.plan||p.react; })?smPlansHtml(f,run):'<div class="smp-sec smp-picks"><b>Each AI\'s pick, and why</b>'+each+'</div>'):'')+((f.order||[]).length>1?'<div class="smp-sec"><b>The order, best first</b><ol>'+f.order.map(function(x){ return '<li>'+esc(cut(x,120))+'</li>'; }).join('')+'</ol></div>':'')+((f.steps||[]).length>1?'<div class="smp-sec"><b>Steps</b><ol>'+f.steps.map(function(x){ return '<li>'+esc(cut(x,200))+'</li>'; }).join('')+'</ol></div>':'')+(f.leaning?'<p class="smp-lean"><b>Your leaning:</b> '+esc(cut(f.leaning,260))+'</p>':'')+
     '<div class="smp-badges"><span class="st">'+esc(badge)+'</span>'+(V.answer?'<span>'+agree+' of '+alive.length+' AIs ended here</span>':'')+'<span>'+esc(mmss(secs*1000))+' · $'+cost.toFixed(2)+'</span></div>'+(inc?'<p class="smp-inc"><b>Incomplete:</b> '+esc(cut(((V.reasons&&V.reasons.length)?V.reasons:(run.incompleteReasons||[])).join('; '),420))+'.</p>':'')+(inc?(function(){ try{ var vt=run.vote(), ld=(vt.counts||{})[vt.top]||0, nn=vt.n||alive.length; return '<div class="smp-sec smp-stood"><b>Where it stood when it stopped</b><p>Leaning: <b>'+esc(cut(vt.topLabel||'',120))+'</b>. '+ld+' of '+nn+' AIs were there.</p>'+(opin?'':each)+'</div>'; }catch(x){ return ''; } })():'')+swTimeLine(f)+
     (reasons.length?'<div class="smp-sec smp-why"><b>Why, with the proof</b><ol>'+reasons.map(function(r){ var h=''; try{ h=r.source&&/^https?:/.test(r.source)?new URL(r.source).hostname.replace(/^www\./,''):cut(r.source||'',40); }catch(x){ h=cut(r.source||'',40); }
       return '<li><span>'+esc(cut(r.text,220))+'</span><em class="'+(r.checked?'ok':'no')+'">'+(r.checked?'Checked'+(h?' · '+esc(h):''):'Not checked yet')+'</em></li>'; }).join('')+'</ol></div>':(f.answer&&f.answer!==direct?'<div class="smp-sec"><b>Why</b><p>'+esc(cut(f.answer,420))+'</p></div>':''))+
-    (nextStep?'<div class="smp-next"><b>Your next step</b><p>'+esc(cut(nextStep,260))+(f.professional?' For your own situation, check with '+esc(f.professional)+'.':'')+'</p>'+(f.next_link&&/^https:\/\//.test(f.next_link)?'<a class="smp-go" href="'+esc(f.next_link)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Go there: '+esc(cut(f.next_link.replace(/^https:\/\/(www\.)?/,''),48))+'</a>':'')+'</div>':'')+((f.follow_ups||[]).length?'<div class="smp-fu"><b>Ask next</b>'+f.follow_ups.map(function(q){ return '<button type="button" class="fu-q">'+esc(q)+'</button>'; }).join('')+'</div>':'')+
-    smAuditHtml(run)+'<details class="smp-more"><summary>More detail</summary>'+
+    ((f.follow_ups||[]).length?'<div class="smp-fu"><b>Ask next</b>'+f.follow_ups.map(function(q){ return '<button type="button" class="fu-q">'+esc(q)+'</button>'; }).join('')+'</div>':'')+
+    smAuditHtml(run)+'<div class="smp-more-in">'+
     (guessLine?'<div class="smp-sec inst"><b>Your instinct</b><p>'+esc(guessLine)+'</p></div>':'')+
     (f.next_step&&forYou?'<div class="smp-sec"><b>What this means for you</b><p>'+esc(forYou)+'</p></div>':'')+
     (dis.length?'<div class="smp-sec"><b>Not everyone agreed</b><p>'+esc(dis.join('. ')+'.')+'</p></div>':'')+
     smDevilHtml(f)+((f.would_change||[])[0]?'<div class="smp-sec"><b>What would change it</b><p>'+esc(cut(f.would_change[0],240))+'</p></div>':'')+
-    smFollowLine(run)+(opin?'':'<details class="smp-each"><summary>What each AI said ('+(run.seats||[]).length+')</summary>'+each+'</details>')+'</details>'+
-    '<div class="smp-act">'+(inst?'<button type="button" class="bigbtn p" id="swSmFull">Run the full check on this</button>':'')+'<button type="button" class="bigbtn'+(inst?'':' p')+'" id="swSmVid">Create video</button>'+'<button type="button" class="bigbtn" id="swSmHow">See how they got there</button><button type="button" class="bigbtn" id="swSmAgain">Ask another</button></div>'+
-    '<div class="smp-foot">Everything they said, every challenge and the sealed record are saved. Nothing here was edited after the fact.</div></div>';
+    smFollowLine(run)+(opin?'':'<details class="smp-each"><summary>What each AI said ('+(run.seats||[]).length+')</summary>'+each+'</details>')+'</div>'+
+    '<div class="smp-foot">Everything they said, every challenge and the sealed record are saved. Nothing here was edited after the fact.</div></details>'+
+    '<div class="smp-act">'+(inst?'<button type="button" class="bigbtn p" id="swSmFull">Run the full check on this</button>':'')+'<button type="button" class="bigbtn'+(inst?'':' p')+'" id="swSmVid">Create video</button>'+'<button type="button" class="bigbtn" id="swSmHow">See how they got there</button><button type="button" class="bigbtn" id="swSmAgain">Ask another</button></div></div>';
   try{ smFollowSave(run); }catch(x){}
   $('swSmHow').addEventListener('click',function(){ showOpen(inst?2:3); });
   $('swSmAgain').addEventListener('click',function(){ $('swNew').click(); });
@@ -5177,7 +5223,18 @@ function chatLogEl(){ var d=$('swChatLog'); if(d) return d; d=document.createEle
   $('swClX').addEventListener('click',function(){ d.hidden=true; });
   d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-up]'); if(!b) return; var q=b.dataset.q||''; pickSet(b.dataset.up); d.hidden=true; $('swQ').value=q; try{ simpleClear(); }catch(x){} ask(); });
   return d; }
-function chatMd(t){ return esc(t).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
+function chatMd0(t){ return esc(t).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
+function chatParse(t){ t=String(t||''); var m=t.match(/(^|\n)\s*\**\s*ANSWER\s*\**\s*:/i); if(!m) return null;
+  var o={answer:'',sure:null,why:'',next:'',more:''}, key=null, lines=t.slice(m.index).split('\n');
+  lines.forEach(function(ln){ var k=ln.match(/^\s*\**\s*(ANSWER|SURE|WHY|NEXT|MORE)\s*\**\s*:\s*\**\s*(.*)$/i);
+    if(k){ key=k[1].toLowerCase(); var v=k[2].replace(/\*\*/g,'').trim(); if(key==='sure'){ var n=v.match(/\d{1,3}/); o.sure=n?Math.max(0,Math.min(100,+n[0])):null; } else o[key]=v; return; }
+    if(key&&ln.trim()){ if(key==='more') o.more+=(o.more?'\n':'')+ln.trim(); else if(key!=='sure') o[key]+=(o[key]?' ':'')+ln.trim().replace(/\*\*/g,''); } });
+  return o; }
+function sureWord(p){ return p>=80?'Very sure':(p>=60?'Fairly sure':(p>=40?'Not very sure':'Just a guess')); }
+function sureBar(p,extra){ p=Math.max(0,Math.min(100,Math.round(p))); var tone=p>=80?'hi':(p>=60?'md':'lo');
+  return '<div class="s3-sure '+tone+'"><span class="s3-l">How sure</span><span class="s3-bar"><i style="width:'+p+'%"></i></span><b>'+p+'%</b><span class="s3-w">'+esc(sureWord(p))+(extra?' · '+esc(extra):'')+'</span></div>'; }
+function chatMd(t){ var o=chatParse(t); if(!o||!o.answer) return chatMd0(t);
+  return '<div class="s3 s3-chat"><div class="s3-ans">'+esc(o.answer)+'</div>'+(o.sure!=null?sureBar(o.sure):'')+(o.why?'<p class="s3-row"><span class="s3-l">Why</span>'+esc(o.why)+'</p>':'')+(o.next?'<p class="s3-row s3-next"><span class="s3-l">Next</span>'+esc(o.next)+'</p>':'')+(o.more?'<details class="s3-more"><summary>More</summary><div>'+chatMd0(o.more)+'</div></details>':'')+'</div>'; }
 function routeLogAdd(e){ try{ var a=JSON.parse(localStorage.getItem('sw_route_log')||'[]'); if(!Array.isArray(a)) a=[]; a.push(e); if(a.length>200) a=a.slice(-200); localStorage.setItem('sw_route_log',JSON.stringify(a)); }catch(x){} }
 function routeLog(){ try{ var a=JSON.parse(localStorage.getItem('sw_route_log')||'[]'); return Array.isArray(a)?a:[]; }catch(x){ return []; } }
 window.swRouteLog=routeLog;
@@ -6186,7 +6243,7 @@ function ev(e,run){ if(run!==V.run) start(run);
   if(!V.drawQ) V.drawQ=setTimeout(function(){ V.drawQ=0; if(V.on){ drawTable(); paintTicker(); paintTop(); paintMonitor(false); } },160); }
 function leanMsg(run){ var t=tally(run), k=t.keys[0]; if(!k||k==='U') return; var lab=cut(optLabel(run,k),60), pc=Math.round(t.c[k]/t.n*100), s='Leaning '+lab+', '+t.c[k]+' of '+t.n+' agree ('+pc+'%).'+(run.final?'':' Final soon.'); if(lab===V.lean) return; V.lean=lab; addMsg('o',s); }
 function fin(run){ if(V.finSeen===run) return; V.finSeen=run; V.think={}; var f=run.final;
-  if(f){ var d=f.decision||f.direct||f.headline||''; addMsg('o',d?('My answer: '+cut(d,220)):'The table is done. Here is the answer.',[{act:'more',label:'All details'}].concat(document.querySelector('#swReelGrid video')?[{act:'video',label:'Watch the video'}]:[])); }
+  if(f){ var d=f.decision||f.direct||f.headline||''; addMsg('o','Done. Here is your answer.',[{act:'more',label:'All details'}].concat(document.querySelector('#swReelGrid video')?[{act:'video',label:'Watch the video'}]:[])); }
   else addMsg('o',run.stopped?'Stopped. Nothing more is charged.':'The run stopped before a final answer. Tap All details to see what happened.',[{act:'more',label:'All details'}]);
   paintAll(); scrollChat(true); }
 function paintAll(){ if(!V.on) return; paintTop(); paintMonitor(true); paintTicker(); drawTable(); paintMsgs(); }
