@@ -1781,7 +1781,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.9-simple-dec6';
+var VERSION='v7.10-sound-dec6';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -5214,9 +5214,15 @@ function smPlansHtml(f,run){ var pl=(f.plans||[]).filter(function(p){ return p.p
       (rv?'<p class="pl-v '+String(r.verdict||'').toLowerCase()+'">'+esc(rv)+(r.why?': '+esc(cut(r.why,220)):'')+'</p>':'')+'</div>'; }).join('');
   return '<div class="smp-sec smp-plans"><b>'+(f.planMoney?'Each AI\'s plan'+(f.amount?' for '+esc(f.amount):''):'Each AI\'s pick')+', after seeing the others</b><p class="pl-sum">Kept '+n.KEEP+' · Leaned '+n.LEAN+' · Switched '+n.SWITCH+'</p>'+rows+'</div>'; }
 function swStatusReply(r,t){ try{ smTalk({kind:'you', who:'You', text:t}); }catch(x){} var line=(r&&!r.final&&r.status==='running')?swStatusLine(r):'It is finished. Your answer is on screen.'; try{ smTalk({kind:'sys', text:line}); }catch(x){} try{ cbFlash(line); }catch(x){} }
-function cbSend(){ var tx=$('swCbTx'), t=tx.value.trim(); if(!t) return; var m=cbMode(); if(m==='work'){ if(TEAM.busy){ cbFlash('The team is still working. Start the new job when it finishes.'); return; } tx.value=''; tx.dispatchEvent(new Event('input')); teamStart(t); return; }
+function cbSend(){ var tx=$('swCbTx'), t=tx.value.trim(); if(!t) return; var m=cbMode(); if(m!=='work'&&sideRunning()&&!document.body.classList.contains('sw-v78')){ var r0=state.run; tx.value=''; tx.dispatchEvent(new Event('input')); if(swStatusQ(t)){ swStatusReply(r0,t); return; } sideClassic(t); return; } if(m==='work'){ if(TEAM.busy){ cbFlash('The team is still working. Start the new job when it finishes.'); return; } tx.value=''; tx.dispatchEvent(new Event('input')); teamStart(t); return; }
   if(m==='talk'){ var r=state.run; if(r&&swStatusQ(t)){ tx.value=''; tx.dispatchEvent(new Event('input')); swStatusReply(r,t); return; } if(r&&r.addNote&&r.addNote(t)){ tx.value=''; cbFlash('Sent. The table reads it next round.'); } else cbFlash('The table has finished. Press Ask to start a new question.'); return; }
   try{ simpleClear(); }catch(x){} $('swQ').value=t; tx.value=''; $('swGo').click(); }
+function sideClassic(t){ var log=chatLogEl(), body=$('swClB'); log.hidden=false; var turn=document.createElement('div'); turn.className='cl-t';
+  turn.innerHTML='<div class="cl-u">'+esc(t)+'</div><div class="cl-a"><div style="font-size:12px;color:#9fb0e0;margin-bottom:4px">Claude, while the '+sideSeats(state.run)+' AIs keep working</div><div class="cl-x"><span class="cl-dot"></span></div></div>';
+  body.appendChild(turn); body.scrollTop=body.scrollHeight; var out=turn.querySelector('.cl-x');
+  sideAsk(t).then(function(a){ out.innerHTML=a.html+(a.changes?'<p style="margin-top:8px"><button type="button" class="btn sw-side-add">Add this to the '+sideSeats(state.run)+' AIs</button></p>':'');
+    var b=out.querySelector('.sw-side-add'); if(b) b.addEventListener('click',function(){ b.parentNode.textContent=sideAdd(t)?'Added. The AIs read it next round.':'The run already finished, so it was not added.'; }); body.scrollTop=body.scrollHeight; },
+    function(e){ out.textContent='Claude could not answer just now: '+String(e&&e.message||e).slice(0,120); }); }
 var CHAT={busy:false, hist:[], ab:null, stopped:false};
 function chatLogEl(){ var d=$('swChatLog'); if(d) return d; d=document.createElement('section'); d.id='swChatLog'; d.hidden=true; d.setAttribute('aria-live','polite'); d.setAttribute('aria-label','Chat');
   d.innerHTML='<div class="cl-h"><b>Chat</b><button type="button" id="swClX" aria-label="Hide the chat">Hide</button></div><div class="cl-b" id="swClB"></div>'; document.body.appendChild(d);
@@ -6013,6 +6019,25 @@ showInit=function(){ _hInit(); try{ holoMount(); holoIntro(); }catch(x){ if(wind
 try{ window.addEventListener('beforeunload',function(e){ if(window.SW_PREVIEW) return; if(!/openrouter\.ai$/.test(location.hostname)&&!(typeof swBusy==='function'&&swBusy())) return; e.preventDefault(); e.returnValue=''; return ''; }); }catch(x){}
 try{ (function(){ var seen=null; setInterval(function(){ var r=state.run; if(r&&r.final&&r!==seen){ seen=r; try{ if(window.SW_AFTER_ANSWER) window.SW_AFTER_ANSWER(); }catch(x){} } },1000); })(); }catch(x){}
 window.SW={chatAsk:chatAsk, pickSet:pickSet, pickMode:pickMode, CHAT:CHAT, makePack:makePack, PACK:PACK, loadPack:loadPack, buildCine:buildCine, showRender:showRender, showFinal:showFinal, QC:QC, startCheck:startCheck, runCheck:runCheck, runTable:runTable, paintQCResult:paintQCResult, M3:M3, recordRun:recordRun, paintPast:paintPast, paintGuess:paintGuess, HB:HB, fastForward:fastForward, makeReels:makeReels, reelPlan:reelPlan, REEL:REEL, state:state, authUrl:authUrl, exchange:exchange, setKey:setKey, ask:ask, init:init, render:render, renderFinal:renderFinal};
+var SIDE={busy:0, hist:[], cost:0, caller:null};
+function sideRunning(){ var r=state.run; return !!(r&&!r.final&&r.status==='running'&&!r.stopped); }
+function sideSeats(r){ return (r&&r.seats&&r.seats.length)||7; }
+async function sideAsk(t){ var r=state.run, seat=E.SEATS.find(function(x){ return x.key==='claude'; })||E.SEATS[0];
+  if(!SIDE.caller) SIDE.caller=window.SW_SIDE_CALLER||E.makeCaller(getKey,{loadPrices:true});
+  var st=''; try{ if(r) st=swStatusLine(r); }catch(x){}
+  var sys=E.chatSystem(seat)+'\n\nRight now '+sideSeats(r)+' AIs are still working in the background on the person\'s main question: "'+String(r?(r.originalQ||r.q):'').slice(0,600)+'". '+st+' The person is chatting with you while they wait. Answer what they just said. If they ask about the main question, give your own quick take and say the full answer from the '+sideSeats(r)+' AIs is still coming. If they ask how it is going, use the status above.\nAfter your reply add one last line, exactly "CHANGES: yes" if their message adds a fact, a limit or a change that the AIs working on the main question should know, otherwise "CHANGES: no".';
+  var msgs=[{role:'system',content:sys}].concat(SIDE.hist.slice(-6)).concat([{role:'user',content:String(t)}]);
+  SIDE.busy++; var res;
+  try{ res=await SIDE.caller(seat.model,msgs,{max_tokens:700,temperature:0.4,reasoning:false,timeoutMs:60000}); }
+  finally{ SIDE.busy--; }
+  var raw=String(res&&res.text||''), ch=/(^|\n)\s*\**\s*CHANGES\s*\**\s*:\s*\**\s*yes/i.test(raw);
+  var clean=raw.replace(/(^|\n)\s*\**\s*CHANGES\s*\**\s*:.*(?=\n|$)/gi,'').trim()||'Sorry, I could not answer that one. Try again.';
+  SIDE.hist.push({role:'user',content:String(t)},{role:'assistant',content:clean}); if(SIDE.hist.length>16) SIDE.hist=SIDE.hist.slice(-16);
+  SIDE.cost+=(+res.cost||0);
+  return {text:clean, html:chatMd(clean), changes:ch&&sideRunning(), cost:+res.cost||0, who:seat.name}; }
+function sideAdd(t){ var r=state.run; return !!(r&&r.addNote&&r.addNote(t)); }
+window.SW_SND={mute:liveMute, G:GUIDE, R:REEL};
+window.SW_SIDE={ask:sideAsk, running:sideRunning, add:sideAdd, seats:function(){ return sideSeats(state.run); }, cost:function(){ return SIDE.cost; }, busy:function(){ return SIDE.busy>0; }};
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 </script>
@@ -6073,6 +6098,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
    '<section class="v8-bz v8-cht" aria-label="You and the Oracle"><div class="v8-in">'+
      '<div class="v8-qh"><span class="v8-ql">QUESTION</span><span class="v8-qt" id="v8Qt"></span><span class="v8-qr" id="v8Qr"></span></div>'+
      '<div class="v8-log" id="v8Log" aria-live="polite"><div class="v8-who"><i></i>You and the Oracle</div><div id="v8Msgs" style="display:flex;flex-direction:column;gap:7px"></div></div>'+
+     '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
      '<div class="v8-cmp"><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Ask, or just talk…" aria-label="Ask, or just talk"></textarea>'+
        '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button></div>'+
@@ -6096,7 +6122,7 @@ function wantOn(){ var b=document.body; return !!(b.classList.contains('sw-stage
 function moveIn(){ var log=$('v8Log'); if(!log) return; MOVE.forEach(function(id){ var el=$(id); if(!el||el.parentNode===log) return; if(!V.ph[id]){ V.ph[id]=document.createComment('v78:'+id); el.parentNode.insertBefore(V.ph[id],el); } log.appendChild(el); }); }
 function moveOut(){ var log=$('v8Log'); MOVE.forEach(function(id){ var el=$(id), ph=V.ph[id]; if(ph&&ph.parentNode){ if(el&&el.parentNode===log) ph.parentNode.insertBefore(el,ph); ph.parentNode.removeChild(ph); } delete V.ph[id]; }); }
 function sync(){ var on=wantOn(); if(on!==V.on){ V.on=on; document.body.classList.toggle('sw-v78',on); if(on){ moveIn(); paintAll(); scrollChat(true); } else moveOut(); }
-  if(!on) return; moveIn(); paintTop(); paintMonitor(false); paintChrome(); }
+  if(!on) return; moveIn(); paintTop(); paintMonitor(false); paintChrome(); paintBg(); }
 
 /* ---------- monitor ---------- */
 function talkingHead(){ return '<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
@@ -6199,22 +6225,31 @@ function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var run=curRun(), sea
 /* ---------- chat ---------- */
 function addMsg(who,text,chips){ V.msgs.push({who:who,text:String(text),chips:chips||null}); if(V.msgs.length>40) V.msgs.shift(); paintMsgs(); scrollChat(); }
 function paintMsgs(){ var box=$('v8Msgs'); if(!box) return; var lastO=-1; V.msgs.forEach(function(m,i){ if(m.who==='o') lastO=i; });
-  box.innerHTML=V.msgs.map(function(m,i){ return '<div class="v8-m '+m.who+(i===lastO&&i===V.msgs.length-1?' last':'')+'">'+esc(m.text)+(m.chips?'<div>'+m.chips.map(function(c){ return '<button type="button" class="v8-chip" data-act="'+esc(c.act)+'">'+esc(c.label)+'</button>'; }).join('')+'</div>':'')+'</div>'; }).join(''); }
+  box.innerHTML=V.msgs.map(function(m,i){ return '<div class="v8-m '+m.who+(i===lastO&&i===V.msgs.length-1?' last':'')+'">'+(m.html||esc(m.text))+(m.chips?'<div>'+m.chips.map(function(c){ return '<button type="button" class="v8-chip" data-act="'+esc(c.act)+'">'+esc(c.label)+'</button>'; }).join('')+'</div>':'')+'</div>'; }).join(''); }
 function scrollChat(force){ var l=$('v8Log'); if(!l) return; var near=l.scrollHeight-l.scrollTop-l.clientHeight<140; if(force||near) setTimeout(function(){ l.scrollTop=l.scrollHeight; },30); }
 function signedIn(){ var s=$('swSign'); return !!(s&&s.classList.contains('ok')); }
 function hello(){ if(V.msgs.length) return; addMsg('o','Hi, I\'m the Oracle. Ask me anything. Seven AIs debate it, check the facts, and I bring you one answer.'+(signedIn()?'':' First, sign in with OpenRouter so the AIs can answer.'), signedIn()?null:[{act:'sign',label:'Sign in with OpenRouter'}]); }
-function onChatClick(e){ var c=e.target.closest&&e.target.closest('.v8-chip'); if(c){ var a=c.dataset.act; if(a==='sign'){ var s=$('swSign'); if(s) s.click(); } else if(a==='more'){ var m=$('swStgMore'); if(m) m.click(); } else if(a==='video'){ V.tab='video'; document.querySelectorAll('#swV78 .v8-tab').forEach(function(x){ x.classList.toggle('on',x.dataset.t==='video'); }); paintMonitor(true); } return; }
+function onChatClick(e){ var c=e.target.closest&&e.target.closest('.v8-chip'); if(c){ var a=c.dataset.act; if(a&&a.indexOf('add:')===0){ var k=a.slice(4), tt=SIDEADD[k]; delete SIDEADD[k]; V.msgs.forEach(function(x){ if(x.chips&&x.chips.some(function(y){ return y.act===a; })) x.chips=null; }); addMsg('o',(tt&&window.SW_SIDE.add(tt))?'Added. The AIs read it next round.':'The run already finished, so it was not added.'); return; } if(a==='sign'){ var s=$('swSign'); if(s) s.click(); } else if(a==='more'){ var m=$('swStgMore'); if(m) m.click(); } else if(a==='video'){ V.tab='video'; document.querySelectorAll('#swV78 .v8-tab').forEach(function(x){ x.classList.toggle('on',x.dataset.t==='video'); }); paintMonitor(true); } return; }
   var r=e.target.closest&&e.target.closest('#v8Res .v8-r'); if(r){ if(r.dataset.url){ try{ var u=new URL(r.dataset.url); if(/^https?:$/.test(u.protocol)) window.open(u.href,'_blank','noopener'); }catch(x){} } else if(r.dataset.try!=null){ var b=document.querySelectorAll('#swTries .try')[+r.dataset.try]; if(b){ b.click(); var q=$('swQ'), tx=$('v8Tx'); if(q&&tx){ tx.value=q.value; tx.dispatchEvent(new Event('input')); tx.focus(); } } } return; }
   var x=e.target.closest&&e.target.closest('#v8Exp'); if(x){ var ex=$('swStgExp'); if(ex&&ex.classList.contains('has')) ex.click(); else { var h=$('swHostOrb'); if(h) h.click(); else addMsg('o','How it works: seven AIs answer on their own first, then challenge each other, check sources on the web, and I give you the most likely answer and how sure we are.'); } return; }
   var up=e.target.closest&&e.target.closest('#swClB button[data-up]'); if(up){ var pk=$('swPick'); if(pk){ pk.value=up.dataset.up; pk.dispatchEvent(new Event('change')); } var cb=$('swCbTx'), go=$('swCbGo'); if(cb&&go){ cb.value=up.dataset.q||''; go.click(); } } }
 function askOpen(){ var a=$('swSmAsk'); return !!(a&&!a.hidden&&a.innerHTML.trim()); }
 function send(){ var tx=$('v8Tx'), t=tx.value.trim(); if(!t) return; var run=curRun();
   if(askOpen()){ var i0=$('swSmA0'), sb=$('swSmASend'); if(i0&&sb){ addMsg('u',t); i0.value=t; tx.value=''; tx.dispatchEvent(new Event('input')); sb.click(); addMsg('o','Thanks. The table reads that next round.'); return; } }
+  if(running(run)&&window.SW_SIDE){ tx.value=''; tx.dispatchEvent(new Event('input')); sideStage(t); return; }
   var cb=$('swCbTx'), go=$('swCbGo'); if(!cb||!go){ return; }
   var live=running(run); if(live) addMsg('u',t); else V.hq=t;
   var fl=$('swCbFl'), before=fl?fl.textContent:''; if(fl) fl.textContent='';
   cb.value=t; cb.dispatchEvent(new Event('input')); go.click(); tx.value=''; tx.dispatchEvent(new Event('input'));
   setTimeout(function(){ var f=$('swCbFl'); if(!(f&&!f.hidden&&f.textContent&&f.textContent!==before)&&live) addMsg('o','Got it. I passed that to the table.'); },450); }
+var SIDEADD={}, SIDEN=0;
+function sideStage(t){ addMsg('u',t); var m={who:'o',text:'Claude is answering…',html:'<span class="v8-sd-who">Claude</span><span class="v8-sd-wait">answering…</span>'}; V.msgs.push(m); if(V.msgs.length>40) V.msgs.shift(); paintMsgs(); scrollChat(true);
+  window.SW_SIDE.ask(t).then(function(a){ var chips=null; if(a.changes){ var id='sd'+(++SIDEN); SIDEADD[id]=t; chips=[{act:'add:'+id,label:'Add this to the '+window.SW_SIDE.seats()+' AIs'}]; }
+      m.text=a.text; m.html='<span class="v8-sd-who">Claude</span>'+a.html; m.chips=chips; paintMsgs(); scrollChat(); },
+    function(e){ m.text='Claude could not answer just now. Try again.'; m.html=null; paintMsgs(); }); }
+function paintBg(){ var b=$('v8Bg'), tx=$('v8Tx'); if(!b) return; var r=curRun(), on=running(r); b.hidden=!on;
+  if(on){ var n=(r.seats&&r.seats.length)||7; b.querySelector('span').textContent=n+' AIs still working. Ask Claude anything meanwhile.'; }
+  if(tx){ var ph=on?'Talk to Claude while they work…':'Ask, or just talk…'; if(tx.placeholder!==ph) tx.placeholder=ph; } }
 function mic(){ var m=$('swCbMic'); if(!m||m.disabled){ addMsg('o','Talking to me needs Google Chrome or Safari with the microphone allowed. You can type instead.'); return; } m.click(); V.recOn=true; V.recT=Date.now(); }
 function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=st.hidden; var p=$('swPick'), vp=$('v8Pick'); if(p&&vp&&vp.value!==p.value) vp.value=p.value;
   var m=$('swCbMic'), g=$('v8Go'); var rec=!!(m&&(m.classList.contains('on')||m.classList.contains('rec')||m.getAttribute('aria-pressed')==='true'));
@@ -6254,5 +6289,80 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 })();
 </script>
 
+
+<style id="sw-v710-css">
+#swNowPlay{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:999px;background:rgba(6,14,32,.94);border:1px solid rgba(0,229,255,.55);box-shadow:0 8px 30px rgba(0,0,0,.55),0 0 22px rgba(0,229,255,.25);color:#e8f6ff;font:600 15px/1.2 system-ui,-apple-system,sans-serif;max-width:calc(100vw - 16px)}
+#swNowPlay[hidden]{display:none!important}
+#swNowPlay .np-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#swNowPlay .np-t i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#00e5ff;margin-right:7px;box-shadow:0 0 8px #00e5ff;animation:npPulse 1.1s infinite}
+#swNowPlay.np-paused .np-t i{animation:none;background:#8aa0b8;box-shadow:none}
+@keyframes npPulse{50%{opacity:.35}}
+#swNowPlay button{flex:none;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:700 15px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
+#swNowPlay button.np-stop{background:#e0414f;border-color:#e0414f}
+#swNowPlay button[hidden]{display:none}
+#swV78 .v8-bg{flex:none;display:flex;align-items:center;gap:7px;margin:2px 10px 0;padding:4px 10px;border-radius:999px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.35);color:#bfefff;font-size:12.5px;font-weight:600;align-self:flex-start}
+#swV78 .v8-bg[hidden]{display:none}
+#swV78 .v8-bg i{width:8px;height:8px;border-radius:50%;background:#00e5ff;box-shadow:0 0 8px #00e5ff;animation:npPulse 1.1s infinite}
+#swV78 .v8-m .v8-sd-who{display:block;font-size:11.5px;font-weight:700;color:#7fe3ff;margin-bottom:3px}
+#swV78 .v8-m .v8-sd-wait{color:#9fb0e0}
+#swV78 .v8-m .s3-chat{white-space:normal}
+</style>
+<script id="sw-v710">
+/* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
+(function(){
+'use strict';
+var NP={cur:null, kind:'', note:0, narrMutedAt:0};
+function audible(v){ return v&&!v.muted&&v.volume>0; }
+function media(){ return [].slice.call(document.querySelectorAll('video,audio')); }
+function snd(){ return window.SW_SND||null; }
+function narrOn(){ var S=snd(); try{ if(window.speechSynthesis&&window.speechSynthesis.speaking) return true; }catch(e){} return !!(S&&S.G&&S.G.audio&&!S.G.audio._swEnd); }
+function stopNarr(){ var S=snd(); try{ if(S&&S.mute) S.mute(true); }catch(e){} try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} try{ if(S&&S.G&&S.G.audio){ S.G.audio.stop(); S.G.audio._swEnd=1; } }catch(e){} }
+function stopOthers(keep){ media().forEach(function(v){ if(v!==keep&&!v.paused&&audible(v)){ try{ v.pause(); }catch(e){} } }); if(keep) { try{ if(window.speechSynthesis&&window.speechSynthesis.speaking) window.speechSynthesis.cancel(); }catch(e){} var S=snd(); try{ if(S&&S.G&&S.G.audio&&!S.G.audio._swEnd){ S.G.audio.stop(); S.G.audio._swEnd=1; } }catch(e){} } }
+function stopVideo(v){ if(!v) return; try{ v.pause(); }catch(e){} try{ v.currentTime=0; }catch(e){} if(NP.cur===v) NP.cur=null; }
+function stopAll(){ media().forEach(function(v){ if(!v.paused&&(audible(v)||v===NP.cur)) stopVideo(v); }); NP.cur=null; if(narrOn()) stopNarr(); paint(); }
+function bar(){ var b=document.getElementById('swNowPlay'); if(b) return b;
+  b=document.createElement('div'); b.id='swNowPlay'; b.hidden=true; b.setAttribute('role','region'); b.setAttribute('aria-label','Sound controls');
+  b.innerHTML='<span class="np-t"><i aria-hidden="true"></i><span id="swNpTxt">Video playing</span></span><button type="button" id="swNpPause">Pause</button><button type="button" id="swNpMute">Mute</button><button type="button" class="np-stop" id="swNpStop">Stop</button>';
+  document.body.appendChild(b);
+  b.querySelector('#swNpPause').addEventListener('click',function(){ var v=NP.cur; if(!v) return; if(v.paused){ stopOthers(v); var p=v.play(); if(p&&p.catch) p.catch(function(){}); } else v.pause(); paint(); });
+  b.querySelector('#swNpMute').addEventListener('click',function(){ var v=NP.cur, S=snd();
+    if(v){ v.muted=!v.muted; v.dataset.swNp='1'; paint(); return; }
+    if(NP.kind==='narr'){ if(S&&S.G&&S.G.muted){ try{ S.mute(false); }catch(e){} NP.narrMutedAt=0; } else { stopNarr(); NP.narrMutedAt=Date.now(); } paint(); } });
+  b.querySelector('#swNpStop').addEventListener('click',function(){ if(NP.cur) stopVideo(NP.cur); else if(NP.kind==='narr') stopNarr(); NP.narrMutedAt=0; NP.kind=''; paint(); });
+  return b; }
+function paint(){ var b=bar(), v=NP.cur, S=snd();
+  if(v&&(!v.isConnected||v.ended)){ NP.cur=v=null; }
+  if(v&&v.paused&&!v.dataset.swNpHeld) { /* paused by the page or its own controls: keep the bar so it can resume or stop */ }
+  var t=$t('swNpTxt'), P=$t('swNpPause'), M=$t('swNpMute');
+  if(v){ NP.kind='video'; b.hidden=false; if(b.classList.contains('np-paused')!==v.paused) b.classList.toggle('np-paused',v.paused); txt(t,v.paused?'Video paused':(v.muted?'Video playing, muted':'Video playing')); P.hidden=false; txt(P,v.paused?'Play':'Pause'); txt(M,v.muted?'Sound on':'Mute'); return; }
+  if(narrOn()){ NP.kind='narr'; b.hidden=false; if(b.classList.contains('np-paused')) b.classList.remove('np-paused'); txt(t,'Narrator talking'); P.hidden=true; txt(M,'Mute'); return; }
+  if(NP.narrMutedAt&&Date.now()-NP.narrMutedAt<8000&&S&&S.G&&S.G.muted){ NP.kind='narr'; b.hidden=false; if(!b.classList.contains('np-paused')) b.classList.add('np-paused'); txt(t,'Narrator muted'); P.hidden=true; txt(M,'Sound on'); return; }
+  NP.kind=''; b.hidden=true; }
+function $t(id){ return document.getElementById(id); }
+function txt(el,v){ if(el&&el.textContent!==v) el.textContent=v; }
+function onPlay(e){ var v=e.target; if(!v||!/^(VIDEO|AUDIO)$/.test(v.tagName)) return;
+  if(!audible(v)&&!v.dataset.swNp) return;
+  if(!v.hasAttribute('controls')&&audible(v)) v.setAttribute('controls','');
+  NP.cur=v; NP.narrMutedAt=0; stopOthers(v); paint(); }
+function onVol(e){ var v=e.target; if(!v||!/^(VIDEO|AUDIO)$/.test(v.tagName)) return; if(!v.paused&&audible(v)&&NP.cur!==v){ NP.cur=v; stopOthers(v); } paint(); }
+document.addEventListener('play',onPlay,true);
+document.addEventListener('playing',onPlay,true);
+document.addEventListener('volumechange',onVol,true);
+['pause','ended','emptied'].forEach(function(n){ document.addEventListener(n,function(){ setTimeout(paint,0); },true); });
+/* leaving the Video tab, or going to another part of the stage, stops video sound */
+document.addEventListener('click',function(e){ var t=e.target&&e.target.closest;
+  if(!t) return; var tab=e.target.closest('.v8-tab'); if(tab&&tab.dataset.t!=='video'){ media().forEach(function(v){ if(!v.paused&&audible(v)&&v.closest('#swV78')) stopVideo(v); }); paint(); }
+  var dk=e.target.closest('[data-dk]'); if(dk&&dk.dataset.dk!=='video'){ media().forEach(function(v){ if(!v.paused&&audible(v)) stopVideo(v); }); paint(); }
+  var cl=e.target.closest('#swExpModal button'); if(cl){ var v=document.querySelector('#swExpModal video'); if(v) stopVideo(v); }
+},true);
+/* phone locked or app switched: stop the sound */
+document.addEventListener('visibilitychange',function(){ if(document.hidden) stopAll(); });
+/* a video removed from the page (closed, tab changed) can't keep talking */
+try{ new MutationObserver(function(ms){ var hit=0; ms.forEach(function(m){ [].forEach.call(m.removedNodes||[],function(n){ if(n.nodeType!==1) return; var vs=n.matches&&n.matches('video,audio')?[n]:[].slice.call(n.querySelectorAll?n.querySelectorAll('video,audio'):[]); vs.forEach(function(v){ hit=1; try{ v.pause(); }catch(e){} if(NP.cur===v) NP.cur=null; }); }); }); if(hit) paint(); }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+function boot(){ bar(); paint(); setInterval(function(){ var S=snd(); try{ if(S&&S.G&&S.G.audio&&!S.G.audio._swHook){ var a=S.G.audio; a._swHook=1; a.addEventListener('ended',function(){ a._swEnd=1; }); } }catch(e){} paint(); },350); }
+window.SW_NP={stopAll:stopAll, state:function(){ return {kind:NP.kind, cur:!!NP.cur, shown:!bar().hidden}; }};
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
 </body>
 </html>
