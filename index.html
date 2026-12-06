@@ -1898,7 +1898,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.14-3d-dec6';
+var VERSION='v7.14.1-flat-dec6';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6416,18 +6416,18 @@ function person(x,y,col,mono,dim,think,hot){ var o='<g opacity="'+(dim?.35:1)+'"
 function tblLayout(svg){ var VH=205; try{ var b=svg.getBoundingClientRect(); if(b.width>40&&b.height>40) VH=Math.max(170,Math.min(320,Math.round(340*b.height/b.width))); }catch(x){}
   if(svg.getAttribute('viewBox')!=='0 0 340 '+VH) svg.setAttribute('viewBox','0 0 340 '+VH);
   // a thin bar that runs down the left edge, along the bottom and up the right edge; the middle stays open
-  var T=13, E=2, D=5, K=9, top=Math.max(16,Math.round(VH*.2)), yb=VH-E-T-D, span=yb-top, PW=60;
+  var T=13, E=2, D=5, TW=26, ST=.64, top=Math.max(40,Math.round(VH*.34)), yb=VH-E-T-D, span=yb-top, PW=60, yF=VH-E-D;
+  var sx=function(x,y){ var k=1-(1-ST)*Math.max(0,yF-y)/(yF-top); return 170+(x-170)*k; };
   var arm=[top+span*.3, top+span*.7];
   for(var i=0;i<7;i++){ var p=PLACE[i];
-    if(i<2||i>4){ var left=i<2, r=left?i:i-5, py=Math.round(arm[r]), px=left?E+PW/2:340-E-PW/2;
-      var ln=Math.round(K*(1-(py-top)/(VH-E-D-top))*(left?1:-1)); px+=ln;
-      p.x=px; p.y=py-9; p.lx=px; p.ly=py+T/2+3.4; p.px=(left?E:340-E-PW)+ln; p.py=py; p.a='middle'; }
-    else { var bx=[100,170,240][i-2]; p.x=bx; p.y=yb-9; p.lx=bx; p.ly=yb+T/2+3.4; p.px=bx-PW/2; p.py=yb; p.a='middle'; } }
+    if(i<2||i>4){ var left=i<2, r=left?i:i-5, py=Math.round(arm[r]), ex=Math.round(sx(left?E:340-E,py)), pxl=left?ex:ex-PW, px=pxl+PW/2;
+      p.x=px; p.y=py-9; p.lx=px; p.ly=py+T/2+3.4; p.px=pxl; p.py=py; p.a='middle'; }
+    else { var bx=Math.round(sx([100,170,240][i-2],yb)); p.x=bx; p.y=yb-9; p.lx=bx; p.ly=yb+T/2+3.4; p.px=bx-PW/2; p.py=yb; p.a='middle'; } }
   var mapH=104, dy=Math.max(0,Math.round((yb-30-mapH)/2)-4);
-  return {VH:VH, top:top, yb:yb, T:T, E:E, D:D, K:K, PW:PW, dy:dy}; }
-function floor3d(L){ var vx=170, vy=-70, g='<g stroke="#2a5d7c" stroke-width=".6" fill="none" opacity=".28">';
-  for(var i=-6;i<=6;i++){ var bx=170+i*60; g+='<path d="M'+vx+' '+vy+' L'+bx+' '+L.VH+'"/>'; }
-  for(var k=1;k<=7;k++){ var y=Math.round(L.top*.6+(L.VH-L.top*.6)*Math.pow(k/7,1.6)); g+='<path d="M0 '+y+' H340" opacity="'+(.4+k*.08)+'"/>'; }
+  return {VH:VH, top:top, yb:yb, T:T, E:E, D:D, TW:TW, ST:ST, yF:yF, sx:sx, PW:PW, dy:dy}; }
+function floor3d(L){ var vx=170, vy=Math.round(L.yF-(L.yF-L.top)/(1-L.ST)), g='<g stroke="#2a5d7c" stroke-width=".6" fill="none" opacity=".28">';
+  for(var i=-6;i<=6;i++){ var bx=170+i*60; g+='<path d="M'+(vx+(bx-vx)*.25)+' '+(vy+(L.VH-vy)*.25)+' L'+bx+' '+L.VH+'"/>'; }
+  for(var k=1;k<=7;k++){ var y=Math.round(L.top*.55+(L.VH-L.top*.55)*Math.pow(k/7,1.6)); g+='<path d="M0 '+y+' H340" opacity="'+(.4+k*.08)+'"/>'; }
   return g+'</g><rect width="340" height="'+L.VH+'" fill="url(#v8room)" opacity=".35"/>'; }
 function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg), run=curRun(), seats=seatList(run), pos={}; seats.forEach(function(o){ pos[o.s.key]=o.p; });
   var o=['<defs><linearGradient id="v8bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b6688"/><stop offset=".55" stop-color="#1b4a66"/><stop offset="1" stop-color="#123548"/></linearGradient>'+
@@ -6436,7 +6436,7 @@ function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg),
     '<linearGradient id="v8side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3247"/><stop offset="1" stop-color="#061520"/></linearGradient>'+
     '<linearGradient id="v8gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>'+
     '<filter id="v8blur" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="3"/></filter></defs>',
-    '<rect width="340" height="'+L.VH+'" fill="url(#v8room)"/>', floor3d(L),'<g transform="translate(0,'+L.dy+')">'];
+    '<rect width="340" height="'+L.VH+'" fill="url(#v8room)"/>', floor3d(L),'<g transform="translate(34,'+L.dy+') scale(.8)">'];
   // mind map: nodes and lines only, in the open middle
   var t=tally(run), keys=t.keys.filter(function(k){ return k!=='U'; }).slice(0,4), C={x:170,y:78};
   var spots=[{x:114,y:72},{x:226,y:72},{x:170,y:24},{x:138,y:38}];
@@ -6450,14 +6450,15 @@ function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg),
   o.push('<circle cx="'+C.x+'" cy="'+C.y+'" r="4.5" fill="#fff"/>');
   o.push('</g>');
   // the table: one thin bar hugging the left, bottom and right edges
-  var T=L.T, E=L.E, R=10, x0=E, x1=340-E, y0=L.top, yB=L.VH-E-L.D, yi=L.yb, ri=4, K=L.K;
-  var d='M'+(x0+K)+' '+y0+' L'+x0+' '+(yB-R)+' Q'+x0+' '+yB+' '+(x0+R)+' '+yB+' H'+(x1-R)+' Q'+x1+' '+yB+' '+x1+' '+(yB-R)+' L'+(x1-K)+' '+y0+' H'+(x1-T-K)+' L'+(x1-T)+' '+(yi-ri)+' Q'+(x1-T)+' '+yi+' '+(x1-T-ri)+' '+yi+' H'+(x0+T+ri)+' Q'+(x0+T)+' '+yi+' '+(x0+T)+' '+(yi-ri)+' L'+(x0+T+K)+' '+y0+' Z';
-  o.push('<path d="'+d+'" transform="translate(4,'+(L.D+5)+')" fill="#000" opacity=".55" filter="url(#v8blur)"/>');
+  var T=L.T, E=L.E, R=10, x0=E, x1=340-E, y0=L.top, yB=L.yF, yi=L.yb, ri=4, TW=L.TW, X=L.sx;
+  var P=function(x,y){ return Math.round(X(x,y)*10)/10+' '+y; };
+  var d='M'+P(x0,y0)+' L'+P(x0,yB-R)+' Q'+P(x0,yB)+' '+P(x0+R,yB)+' L'+P(x1-R,yB)+' Q'+P(x1,yB)+' '+P(x1,yB-R)+' L'+P(x1,y0)+' L'+P(x1-TW,y0)+' L'+P(x1-TW,yi-ri)+' Q'+P(x1-TW,yi)+' '+P(x1-TW-ri,yi)+' L'+P(x0+TW+ri,yi)+' Q'+P(x0+TW,yi)+' '+P(x0+TW,yi-ri)+' L'+P(x0+TW,y0)+' Z';
+  o.push('<path d="'+d+'" transform="translate(3,'+(L.D+5)+')" fill="#000" opacity=".55" filter="url(#v8blur)"/>');
   o.push('<path d="'+d+'" transform="translate(0,'+L.D+')" fill="url(#v8side)" stroke="#0a2232" stroke-width="1" stroke-linejoin="round"/>');
   o.push('<path d="'+d+'" fill="url(#v8bar)" stroke="#5aa7c9" stroke-width="1" stroke-linejoin="round"/>');
   o.push('<path d="'+d+'" fill="url(#v8gl)"/>');
-  o.push('<path d="M'+(x0+K+1.5)+' '+(y0+2)+' L'+(x0+1.5)+' '+(yB-R)+' M'+(x1-K-1.5)+' '+(y0+2)+' L'+(x1-1.5)+' '+(yB-R)+'" stroke="#e6f6ff" stroke-width=".9" opacity=".35" fill="none"/>');
-  o.push('<path d="M'+(x0+T+ri)+' '+(yi+1.2)+' H'+(x1-T-ri)+'" stroke="#bfe6ff" stroke-width=".8" opacity=".35"/>');
+  o.push('<path d="M'+P(x0+1.5,y0+1.5)+' L'+P(x0+1.5,yB-R)+' M'+P(x1-1.5,y0+1.5)+' L'+P(x1-1.5,yB-R)+' M'+P(x0+R,yB-1.2)+' L'+P(x1-R,yB-1.2)+'" stroke="#e6f6ff" stroke-width=".9" opacity=".3" fill="none"/>');
+  o.push('<path d="M'+P(x0+TW+ri,yi+1.2)+' L'+P(x1-TW-ri,yi+1.2)+'" stroke="#bfe6ff" stroke-width=".8" opacity=".35"/>');
   // hand-offs between seats: dashed, no words
   var now=Date.now(); V.hand=V.hand.filter(function(h){ return now-h.t<14000; });
   V.hand.slice(-3).forEach(function(h){ var a=pos[h.a], b=pos[h.b]; if(!a||!b||a===b) return; var col=h.k==='challenge'?'#ff5d73':h.k==='agree'?'#3fe0d0':'#ffcf5c', my=Math.max(14,Math.min(a.y,b.y)-38);
