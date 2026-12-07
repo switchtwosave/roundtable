@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.23.0-claude-center-remember-dec7';
+var VERSION='v7.24.0-home-layout-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6581,7 +6581,12 @@ function paintMonitor0(force){ var run=curRun(), body=$('v8Body'); if(!body) ret
   if(V.tab==='social'){ var ls=[].slice.call(document.querySelectorAll('#swSmTalk > *')).slice(-12).reverse().map(function(x){ return '<div>'+esc(cut(x.textContent,180))+'</div>'; }).join('');
     body.innerHTML='<div class="v8-list">'+(ls||'<div style="color:#8a9bb2">Table talk shows here while the AIs debate.</div>')+'</div>'; return; }
   var pc=lead?Math.round(t.c[lead]/t.n*100):0, col=lead?(lead==='U'?'#6b7890':OPT_C[optIndex(run,lead)%6]):'#7fe3ff';
-  body.innerHTML='<div class="v8-res" id="v8Res">'+resultsHtml(run)+'</div><div class="v8-side"><div class="v8-chart"><div class="h"><span>'+esc(lead?cut(optLabel(run,lead),22):'Leaning')+'</span><b>'+(lead?pc+'%':'--')+'</b></div>'+chartSvg(V.spark,col)+'</div>'+expTile()+'</div>'; }
+  /* v7.24 home layout: Sarah on the left, web results top right, YouTube and X tiles bottom right (the chart fills in until they find some) */
+  var chart='<div class="v8-chart"><div class="h"><span>'+esc(lead?cut(optLabel(run,lead),22):'Leaning')+'</span><b>'+(lead?pc+'%':'--')+'</b></div>'+chartSvg(V.spark,col)+'</div>';
+  var last=function(c){ for(var i=V.srcs.length-1;i>=0;i--){ var s0=V.srcs[i]; if(s0&&/^https:\/\//.test(s0.url||'')&&srcKind(s0.url).c===c) return s0; } return null; };
+  var tile=function(s0,c,nm){ var host=''; try{ host=new URL(s0.url).hostname.replace(/^www\./,''); }catch(x){} return '<a class="v8-ht k-'+c+'" href="'+esc(s0.url)+'" target="_blank" rel="noopener noreferrer"><em class="v8-k k-'+c+'">'+nm+'</em><span>'+esc(s0.title||host)+'</span></a>'; };
+  var yt=last('yt'), xx=last('x'), tl=[]; if(yt) tl.push(tile(yt,'yt','YouTube')); if(xx) tl.push(tile(xx,'x','X')); if(tl.length<2) tl.push(chart);
+  body.innerHTML='<div class="v8-home"><div class="v8-hp">'+expTile()+'</div><div class="v8-hw"><div class="v8-res" id="v8Res">'+resultsHtml(run)+'</div><div class="v8-hb n'+tl.length+'">'+tl.join('')+'</div></div></div>'; }
 /* ---------- OpenRouter balance, live ---------- */
 var BAL={st:null,base:0,run:null,was:false,busy:false,last:0,key:null,shown:null};
 function balKey(){ try{ return sessionStorage.getItem('sw_or_key')||null; }catch(e){ return null; } }
@@ -7047,7 +7052,21 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 
 
 
-<style id="sw-v723">#swV78 .v8-sep{display:block;text-align:center;font:700 11px system-ui,-apple-system,sans-serif;color:#8fa3b8;letter-spacing:.4px;text-transform:uppercase}</style><style id="sw-v723b">
+<style id="sw-v724">
+#swV78 .v8-home{flex:1;min-width:0;min-height:0;display:flex;gap:6px}
+#swV78 .v8-home .v8-hp{flex:0 0 40%;min-width:0;display:flex}
+#swV78 .v8-home .v8-hp .v8-exp{flex:1;min-height:0}
+#swV78 .v8-home .v8-hw{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+#swV78 .v8-home .v8-res{flex:1 1 0;min-height:0}
+#swV78 .v8-home .v8-hb{flex:0 0 38%;min-height:0;display:flex;gap:6px}
+#swV78 .v8-home .v8-hb>*{flex:1 1 0;min-width:0;min-height:0}
+#swV78 .v8-ht{display:flex;flex-direction:column;gap:4px;padding:6px 7px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#e8eef8;text-decoration:none;overflow:hidden}
+#swV78 .v8-ht.k-yt{border-color:rgba(255,64,64,.45)}
+#swV78 .v8-ht.k-x{border-color:rgba(255,255,255,.35)}
+#swV78 .v8-ht em{align-self:flex-start}
+#swV78 .v8-ht span{font:600 11.5px/1.3 system-ui,-apple-system,sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:600px){ #swV78 .v8-home .v8-hp{flex-basis:38%} #swV78 .v8-ht{padding:5px 6px;gap:3px;justify-content:center} #swV78 .v8-ht span{-webkit-line-clamp:1;font-size:11px} }
+</style><style id="sw-v723">#swV78 .v8-sep{display:block;text-align:center;font:700 11px system-ui,-apple-system,sans-serif;color:#8fa3b8;letter-spacing:.4px;text-transform:uppercase}</style><style id="sw-v723b">
 /* v7.23: the typing box looks like a chat box; Send sits next to Live */
 #swV78 .v8-cmp{flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:8px!important;border-radius:20px!important}
 #swV78 .v8-cmp .v8-tx{order:0!important;flex:1 1 100%!important;min-height:48px!important;max-height:130px!important;padding:12px 14px!important;border:1.5px solid rgba(127,227,255,.55)!important;border-radius:14px!important;background:#0b1320!important;font-size:16px!important;line-height:1.35!important;box-sizing:border-box}
