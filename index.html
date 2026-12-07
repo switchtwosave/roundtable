@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.25.1-voice-lips-dec7';
+var VERSION='v7.25.2-rt-only-check-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -4694,7 +4694,9 @@ async function ask(){
   try{ if(!REEL.audio) REEL.audio=new (window.AudioContext||window.webkitAudioContext)(); if(REEL.audio.state!=='running') REEL.audio.resume(); }catch(e){}
   if(QC.busy) return;
   if(pickMode()==='chat') return chatAsk(q);
-  QC.about=null; if($('swQCheck')&&!$('swQCheck').checked){ $('swQC').style.display='none'; return runTable(q,{}); }
+  /* v7.25.2: the "before we start" questions and the question check run only when David brings it to the full round table (all 7 seats, or the Ask the Round table button). A council (3-6) answers straight away. */
+  var toRT=!!QC.toRT||((window.SW_TIER&&window.SW_TIER.n)?window.SW_TIER.n()>=7:true); QC.toRT=false;
+  QC.about=null; if(!toRT||($('swQCheck')&&!$('swQCheck').checked)){ $('swQC').style.display='none'; return runTable(q,{}); }
   startCheck(q);
 }
 
@@ -5484,7 +5486,7 @@ var CHAT={busy:false, hist:[], ab:null, stopped:false};
 function chatLogEl(){ var d=$('swChatLog'); if(d) return d; d=document.createElement('section'); d.id='swChatLog'; d.hidden=true; d.setAttribute('aria-live','polite'); d.setAttribute('aria-label','Chat');
   d.innerHTML='<div class="cl-h"><b>Chat</b><button type="button" id="swClX" aria-label="Hide the chat">Hide</button></div><div class="cl-b" id="swClB"></div>'; document.body.appendChild(d);
   $('swClX').addEventListener('click',function(){ d.hidden=true; });
-  d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-up]'); if(!b) return; var q=b.dataset.q||''; pickSet(b.dataset.up); d.hidden=true; $('swQ').value=q; try{ simpleClear(); }catch(x){} ask(); });
+  d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-up]'); if(!b) return; var q=b.dataset.q||''; QC.toRT=true; try{ window.SW_TIER&&window.SW_TIER.set(0,7); }catch(x){} pickSet(b.dataset.up); d.hidden=true; $('swQ').value=q; try{ simpleClear(); }catch(x){} ask(); });
   return d; }
 function chatMd0(t){ return esc(t).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
 function chatParse(t){ t=String(t||''); var m=t.match(/(^|\n)\s*\**\s*ANSWER\s*\**\s*:/i); if(!m) return null;
@@ -6909,7 +6911,7 @@ function copyLog(btn){ var t=runLog(curRun()); var ok=function(){ btn.textConten
 function onChatClick(e){ var xp=e.target.closest&&e.target.closest('.v8-xp'); if(xp){ var m=V.msgs[+xp.dataset.i]; if(m){ m.open=!m.open; var el=xp.closest('.v8-m'); if(el) el.innerHTML=aiHtml(m); } return; } var c=e.target.closest&&e.target.closest('.v8-chip'); if(c){ var a=c.dataset.act; if(a&&a.indexOf('add:')===0){ var k=a.slice(4), tt=SIDEADD[k]; delete SIDEADD[k]; V.msgs.forEach(function(x){ if(x.chips&&x.chips.some(function(y){ return y.act===a; })) x.chips=null; }); addMsg('o',(tt&&window.SW_SIDE.add(tt))?'Added. The AIs read it next round.':'The run already finished, so it was not added.'); return; } if(a&&a.indexOf('wrap:')===0){ newsWrapAct(a.slice(5)); return; } if(a==='sign'){ var s=$('swSign'); if(s) s.click(); } else if(a==='more'){ var m=$('swStgMore'); if(m) m.click(); } else if(a==='copylog'){ copyLog(c); } else if(a==='video'){ V.tab='video'; document.querySelectorAll('#swV78 .v8-tab').forEach(function(x){ x.classList.toggle('on',x.dataset.t==='video'); }); paintMonitor(true); } return; }
   var r=e.target.closest&&e.target.closest('#v8Res .v8-r'); if(r){ if(r.dataset.url){ try{ var u=new URL(r.dataset.url); if(/^https?:$/.test(u.protocol)) window.open(u.href,'_blank','noopener'); }catch(x){} } else if(r.dataset.try!=null){ var b=document.querySelectorAll('#swTries .try')[+r.dataset.try]; if(b){ b.click(); var q=$('swQ'), tx=$('v8Tx'); if(q&&tx){ tx.value=q.value; tx.dispatchEvent(new Event('input')); tx.focus(); } } } return; }
   var x=e.target.closest&&e.target.closest('#v8Exp'); if(x){ if(window.SW_NP&&window.SW_NP.narrOn()&&!$('swExpModal')){ window.SW_NP.hush(); return; } var ex=$('swStgExp'); if(ex&&ex.classList.contains('has')) ex.click(); else { var h=$('swHostOrb'); if(h) h.click(); else addMsg('o','How it works: seven AIs answer on their own first, then challenge each other, check sources on the web, and I give you the most likely answer and how sure we are.'); } return; }
-  var up=e.target.closest&&e.target.closest('#swClB button[data-up]'); if(up){ if(up.disabled) return; var pk=$('swPick'); if(pk){ pk.value=up.dataset.up; pk.dispatchEvent(new Event('change')); } var cb=$('swCbTx'), go=$('swCbGo'); if(cb&&go){ cb.value=up.dataset.q||''; var bt=Date.now(); go.click(); var bn=window.SW_BUSYMSG; var sp=up.parentNode&&up.parentNode.querySelector('span'); if(bn&&bn.at>=bt){ if(sp) sp.textContent=bn.t; return; } up.disabled=true; up.textContent='Sent to the 7 AIs'; if(sp) sp.textContent='Starting the round table. Scroll up to see it.'; [120,700,1600,3000].forEach(function(ms){ setTimeout(function(){ showRt(sp); },ms); }); } } }
+  var up=e.target.closest&&e.target.closest('#swClB button[data-up]'); if(up){ if(up.disabled) return; try{ window.SW.QC.toRT=true; window.SW_TIER&&window.SW_TIER.set(0,7); }catch(x){} var pk=$('swPick'); if(pk){ pk.value=up.dataset.up; pk.dispatchEvent(new Event('change')); } var cb=$('swCbTx'), go=$('swCbGo'); if(cb&&go){ cb.value=up.dataset.q||''; var bt=Date.now(); go.click(); var bn=window.SW_BUSYMSG; var sp=up.parentNode&&up.parentNode.querySelector('span'); if(bn&&bn.at>=bt){ if(sp) sp.textContent=bn.t; return; } up.disabled=true; up.textContent='Sent to the 7 AIs'; if(sp) sp.textContent='Starting the round table. Scroll up to see it.'; [120,700,1600,3000].forEach(function(ms){ setTimeout(function(){ showRt(sp); },ms); }); } } }
 function showRt(sp){ var l=$('v8Log'); if(!l) return; var a=$('swSmAsk'), t=$('swSmTop'), tg=(a&&!a.hidden&&a.innerHTML.trim())?a:((t&&!t.hidden&&t.innerHTML.trim())?t:null); if(!tg){ scrollChat(true); return; } if(showRt.done===tg) return; showRt.done=tg; if(sp) sp.textContent=(tg===a)?'The round table is above. Answer its quick question to start.':'The round table started above.'; try{ l.scrollTop+=tg.getBoundingClientRect().top-l.getBoundingClientRect().top-8; }catch(x){} }
 function askOpen(){ var a=$('swSmAsk'); return !!(a&&!a.hidden&&a.innerHTML.trim()); }
 function send(){ var tx=$('v8Tx'), t=tx.value.trim(); if(!t) return; var run=curRun();
@@ -7059,7 +7061,7 @@ function tierRow(){ var bar=$('v8TierBar'), T=window.SW_TIER; if(!bar) return; v
   bar.innerHTML=(sg?'':segH)+'<button type="button" class="v8-tc v8-cnt" data-who="1" aria-haspopup="true" aria-expanded="'+(bar.dataset.open?'true':'false')+'" aria-label="How many AIs: '+n+'. Tap for more models" title="How many AIs. Tap for more models">'+n+' <span aria-hidden="true">&#9662;</span></button>';
   if(pop){ if(!bar.dataset.open){ pop.hidden=true; pop.innerHTML=''; } else { pop.hidden=false;
       var who=tbl?(L.defs||E_SEATS_LIST().slice(0,n).map(function(s){ return {name:s.name,tier:'paid'}; })).map(function(d){ return '<li><b>'+esc(d.name)+'</b><em class="t-'+(d.tier||'paid')+'">'+({free:'Free',key:'Your key',paid:'Paid'}[d.tier]||'Paid')+'</em>'+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</li>'; }).join(''):'';
-      pop.innerHTML='<div class="v8-pn"><span>How many AIs</span><span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+k+'</button>'; }).join('')+'</span><span class="v8-mode" aria-live="polite">'+(tbl?'Round table':'Chat')+'</span></div>'+
+      pop.innerHTML='<div class="v8-pn"><span>How many AIs</span><span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+k+'</button>'; }).join('')+'</span><span class="v8-mode" aria-live="polite">'+(tbl?(n>=7?'Round table':'Council'):'Chat')+'</span></div>'+
         '<div class="v8-tr2">'+esc(L.text)+(tbl?' Cost per question: '+(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+' quick, up to '+money(hi)+' full')+'.':'')+'</div>'+(who?'<ul class="v8-who2">'+who+'</ul>':''); } } }
 function E_SEATS_LIST(){ try{ return SwitchEngine.SEATS; }catch(x){ return []; } }
 function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; bar.dataset.on='1';
