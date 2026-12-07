@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.15.0-desk-free-dec7';
+var VERSION='v7.15.1-settings-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6325,7 +6325,14 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 </style>
 <style id="sw-v715-tier">
 #swV78 .v8-tier{flex:none;margin:0 6px 6px;padding:7px 8px 6px;border-radius:10px;background:rgba(127,227,255,.06);border:1px solid rgba(127,227,255,.22)}
-#swV78 .v8-tier[hidden]{display:none}
+#swV78 .v8-tier[hidden],#swV78 .v8-tierin[hidden]{display:none}
+#swV78 .v8-tier{max-height:46vh;overflow:auto}
+#swV78 .v8-setpk{display:flex;align-items:center;gap:8px;font:600 12.5px/1.2 system-ui,-apple-system,sans-serif;color:#a9b8cc}
+#swV78 .v8-setpk .v8-pick{max-width:none;font-size:13px;padding:7px 12px}
+#swV78 .v8-tierin{margin-top:8px;padding-top:8px;border-top:1px solid rgba(127,227,255,.15)}
+#swV78 .v8-gear{flex:none;align-self:center;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#c9d4e3;cursor:pointer}
+#swV78 .v8-gear svg{width:19px;height:19px}
+#swV78 .v8-gear.on{background:#7fe3ff;color:#04121c;border-color:#7fe3ff}
 #swV78 .v8-tr1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #swV78 .v8-seg,#swV78 .v8-ns{display:inline-flex;border-radius:999px;background:#0b1522;border:1px solid rgba(255,255,255,.16);overflow:hidden}
 #swV78 .v8-seg button,#swV78 .v8-ns button{min-height:34px;min-width:34px;padding:0 11px;border:0;background:none;color:#b8c6d8;font:700 14px/1 system-ui,-apple-system,sans-serif}
@@ -6425,7 +6432,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
      '<div class="v8-qh"><span class="v8-ql">QUESTION</span><span class="v8-qt" id="v8Qt"></span><button type="button" class="v8-qr" id="v8Qr"></button><button type="button" class="v8-tbt" id="v8TblT" hidden>Show table</button></div>'+
      '<div class="v8-log" id="v8Log" aria-live="polite"><div class="v8-who"><i></i>You and the Oracle</div><div id="v8Msgs" style="display:flex;flex-direction:column;gap:7px"></div></div>'+
      '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
-     '<div class="v8-tier" id="v8Tier" hidden></div><div class="v8-cmp"><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select>'+
+     '<div class="v8-tier" id="v8Tier" hidden><div class="v8-setpk"><span>Who answers</span><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select></div><div class="v8-tierin" id="v8TierIn" hidden></div></div><div class="v8-cmp"><button type="button" class="v8-gear" id="v8Gear" aria-label="Settings: who answers, paid or free, how many AIs" aria-expanded="false" aria-controls="v8Tier"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Ask, or just talk…" aria-label="Ask, or just talk"></textarea>'+
        '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button></div>'+
    '</div></section>';
@@ -6956,17 +6963,23 @@ var newsBoot=setInterval(function(){ if($('swV78')){ clearInterval(newsBoot); ne
 window.SW_NEWS={state:NEWS, kind:srcKind, ban:newsBan, cut:newsCut};
 
 /* v7.15 Free mode picker on the stage: Paid or Free, 3 to 7 seats, cost per run, who sits. */
-function tierRow(){ var el=$('v8Tier'), T=window.SW_TIER; if(!el||!T) return; var pk=$('v8Pick'), run=curRun(), show=!!(pk&&pk.value==='table')&&!running(run); el.hidden=!show; if(!show) return;
+/* v7.15.1: all of it sits behind the gear. Closed by default, closes itself when a run starts. */
+function tierRow(){ var el=$('v8Tier'), T=window.SW_TIER; if(!el) return; var pk=$('v8Pick'), run=curRun(), g=$('v8Gear'); if(running(run)) delete el.dataset.set; var open=!!el.dataset.set; el.hidden=!open;
+  if(g){ g.setAttribute('aria-expanded',open?'true':'false'); g.classList.toggle('on',open); g.title=(pk&&pk.value==='table'&&T?(T.mode()==='free'?'Free, ':'Paid, ')+T.n()+' AIs':'1 AI'); }
+  var inn=$('v8TierIn'); if(!inn) return; var show=open&&!!T&&!!(pk&&pk.value==='table'); inn.hidden=!show; if(!show) return;
   var L=T.line(), m=T.mode(), n=T.n(), c=L.cost||{instant:0,full:0}, lo=c.instant, hi=c.full;
   var money=function(v){ return v<0.01?'under 1¢':'$'+v.toFixed(2); };
   var sig=m+n+L.text+lo.toFixed(3)+(el.dataset.open||''); if(el.dataset.sig===sig) return; el.dataset.sig=sig;
   var who=(L.defs||E_SEATS_LIST().slice(0,n).map(function(s){ return {name:s.name,tier:'paid'}; })).map(function(d){ return '<li><b>'+esc(d.name)+'</b><em class="t-'+(d.tier||'paid')+'">'+({free:'Free',key:'Your key',paid:'Paid'}[d.tier]||'Paid')+'</em>'+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</li>'; }).join('');
-  el.innerHTML='<div class="v8-tr1"><span class="v8-seg" role="group" aria-label="Paid or free"><button type="button" data-tier="paid" aria-pressed="'+(m==='paid')+'"'+(m==='paid'?' class="on"':'')+'>Paid</button><button type="button" data-tier="free" aria-pressed="'+(m==='free')+'"'+(m==='free'?' class="on"':'')+'>Free</button></span>'+
+  inn.innerHTML='<div class="v8-tr1"><span class="v8-seg" role="group" aria-label="Paid or free"><button type="button" data-tier="paid" aria-pressed="'+(m==='paid')+'"'+(m==='paid'?' class="on"':'')+'>Paid</button><button type="button" data-tier="free" aria-pressed="'+(m==='free')+'"'+(m==='free'?' class="on"':'')+'>Free</button></span>'+
     '<span class="v8-ns" role="group" aria-label="How many AIs">'+[3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+k+'</button>'; }).join('')+'</span>'+
     '<button type="button" class="v8-tc" data-who="1" aria-expanded="'+(el.dataset.open?'true':'false')+'">'+(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+' to '+money(hi))+'</button></div>'+
     '<div class="v8-tr2">'+esc(L.text)+' <span>Tap the price to see who sits.</span></div>'+(el.dataset.open?'<ul class="v8-who2">'+who+'</ul>':''); }
 function E_SEATS_LIST(){ try{ return SwitchEngine.SEATS; }catch(x){ return []; } }
 function tierInit(){ var el=$('v8Tier'); if(!el||el.dataset.on) return; el.dataset.on='1';
+  var g=$('v8Gear'); if(g) g.addEventListener('click',function(e){ e.stopPropagation(); if(el.dataset.set) delete el.dataset.set; else el.dataset.set='1'; el.dataset.sig=''; tierRow(); });
+  document.addEventListener('click',function(e){ if(!el.dataset.set||!e.target||!e.target.isConnected) return; if(el.contains(e.target)||(g&&g.contains(e.target))) return; delete el.dataset.set; tierRow(); });
+  var tx=$('v8Tx'); if(tx) tx.addEventListener('focus',function(){ if(el.dataset.set){ delete el.dataset.set; tierRow(); } });
   el.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b||!window.SW_TIER) return;
     if(b.dataset.tier) window.SW_TIER.set(b.dataset.tier,0); else if(b.dataset.n) window.SW_TIER.set(0,+b.dataset.n); else if(b.dataset.who){ if(el.dataset.open) delete el.dataset.open; else el.dataset.open='1'; }
     el.dataset.sig=''; tierRow(); });
