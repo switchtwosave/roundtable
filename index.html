@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.17.0-perspective-dec7';
+var VERSION='v7.18.0-seats-toprow-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6420,7 +6420,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
   d.innerHTML=
    '<div class="v8-steps" id="v8Steps" role="progressbar" aria-label="The six steps of the run" hidden></div>'+
    '<section class="v8-bz v8-mon" aria-label="Monitor"><div class="v8-in">'+
-     '<div class="v8-tabs" role="toolbar" aria-label="Screens"><span class="v8-lay" role="group" aria-label="Big screen: 1, 2 or 3 views"><button type="button" class="v8-ly" data-l="1" aria-label="1 screen, big" aria-pressed="false">1</button><button type="button" class="v8-ly" data-l="2" aria-label="2 screens, big" aria-pressed="false">2</button><button type="button" class="v8-ly" data-l="3" aria-label="3 screens, big" aria-pressed="false">3</button></span>'+
+     '<div class="v8-tabs" role="toolbar" aria-label="Screens"><span class="v8-tseg" id="v8TierSeg"></span><span class="v8-lay" role="group" aria-label="Big screen: 1, 2 or 3 views"><button type="button" class="v8-ly" data-l="1" aria-label="1 screen, big" aria-pressed="false">1</button><button type="button" class="v8-ly" data-l="2" aria-label="2 screens, big" aria-pressed="false">2</button><button type="button" class="v8-ly" data-l="3" aria-label="3 screens, big" aria-pressed="false">3</button></span>'+
        '<button type="button" class="v8-auto on" id="v8Auto" aria-pressed="true" title="Auto camera">Auto</button><span class="v8-tierbar" id="v8TierBar"></span><span class="v8-meta" id="v8Meta"></span><button type="button" class="v8-bal" id="v8Bal" hidden aria-live="off"></button><button type="button" class="v8-more" id="v8More" aria-label="All details" title="All details">&#8943;</button></div>'+
      '<div class="v8-whopop" id="v8WhoPop" hidden></div><div class="v8-srch" id="v8SrchBox" role="button" tabindex="0" title="Tap to see the whole question"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#c9d4e3" stroke-width="2.4"/><path d="M15 15l6 6" stroke="#c9d4e3" stroke-width="2.4" stroke-linecap="round"/></svg><span id="v8Srch"></span><i class="v8-spin off" id="v8Spin"></i></div>'+
      '<div class="v8-route" id="v8Route" hidden aria-live="polite"></div>'+
@@ -6686,7 +6686,7 @@ function seatDot(x,y,col,i,dim,think,hot,key,mono){ var id='v8sd'+i, cy=y-4, r=h
   return o+'</g>'; }
 function flatPaint(g,now,L){ var run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], t=(now-HO.t0)/1000;
   // light pad on the table and a soft beam; the map floats above it, facing you
-  var cx=L.cx, py=L.cy, rise=Math.max(18,Math.min((L.yN-L.yF)*.55,(py-L.yF-8)/1.42)), my=py-rise, rx=Math.min(78,L.wF*.85), ry=Math.max(10,rise*.42);
+  var cx=L.cx, py=L.cy, rise=Math.max(18,Math.min((L.yN-L.yF)*.55,(py-L.yF-8)/1.42)), my=py-rise, rx=Math.min(60,L.wF*.6), ry=Math.max(10,rise*.42);
   o.push('<ellipse cx="'+f2(cx)+'" cy="'+f2(py)+'" rx="34" ry="8" fill="url(#v8pad)" opacity=".85"/>');
   o.push('<path d="M'+f2(cx-30)+' '+f2(py)+' L'+f2(cx-rx*.9)+' '+f2(my)+' L'+f2(cx+rx*.9)+' '+f2(my)+' L'+f2(cx+30)+' '+f2(py)+' Z" fill="url(#v8beam)" opacity=".55"/>');
   var nodes={}, map=[];
@@ -6715,7 +6715,7 @@ function tblLayout(svg){ var VH=205; try{ var b=svg.getBoundingClientRect(); if(
   if(svg.getAttribute('viewBox')!=='0 0 340 '+VH) svg.setAttribute('viewBox','0 0 340 '+VH);
   var T=13, PW=58, yF=Math.round(Math.max(56,VH*.36)), yN=VH-26, wF=86, wN=150, lip=7;
   var at=function(u,v){ var w=wF+(wN-wF)*v; return {x:170+u*w, y:yF+(yN-yF)*v, s:.82+.28*v}; };
-  var spots=[[-1,.28],[-1,.78],[-.6,0],[0,0],[.6,0],[1,.28],[1,.78]];
+  var spots=[[-1,.5],[-1,.93],[-1,.07],[0,0],[1,.07],[1,.5],[1,.93]]; // v7.18: Claude alone at the head; Gemini and Grok beside Claude, three down each side
   for(var i=0;i<7;i++){ var p=PLACE[i], sp=spots[i], q=at(sp[0],sp[1]), side=sp[1]>0, px=Math.round(q.x+(side?sp[0]*2:0)), py=Math.round(side?q.y:q.y-13);
     px=Math.max(PW/2+2,Math.min(340-PW/2-2,px)); p.x=px; p.y=py; p.sc=q.s; p.px=px-PW/2; p.py=side?py+8:py-28; p.lx=px; p.ly=p.py+T/2+3.4; p.a='middle'; }
   var c=at(0,.55);
@@ -6988,11 +6988,13 @@ window.SW_NEWS={state:NEWS, kind:srcKind, ban:newsBan, cut:newsCut};
 
 /* v7.15 Free mode picker on the stage: Paid or Free, 3 to 7 seats, cost per run, who sits. */
 /* v7.16: Paid or Free, how many AIs (1 or 3 to 7) and the cost per run live in the top bar, next to Auto. Tap the price to see who sits. */
-function tierRow(){ var bar=$('v8TierBar'), T=window.SW_TIER; if(!bar) return; var busy=running(curRun()); if(bar.hidden!==busy) bar.hidden=busy; if(busy) return; var pk=$('v8Pick'), tbl=!!(pk&&pk.value==='table'), m=T?T.mode():'paid', n=tbl&&T?T.n():1;
+function tierRow(){ var bar=$('v8TierBar'), T=window.SW_TIER; if(!bar) return; var busy=running(curRun()), sg=$('v8TierSeg'); if(bar.hidden!==busy) bar.hidden=busy; if(sg&&sg.hidden!==busy) sg.hidden=busy; if(busy) return; var pk=$('v8Pick'), tbl=!!(pk&&pk.value==='table'), m=T?T.mode():'paid', n=tbl&&T?T.n():1;
   var L=T&&tbl?T.line():{text:'1 AI answers in chat.',cost:{instant:0,full:0}}, c=L.cost||{instant:0,full:0}, lo=c.instant||0, hi=c.full||0;
   var money=function(v){ return v<0.01?'under 1¢':'$'+v.toFixed(2); }, pop=$('v8WhoPop');
   var sig=m+n+tbl+L.text+lo.toFixed(3)+(bar.dataset.open||''); if(bar.dataset.sig===sig) return; bar.dataset.sig=sig;
-  bar.innerHTML='<span class="v8-seg" role="group" aria-label="Paid or free"><button type="button" data-tier="paid" aria-pressed="'+(m==='paid')+'"'+(m==='paid'?' class="on"':'')+'>Paid</button><button type="button" data-tier="free" aria-pressed="'+(m==='free')+'"'+(m==='free'?' class="on"':'')+'>Free</button></span>'+
+  var segH='<span class="v8-seg" role="group" aria-label="Paid or free"><button type="button" data-tier="paid" aria-pressed="'+(m==='paid')+'"'+(m==='paid'?' class="on"':'')+'>Paid</button><button type="button" data-tier="free" aria-pressed="'+(m==='free')+'"'+(m==='free'?' class="on"':'')+'>Free</button></span>';
+  if(sg) sg.innerHTML=segH;
+  bar.innerHTML=(sg?'':segH)+
     '<span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+' aria-label="'+k+(k===1?' AI':' AIs')+'">'+k+'</button>'; }).join('')+'</span>'+
     '<button type="button" class="v8-tc" data-who="1" aria-expanded="'+(bar.dataset.open?'true':'false')+'" title="Cost per question. Tap to see who sits.">'+(!tbl?'chat':(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+'–'+money(hi)))+'</button>';
   if(pop){ if(!bar.dataset.open){ pop.hidden=true; pop.innerHTML=''; } else { pop.hidden=false;
@@ -7001,11 +7003,12 @@ function tierRow(){ var bar=$('v8TierBar'), T=window.SW_TIER; if(!bar) return; v
 function E_SEATS_LIST(){ try{ return SwitchEngine.SEATS; }catch(x){ return []; } }
 function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; bar.dataset.on='1';
   var setPick=function(v){ var pk=$('v8Pick'); if(pk&&pk.value!==v){ pk.value=v; pk.dispatchEvent(new Event('change',{bubbles:true})); } };
-  bar.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b) return; e.stopPropagation(); var T=window.SW_TIER;
+  var onTap=function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b) return; e.stopPropagation(); var T=window.SW_TIER;
     if(b.dataset.tier){ if(T) T.set(b.dataset.tier,0); }
     else if(b.dataset.n){ var k=+b.dataset.n; if(k===1) setPick('chat'); else { if(T) T.set(0,k); setPick('table'); } }
     else if(b.dataset.who){ if(bar.dataset.open) delete bar.dataset.open; else bar.dataset.open='1'; }
-    bar.dataset.sig=''; tierRow(); });
+    bar.dataset.sig=''; tierRow(); };
+  bar.addEventListener('click',onTap); var sgEl=$('v8TierSeg'); if(sgEl) sgEl.addEventListener('click',onTap);
   document.addEventListener('click',function(e){ if(!bar.dataset.open) return; var pop=$('v8WhoPop'); if(pop&&pop.contains(e.target)) return; delete bar.dataset.open; bar.dataset.sig=''; tierRow(); });
   var pk=$('v8Pick'); if(pk) pk.addEventListener('change',function(){ bar.dataset.sig=''; setTimeout(tierRow,30); });
   var sb=$('v8SrchBox'); if(sb) sb.addEventListener('click',function(){ sb.classList.toggle('open'); });
@@ -7030,10 +7033,13 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-tierbar .v8-tc{min-height:28px;padding:0 8px;border-radius:999px;border:1px solid rgba(198,226,29,.5);background:rgba(198,226,29,.1);color:#e6f6a0;font:800 12px/1 system-ui,-apple-system,sans-serif;white-space:nowrap}
 #swV78 .v8-tierbar~.v8-meta{display:none}
 #swV78 .v8-tierbar[hidden]{display:none}
-#swV78 .v8-tabs .v8-lay,#swV78 .v8-tabs .v8-auto{order:1}#swV78 .v8-tabs .v8-bal{order:2}#swV78 .v8-tabs .v8-more{order:3}
-#swV78 .v8-tierbar{order:4;flex:1 1 100%;flex-wrap:nowrap;gap:4px}
+#swV78 .v8-tabs .v8-tseg{order:0;display:inline-flex}#swV78 .v8-tabs .v8-tseg[hidden]{display:none}#swV78 .v8-tabs .v8-auto{order:1}#swV78 .v8-tabs .v8-lay{order:2}#swV78 .v8-tabs .v8-bal{order:3}#swV78 .v8-tabs .v8-more{order:4}
+#swV78 .v8-tseg .v8-seg{display:inline-flex;border-radius:999px;background:#0b1522;border:1px solid rgba(255,255,255,.16);overflow:hidden}
+#swV78 .v8-tseg button{min-height:28px;min-width:26px;padding:0 9px;border:0;background:none;color:#b8c6d8;font:700 12.5px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
+#swV78 .v8-tseg .v8-seg button.on{background:#c6e21d;color:#0a1220}
+#swV78 .v8-tierbar{order:5;flex:1 1 100%;flex-wrap:nowrap;gap:4px}
 #swV78 .v8-tierbar .v8-tc{margin-left:auto}
-@media (min-width:900px){ #swV78 .v8-tierbar{flex:0 1 auto;order:1} #swV78 .v8-tierbar .v8-tc{margin-left:0} }
+@media (min-width:900px){ #swV78 .v8-tierbar{flex:0 1 auto;order:3} #swV78 .v8-tierbar .v8-tc{margin-left:0} }
 @media (max-width:380px){ #swV78 .v8-tierbar button{min-width:24px;padding:0 6px} #swV78 .v8-tierbar .v8-tc{padding:0 6px;font-size:11.5px} }
 #swV78 .v8-tabs .v8-more{margin-left:auto}
 #swV78 .v8-mon .v8-in{position:relative}
