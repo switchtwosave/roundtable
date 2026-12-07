@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.20.0-claude-front-dec7';
+var VERSION='v7.21.0-live-voice-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6434,7 +6434,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
      '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
      '<div class="v8-tier" id="v8Tier" hidden><div class="v8-setpk"><span>Who answers</span><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select></div><div class="v8-tierin" id="v8TierIn" hidden></div></div><div class="v8-cmp"><button type="button" class="v8-gear" id="v8Gear" aria-label="Settings: who answers, paid or free, how many AIs" aria-expanded="false" aria-controls="v8Tier"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="" aria-label="Ask, or just talk"></textarea>'+
-       '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button></div>'+
+       '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span>Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
   $('v8TblT').addEventListener('click',function(){ if(V.lay){ setLay(0); V.tblForce=true; } else V.tblForce=!V.tblForce; tblFold(); });
@@ -7025,13 +7025,55 @@ function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; ba
   var tx=$('v8Tx'); if(tx){ var grow=function(){ tx.style.height='auto'; tx.style.height=Math.min(160,Math.max(54,tx.scrollHeight))+'px'; }; tx.addEventListener('input',grow); setInterval(function(){ if(!tx.value&&tx.style.height&&tx.style.height!=='54px') tx.style.height='54px'; },800); }
   setInterval(tierRow,1500); if(window.SW_TIER&&window.SW_TIER.mode()==='free') window.SW_TIER.load(); tierRow(); }
 var tierBoot=setInterval(function(){ if($('v8TierBar')){ clearInterval(tierBoot); tierInit(); } },500);
-window.SW_V78={start:start, ev:ev, fin:fin, tier:function(){ var el=$('v8TierBar'); if(el) el.dataset.sig=''; tierRow(); }, say:function(t){ addMsg('o',t); }};
+window.SW_V78={start:start, ev:ev, fin:fin, tier:function(){ var el=$('v8TierBar'); if(el) el.dataset.sig=''; tierRow(); }, say:function(t){ addMsg('o',t); }, user:function(t){ addMsg('u',t); }};
 function boot(){ build(); var n0=$('swNote'); V.note=V.note0=n0?String(n0.textContent||'').trim():''; hello(); sync(); setInterval(sync,400); setInterval(function(){ if(V.on) drawTable(); },1500); addEventListener('resize',sync); }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,300); }); else setTimeout(boot,300);
 })();
 </script>
 
 
+
+<style id="sw-v721">
+/* v7.21: microphone on the left, Live voice chat on the right */
+#swV78 .v8-cmp .v8-mic{order:0}#swV78 .v8-cmp .v8-tx{order:1}#swV78 .v8-cmp .v8-stop{order:2}#swV78 .v8-cmp .v8-live{order:3}
+#swV78 .v8-cmp{padding-left:8px!important}
+#swV78 .v8-live{align-self:flex-end;margin-bottom:3px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:48px;min-width:64px;padding:0 12px;border-radius:24px;border:1px solid rgba(127,227,255,.45);background:#0d2233;color:#bff4ff;font:800 14px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
+#swV78 .v8-live i{width:9px;height:9px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 0 rgba(255,77,94,.6)}
+#swV78 .v8-live[data-st="conn"]{opacity:.75}
+#swV78 .v8-live[data-st="live"]{background:#ff4d5e;border-color:#ff4d5e;color:#fff}
+#swV78 .v8-live[data-st="live"] i{background:#fff;animation:v8lp 1.2s infinite}
+#swV78 .v8-live[data-sp="1"] i{animation-duration:.5s}
+@keyframes v8lp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){#swV78 .v8-live i{animation:none!important}}
+</style>
+<script id="sw-v721-live">
+/* v7.21: live voice chat with the Oracle host (ElevenLabs agent: Claude Sonnet 5.5 brain, Sarah voice).
+   Limits live on the agent itself: this site only, 1 chat at a time, 15 a day, 3 minutes each. */
+(function(){ var AG='agent_2201m990ppdvftvaentjzrxmv603', L={c:null,st:'idle'};
+  function b(){ return document.getElementById('v8Live'); }
+  function say(t){ try{ window.SW_V78&&window.SW_V78.say(t); }catch(x){} }
+  function me(t){ try{ window.SW_V78&&window.SW_V78.user&&window.SW_V78.user(t); }catch(x){} }
+  function paint(){ var el=b(); if(!el) return; el.dataset.st=L.st; el.setAttribute('aria-pressed',L.st==='live'?'true':'false');
+    el.querySelector('span').textContent=L.st==='idle'?'Live':(L.st==='conn'?'Wait':'End');
+    el.setAttribute('aria-label',L.st==='idle'?'Start a live voice chat with the Oracle':'End the live voice chat'); }
+  function done(){ L.c=null; L.st='idle'; var el=b(); if(el) el.dataset.sp=''; paint(); }
+  async function start(){ L.st='conn'; paint();
+    try{ var s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(function(t){ t.stop(); }); }
+    catch(x){ done(); say('I need your microphone for a live chat. Allow it in your browser and tap Live again.'); return; }
+    try{ var mod=await import('https://esm.sh/@elevenlabs/client'); var C=mod.Conversation||(mod.default&&mod.default.Conversation);
+      L.c=await C.startSession({ agentId:AG, connectionType:'websocket',
+        onConnect:function(){ L.st='live'; paint(); },
+        onDisconnect:function(){ if(L.st!=='idle') say('Live chat ended.'); done(); },
+        onError:function(e){ if(window.console) console.warn('live',e); },
+        onModeChange:function(m){ var el=b(); if(el) el.dataset.sp=(m&&m.mode==='speaking')?'1':''; },
+        onMessage:function(m){ if(!m) return; var who=m.source||m.role, t=m.message||m.text; if(!t) return; if(who==='user') me(t); else say(t); } });
+      L.st='live'; paint();
+    }catch(x){ if(window.console) console.warn('live',x); done(); say('Live chat could not start right now. It allows one chat at a time and a few a day, so try again in a bit.'); } }
+  async function stop(){ var c=L.c; L.st='idle'; paint(); try{ if(c) await c.endSession(); }catch(x){} done(); }
+  document.addEventListener('click',function(e){ var el=e.target&&e.target.closest&&e.target.closest('#v8Live'); if(!el) return; e.preventDefault(); if(L.st==='idle') start(); else if(L.st==='live') stop(); },true);
+  window.addEventListener('pagehide',function(){ if(L.c) try{ L.c.endSession(); }catch(x){} });
+})();
+</script>
 <style id="sw-v716">
 /* v7.16 top bar: question once, controls next to Auto; flat, quiet table */
 #swV78 .v8-tabs{flex-wrap:wrap;row-gap:5px}
