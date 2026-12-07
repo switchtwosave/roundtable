@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.22.2-fullscreen-keeps-chat-dec7';
+var VERSION='v7.23.0-claude-center-remember-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -5568,9 +5568,9 @@ function cbInit(){ if($('swChatBar')) return; var d=document.createElement('div'
 
 function appVer(){ var e=document.getElementById('sw-engine'); var m=/var VERSION='([^']*)'/.exec((e&&e.textContent)||''); return m?m[1]:''; }
 function verLabel(){ var cb=document.querySelector('#swChatBar .cb-in'); if(!cb) return; var l=document.getElementById('swCbVer'); if(!l){ l=document.createElement('span'); l.id='swCbVer'; l.className='cb-ver'; cb.appendChild(l); } l.textContent='Version '+appVer().split('-')[0]; }
-async function verCheck(){ try{ if(!/^https?:/.test(location.protocol)) return; var busy=state&&state.run&&!state.run.final&&!state.run.stopped&&state.run.status!=='error'; if(busy) return;
+async function verCheck(){ try{ if(!/^https?:/.test(location.protocol)) return; var busy=state&&state.run&&!state.run.final&&!state.run.stopped&&state.run.status!=='error'; if(busy||window.SW_LIVE) return; var vt=document.getElementById('v8Tx'); if(vt&&document.activeElement===vt&&vt.value.trim()) return;
   var r=await fetch(location.pathname+'?x='+Date.now(),{cache:'no-store'}); if(!r.ok) return; var t=await r.text(); var m=/var VERSION='([^']*)'/.exec(t); var cur=appVer(); if(!m||!cur||m[1]===cur) return;
-  var key='sw_ver_try_'+m[1]; if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); location.replace(location.pathname+'?v='+encodeURIComponent(m[1].split('-')[0])+location.hash); }catch(x){} }
+  var key='sw_ver_try_'+m[1]; if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); try{ window.SW_CONV&&window.SW_CONV.save(); }catch(x){} location.replace(location.pathname+'?v='+encodeURIComponent(m[1].split('-')[0])+location.hash); }catch(x){} }
 setTimeout(function(){ try{ verLabel(); setInterval(verLabel,3000); }catch(x){} verCheck(); setInterval(verCheck,5*60000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) verCheck(); }); },1500);
 function micInit(){ var row=document.querySelector('#swChatBar .cb-row'); if(!row||document.getElementById('swCbMic')) return;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition; var b=document.createElement('button'); b.type='button'; b.id='swCbMic'; b.className='cb-mic'; b.setAttribute('aria-label','Talk instead of typing'); b.title='Talk instead of typing';
@@ -6433,8 +6433,8 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
      '<div class="v8-log" id="v8Log" aria-live="polite"><div class="v8-who"><i></i>You and the Oracle</div><div id="v8Msgs" style="display:flex;flex-direction:column;gap:7px"></div></div>'+
      '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
      '<div class="v8-tier" id="v8Tier" hidden><div class="v8-setpk"><span>Who answers</span><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select></div><div class="v8-tierin" id="v8TierIn" hidden></div></div><div class="v8-cmp"><button type="button" class="v8-gear" id="v8Gear" aria-label="Settings: who answers, paid or free, how many AIs" aria-expanded="false" aria-controls="v8Tier"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>'+
-       '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="" aria-label="Ask, or just talk"></textarea>'+
-       '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span>Live</span></button></div>'+
+       '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Type your question here…" aria-label="Type your question here"></textarea>'+
+       '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span>Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
   $('v8TblT').addEventListener('click',function(){ if(V.big||tblWanted()){ var tw=tblWanted(); V.big=false; setLay(tw?0:V.lay); V.tblForce=true; } else V.tblForce=!V.tblForce; tblFold(); });
@@ -6457,11 +6457,11 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
   var tx=$('v8Tx');
   tx.addEventListener('input',function(){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,84)+'px'; paintGo(); });
   tx.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } });
-  $('v8Go').addEventListener('click',function(){ if(tx.value.trim()) send(); else mic(); });
+  $('v8Go').addEventListener('click',function(){ mic(); }); $('v8Send').addEventListener('click',function(){ if(tx.value.trim()) send(); try{ tx.focus(); }catch(x){} });
   $('v8Pick').addEventListener('change',function(){ var p=$('swPick'); if(p){ p.value=$('v8Pick').value; p.dispatchEvent(new Event('change')); } });
   d.addEventListener('click',onChatClick);
   paintGo(); }
-function paintGo(){ var b=$('v8Go'), t=$('v8Tx'); if(!b||!t) return; var has=!!t.value.trim(); if(b.dataset.m!==(has?'s':'m')){ b.dataset.m=has?'s':'m'; b.innerHTML=has?SEND:MIC; b.setAttribute('aria-label',has?'Send':'Talk instead of typing'); } }
+function paintGo(){ var t=$('v8Tx'), sb=$('v8Send'); if(!t) return; var has=!!t.value.trim(); if(sb){ sb.disabled=!has; sb.classList.toggle('on',has); } }
 
 /* ---------- on or off, and the app's own cards that move into the chat ---------- */
 var MOVE=['swClB','swSmTop','swSmAsk','swSmDone'];
@@ -6706,26 +6706,14 @@ function seatDot(x,y,col,i,dim,think,hot,key,mono){ var id='v8sd'+i, cy=y-4, r=h
   if(lg) o+='<clipPath id="'+id+'c"><circle cx="'+x+'" cy="'+cy+'" r="'+(r-2)+'"/></clipPath><image href="'+lg+'" x="'+(x-r+2)+'" y="'+(cy-r+2)+'" width="'+(2*r-4)+'" height="'+(2*r-4)+'" clip-path="url(#'+id+'c)" preserveAspectRatio="xMidYMid slice"/>';
   else o+='<text x="'+x+'" y="'+(cy+3)+'" text-anchor="middle" style="font:800 10px system-ui,-apple-system,sans-serif;fill:'+col+';stroke:none">'+esc(mono)+'</text>';
   return o+'</g>'; }
-function flatPaint(g,now,L){ var run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], t=(now-HO.t0)/1000;
-  // v7.20: nothing on the table but the mind map floating above it. Claude (front) hands tasks to the others; arrows show who answers whom.
-  var cx=L.cx, py=L.cy, rise=Math.max(20,Math.min((L.yN-L.yF)*.5,(py-L.yF-6)/1.3)), my=py-rise, rx=V.tblFs&&L.VH>260?Math.min(76,L.wN*.52):Math.min(58,L.wF*.62), ry=Math.max(14,Math.min(rise*.7,V.tblFs&&L.VH>260?58:30)), busy=running(run), RING=['claude','gemini','perplexity','chatgpt','deepseek','meta','grok'];
-  var nodes={}, map=[], hub=null;
-  seats.forEach(function(x){ var k=x.s.key, ri=RING.indexOf(k), a=Math.PI/2+(ri<0?x.i:ri)*Math.PI*2/7, sy=Math.sin(a); nodes[k]={x:cx+Math.cos(a)*rx, y:my+sy*ry+(rm?0:Math.sin(t*1.3+x.i)*1.2), d:(sy+1)/2, col:seatColor(k,x.i), lg:gemLogo(k), dead:x.s.alive===false, mono:(x.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2), i:x.i}; if(k==='claude') hub=nodes[k]; map.push({s:x.s,i:x.i,p:{x:nodes[k].x,y:nodes[k].y+6}}); });
-  if(!hub){ var ks=Object.keys(nodes); hub=ks.length?nodes[ks[0]]:null; }
-  // task lines from Claude to each AI, with a dot running out while they work
-  if(hub) Object.keys(nodes).forEach(function(k,j){ var nd=nodes[k]; if(nd===hub) return;
-    o.push('<line x1="'+f2(hub.x)+'" y1="'+f2(hub.y)+'" x2="'+f2(nd.x)+'" y2="'+f2(nd.y)+'" stroke="'+nd.col+'" stroke-width="'+(busy?1:.8)+'" opacity="'+(busy?.55:.35)+'"/>');
-    if(busy&&!rm){ var u=((t*.55+j*.17)%1); o.push('<circle cx="'+f2(hub.x+(nd.x-hub.x)*u)+'" cy="'+f2(hub.y+(nd.y-hub.y)*u)+'" r="1.8" fill="#fff" opacity="'+f2(.9*(1-u*.6))+'"/>'); } });
-  // who answers whom
-  V.hand.filter(function(h){ return h.k!=='ask'&&now-h.t<12000; }).slice(-8).forEach(function(h){ var a=nodes[h.a], b=nodes[h.b]; if(!a||!b||h.a===h.b) return;
-    var fade=Math.max(.15,1-(now-h.t)/12000), col=HO_C[h.k]||'#ffcf5c', mx=(a.x+b.x)/2, mY=(a.y+b.y)/2-14, d='M'+f2(a.x)+' '+f2(a.y)+' Q'+f2(mx)+' '+f2(mY)+' '+f2(b.x)+' '+f2(b.y);
-    o.push('<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.5" opacity="'+f2(.9*fade)+'" marker-end="url(#v8ar)"/>'); });
-  o.push('<defs><marker id="v8ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>');
-  // nodes back to front, the near ones bigger, so the map reads as 3D
-  Object.keys(nodes).sort(function(a,b){ return nodes[a].d-nodes[b].d; }).forEach(function(k){ var nd=nodes[k], hot=V.last===k&&now-V.lastAt<3500, r=(nd===hub?10:7)+nd.d*2+(hot?1:0);
-    o.push('<g opacity="'+(nd.dead?.35:1)+'">'+(hot||(nd===hub&&busy)?'<circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+f2(r+4)+'" fill="'+nd.col+'" opacity=".25"/>':'')+'<circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+f2(r)+'" fill="#0b1118" stroke="'+nd.col+'" stroke-width="1.3"/>'+
-      (nd.lg?'<clipPath id="v8mc'+nd.i+'"><circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+f2(r-1.5)+'"/></clipPath><image href="'+nd.lg+'" x="'+f2(nd.x-r+1.5)+'" y="'+f2(nd.y-r+1.5)+'" width="'+f2(2*r-3)+'" height="'+f2(2*r-3)+'" clip-path="url(#v8mc'+nd.i+')" preserveAspectRatio="xMidYMid slice"/>':'<text x="'+f2(nd.x)+'" y="'+f2(nd.y+2.5)+'" text-anchor="middle" style="font:800 7px system-ui;fill:'+nd.col+';stroke:none">'+esc(nd.mono)+'</text>')+'</g>'); });
-  try{ tblAsk(o,now,L,map,run,f2,rm); }catch(x){}
+function flatPaint(g,now,L){ var run=curRun(), seats=seatList(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos={};
+  // v7.23: simple picture. No floating map and no lines to everyone: only the latest 'who answers whom' arrow, and Claude's question beam (tblAsk).
+  seats.forEach(function(x){ pos[x.s.key]={x:x.p.x,y:x.p.y,col:seatColor(x.s.key,x.i)}; });
+  var h=V.hand.filter(function(h){ return h.k!=='ask'&&now-h.t<6000; }).slice(-1)[0];
+  if(h&&pos[h.a]&&pos[h.b]&&h.a!==h.b){ var a=pos[h.a], b=pos[h.b], fade=Math.max(.2,1-(now-h.t)/6000), col=HO_C[h.k]||'#ffcf5c', mx=(a.x+b.x)/2, mY=(a.y+b.y)/2-18;
+    o.push('<defs><marker id="v8ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>');
+    o.push('<path d="M'+f2(a.x)+' '+f2(a.y)+' Q'+f2(mx)+' '+f2(mY)+' '+f2(b.x)+' '+f2(b.y)+'" fill="none" stroke="'+col+'" stroke-width="1.8" opacity="'+f2(.9*fade)+'" marker-end="url(#v8ar)"/>'); }
+  try{ tblAsk(o,now,L,seats,run,f2,rm); }catch(x){}
   g.innerHTML=o.join(''); }
 function person(x,y,col,mono,dim,think,hot){ var o='<g opacity="'+(dim?.35:1)+'">';
   if(think) o+='<g class="v8-think" fill="none" stroke="'+col+'" stroke-width="1.4" stroke-linecap="round"><path d="M'+(x+11)+' '+(y-12)+'q5 5 0 10"/><path d="M'+(x+15)+' '+(y-15)+'q8 8 0 16" opacity=".6"/></g>';
@@ -6738,9 +6726,9 @@ function tblLayout(svg){ var VH=205; try{ var b=svg.getBoundingClientRect(); if(
   if(svg.getAttribute('viewBox')!=='0 0 340 '+VH) svg.setAttribute('viewBox','0 0 340 '+VH);
   var T=13, PW=58, yF=Math.round(Math.max(60,VH*.34)), yN=VH-46, wF=92, wN=148, lip=7;
   var at=function(u,v){ var w=wF+(wN-wF)*v; return {x:170+u*w, y:yF+(yN-yF)*v, s:.82+.28*v}; };
-  var spots=[[-1,.4],[-1,0],[-1,1],[0,1],[1,1],[1,.4],[1,0]]; // v7.20: Claude front and center (the orchestrator); Gemini and Grok beside him, three down each side
-  for(var i=0;i<7;i++){ var p=PLACE[i], sp=spots[i], q=at(sp[0],sp[1]), front=sp[0]===0, px=Math.round(q.x+(front?0:sp[0]*2)), py=Math.round(front?q.y+3:q.y);
-    px=Math.max(PW/2+2,Math.min(340-PW/2-2,px)); p.x=px; p.y=py; p.sc=front?1.1:q.s; p.px=px-PW/2; p.py=sp[1]===0?py-31:py+(front?15:13); p.lx=px; p.ly=p.py+T/2+3.4; p.a='middle'; }
+  var spots=[[-1,.35],[-1,0],[-1,1],[0,.5],[1,1],[1,.35],[1,0]]; /* v7.23: Claude in the middle of the table, three AIs down each side */ // v7.20: Claude front and center (the orchestrator); Gemini and Grok beside him, three down each side
+  for(var i=0;i<7;i++){ var p=PLACE[i], sp=spots[i], q=at(sp[0],sp[1]), front=sp[0]===0, px=Math.round(q.x+(front?0:sp[0]*2)), py=Math.round(front?q.y-2:q.y);
+    px=Math.max(PW/2+2,Math.min(340-PW/2-2,px)); p.x=px; p.y=py; p.sc=front?1.25:q.s; p.px=px-PW/2; p.py=sp[1]===0?py-31:py+(front?18:13); p.lx=px; p.ly=p.py+T/2+3.4; p.a='middle'; }
   var c=at(0,.55);
   return {VH:VH, top:yF, yb:yN, yF:yF, yN:yN, wF:wF, wN:wN, lip:lip, T:T, PW:PW, at:at, cx:c.x, cy:c.y}; }
 function floor3d(L){ var vx=170, vy=Math.round(L.yF-(L.yF-L.top)/(1-L.ST)), g='<g stroke="#5fc8ff" stroke-width=".45" fill="none" opacity=".1">';
@@ -6857,7 +6845,7 @@ function paintMsgs(){ var box=$('v8Msgs'); if(!box) return; var lastO=-1; V.msgs
   box.innerHTML=V.msgs.map(function(m,i){ return '<div class="v8-m '+m.who+(i===lastO&&i===V.msgs.length-1?' last':'')+'"'+(m.col?' style="--c:'+esc(m.col)+'"':'')+'>'+(m.html||(m.full!=null?aiHtml(m):esc(m.text)))+(m.chips?'<div>'+m.chips.map(function(c){ return '<button type="button" class="v8-chip" data-act="'+esc(c.act)+'">'+esc(c.label)+'</button>'; }).join('')+'</div>':'')+'</div>'; }).join(''); }
 function scrollChat(force){ var l=$('v8Log'); if(!l) return; var near=l.scrollHeight-l.scrollTop-l.clientHeight<140; if(force||near) setTimeout(function(){ l.scrollTop=l.scrollHeight; },30); }
 function signedIn(){ var s=$('swSign'); return !!(s&&s.classList.contains('ok')); }
-function hello(){ if(V.msgs.length) return; addMsg('o','Hi, I\'m the Oracle. Ask me anything. Seven AIs debate it, check the facts, and I bring you one answer.'+(signedIn()?'':' First, sign in with OpenRouter so the AIs can answer.'), signedIn()?null:[{act:'sign',label:'Sign in with OpenRouter'}]); }
+function hello(){ if(V.msgs.length||signedIn()) return; addMsg('o','Sign in with OpenRouter so the AIs can answer.',[{act:'sign',label:'Sign in with OpenRouter'}]); } /* v7.23: no greeting line */
 function runLog(run){ if(!run) return ''; var L=[], E=window.SwitchEngine||{};
   L.push('Switch AI Oracle '+(E.VERSION||'')+' run log'); L.push('Question: '+run.q);
   var J=run.judged||(run.final&&run.final.judged)||{};
@@ -6890,7 +6878,7 @@ function sideStage(t){ addMsg('u',t); var m={who:'o',text:'Claude is answering�
     function(e){ m.text='Claude could not answer just now. Try again.'; m.html=null; paintMsgs(); }); }
 function paintBg(){ var b=$('v8Bg'), tx=$('v8Tx'); if(!b) return; var r=curRun(), on=running(r); b.hidden=!on;
   if(on){ var n=(r.seats&&r.seats.length)||7; b.querySelector('span').textContent=n+' AIs still working. Ask Claude anything meanwhile.'; }
-  if(tx&&tx.placeholder) tx.placeholder=''; }
+  if(tx&&tx.placeholder!=='Type your question here…') tx.placeholder='Type your question here…'; }
 function mic(){ var m=$('swCbMic'); if(!m||m.disabled){ addMsg('o','Talking to me needs Google Chrome or Safari with the microphone allowed. You can type instead.'); return; } m.click(); V.recOn=true; V.recT=Date.now(); }
 function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=st.hidden; var p=$('swPick'), vp=$('v8Pick'); if(p&&vp&&vp.value!==p.value) vp.value=p.value;
   var m=$('swCbMic'), g=$('v8Go'); var rec=!!(m&&(m.classList.contains('on')||m.classList.contains('rec')||m.getAttribute('aria-pressed')==='true'));
@@ -6901,7 +6889,8 @@ function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=
   if(!signedIn()&&!V.msgs.length) hello(); }
 
 /* ---------- live run hooks (called by the app) ---------- */
-function start(run){ if(V.run===run) return; V.run=run; V.hq=run.originalQ||run.q; V.msgs=[]; V.tick=[]; V.tickSig=''; V.lean=''; V.stageSeen={}; V.round=0; V.srcs=[]; V.spark=[]; V.hand=[]; V.think={}; V.runAt=Date.now(); V.ask=null; V.finSeen=null; V.monSig=''; V.chN={};
+function start(run){ if(V.run===run) return; V.run=run; V.hq=run.originalQ||run.q; V.prevMsgs=V.msgs.filter(function(m){ return !/sign in with OpenRouter/i.test(m.text||''); }); V.msgs=[]; V.tick=[]; V.tickSig=''; V.lean=''; V.stageSeen={}; V.round=0; V.srcs=[]; V.spark=[]; V.hand=[]; V.think={}; V.runAt=Date.now(); V.ask=null; V.finSeen=null; V.monSig=''; V.chN={};
+  V.msgs=(V.prevMsgs||[]).slice(-30); V.prevMsgs=null; if(V.msgs.length) V.msgs.push({who:'o',text:'New question',html:'<span class="v8-sep">New question</span>'}); try{ var stx=$('v8Tx'); if(stx&&stx.value.trim()===String(run.originalQ||run.q).trim()){ stx.value=''; stx.dispatchEvent(new Event('input')); } }catch(x){}
   addMsg('u',run.originalQ||run.q); addMsg('o','On it. Seven AIs are on this now. Watch them at the table, and type here any time to add something.');
   paintAll(); }
 function ev(e,run){ if(run!==V.run) start(run);
@@ -6998,7 +6987,7 @@ function newsWrapAct(k){ V.msgs.forEach(function(x){ if(x.chips&&x.chips.some(fu
   var vid=!!document.querySelector('#swReelGrid video');
   if(k==='yes'){ addMsg('u','Yes'); addMsg('o',vid?'Good. Your 60 second video recap is ready.':'Good. Your 60 second video recap shows up here when it is ready. Ask me anything else any time.',vid?[{act:'video',label:'Watch the video'}]:null); }
   else if(k==='more'){ if(window.SW_SIDE&&window.SW_SIDE.ask) sideStage('Explain the final answer more simply, with one everyday example, in a few short sentences.'); else addMsg('o','Tap All details to see the full reasoning.',[{act:'more',label:'All details'}]); }
-  else { addMsg('u','Ask a follow-up'); addMsg('o','Go ahead. Type your follow-up below.'); var tx=$('v8Tx'); if(tx){ tx.placeholder=''; try{ tx.focus(); }catch(x){} } } }
+  else { addMsg('u','Ask a follow-up'); addMsg('o','Go ahead. Type your follow-up below.'); var tx=$('v8Tx'); if(tx){ try{ tx.focus(); }catch(x){} } } }
 function newsInit(){ var d=$('swV78'); if(!d||d.dataset.news) return; d.dataset.news='1';
   d.addEventListener('click',function(e){ var t=e.target; if(!t.closest) return; if(t.closest('#v8Auto')){ if(Date.now()-NEWS.man>45000) NEWS.man=Date.now(); else { NEWS.man=0; NEWS.cur=''; newsShot(NEWS.want||'open'); } newsPill(); return; } if(t.closest('.v8-ly')||t.closest('.v8-tab')){ NEWS.man=Date.now(); newsPill(); } },true);
   d.addEventListener('change',function(e){ if(e.target.closest&&e.target.closest('select.v8-ps')){ NEWS.man=Date.now(); newsPill(); } },true);
@@ -7039,17 +7028,42 @@ function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; ba
   setInterval(tierRow,1500); if(window.SW_TIER&&window.SW_TIER.mode()==='free') window.SW_TIER.load(); tierRow(); }
 var tierBoot=setInterval(function(){ if($('v8TierBar')){ clearInterval(tierBoot); tierInit(); } },500);
 window.SW_V78={start:start, ev:ev, fin:fin, tier:function(){ var el=$('v8TierBar'); if(el) el.dataset.sig=''; tierRow(); }, say:function(t){ addMsg('o',t); }, user:function(t){ addMsg('u',t); }};
-function boot(){ build(); var n0=$('swNote'); V.note=V.note0=n0?String(n0.textContent||'').trim():''; hello(); sync(); setInterval(sync,400); setInterval(function(){ if(V.on) drawTable(); },1500); addEventListener('resize',sync); }
+var CONV_KEY='sw_oracle_conv_v1', CONV_SIG='';
+/* v7.23: the question, the chat and anything half-typed survive a reload, an app switch or a new version */
+function convSave(){ try{ var tx=$('v8Tx'), q=V.chatQ||V.hq||'', d=tx?tx.value:'';
+  var ms=V.msgs.slice(-60).map(function(m){ return {who:m.who,text:m.text,full:m.full,short:m.short,col:m.col,name:m.name,tag:m.tag,long:m.long,html:m.html,chips:m.chips}; });
+  var sig=ms.length+'|'+(ms.length?String(ms[ms.length-1].text).length+String(ms[ms.length-1].html||'').length:0)+'|'+q+'|'+d; if(sig===CONV_SIG) return; CONV_SIG=sig;
+  localStorage.setItem(CONV_KEY,JSON.stringify({t:Date.now(),q:q,msgs:ms,draft:d})); }catch(x){} }
+function convLoad(){ try{ var o=JSON.parse(localStorage.getItem(CONV_KEY)||'null'); if(!o||Date.now()-(o.t||0)>14*864e5) return false;
+  if(o.msgs&&o.msgs.length) V.msgs=o.msgs.filter(function(m){ return m&&typeof m.text==='string'&&!/^Hi, I'm the Oracle\./.test(m.text); });
+  if(o.q){ V.chatQ=o.q; V.chatAt=Date.now(); V.hq=o.q; var sb=$('v8Srch'); if(sb) sb.textContent=o.q; }
+  var tx=$('v8Tx'); if(tx&&o.draft&&!tx.value){ tx.value=o.draft; try{ tx.dispatchEvent(new Event('input')); }catch(x){} }
+  if(V.msgs.length){ paintMsgs(); scrollChat(true); } return V.msgs.length>0; }catch(x){ return false; } }
+window.SW_CONV={save:convSave,load:convLoad,clear:function(){ try{ localStorage.removeItem(CONV_KEY); }catch(x){} }};
+function boot(){ build(); var n0=$('swNote'); V.note=V.note0=n0?String(n0.textContent||'').trim():''; if(!convLoad()) hello(); setInterval(convSave,1500); document.addEventListener('visibilitychange',function(){ if(document.hidden) convSave(); }); addEventListener('pagehide',convSave); sync(); setInterval(sync,400); setInterval(function(){ if(V.on) drawTable(); },1500); addEventListener('resize',sync); }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,300); }); else setTimeout(boot,300);
 })();
 </script>
 
 
 
-<style id="sw-v722">
+<style id="sw-v723">#swV78 .v8-sep{display:block;text-align:center;font:700 11px system-ui,-apple-system,sans-serif;color:#8fa3b8;letter-spacing:.4px;text-transform:uppercase}</style><style id="sw-v723b">
+/* v7.23: the typing box looks like a chat box; Send sits next to Live */
+#swV78 .v8-cmp{flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:8px!important;border-radius:20px!important}
+#swV78 .v8-cmp .v8-tx{order:0!important;flex:1 1 100%!important;min-height:48px!important;max-height:130px!important;padding:12px 14px!important;border:1.5px solid rgba(127,227,255,.55)!important;border-radius:14px!important;background:#0b1320!important;font-size:16px!important;line-height:1.35!important;box-sizing:border-box}
+#swV78 .v8-cmp .v8-tx:focus{border-color:#7fe3ff!important;box-shadow:0 0 0 3px rgba(127,227,255,.18)}
+#swV78 #v8Tx::placeholder{color:#8fa3b8!important;opacity:1!important}
+#swV78 .v8-cmp .v8-mic{order:1!important;margin:0!important;align-self:center!important}
+#swV78 .v8-cmp .v8-stop{order:2!important;align-self:center!important;margin:0!important}
+#swV78 .v8-cmp .v8-send{order:3;margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 18px;border-radius:999px;border:0;background:#c6e21d;color:#0a1220;font:800 16px system-ui,-apple-system,sans-serif;cursor:pointer}
+#swV78 .v8-cmp .v8-send svg{width:18px;height:18px}
+#swV78 .v8-cmp .v8-send:disabled{background:rgba(198,226,29,.22);color:rgba(230,246,160,.55);cursor:default}
+#swV78 .v8-cmp .v8-live{order:4!important;align-self:center!important;margin:0!important}
+</style><style id="sw-v722">
 #swV78 .v8-split.n4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 #swV78 .v8-split.n4>.v8-pane{min-height:0}
-#swV78.v8-autoon .v8-tabs .v8-lay{display:inline-flex!important}
+#swV78.v8-autoon .v8-tabs .v8-lay,#swV78.v8-autoon .v8-ps,#swV78.v8-autoon .v8-vpop{display:none!important}
+#swV78 .v8-tierbar .v8-cnt{display:none!important} /* v7.23: no seat count on screen; tap Paid or Free to pick how many */ /* v7.23: on Auto, no view or count dropdowns */
 #swV78 .v8-tabs .v8-lay{padding:2px}
 #swV78 .v8-vw{display:inline-flex;align-items:center;gap:4px;height:24px;border:0;border-radius:999px;background:transparent;color:#dff08a;font:800 12px/1 system-ui,-apple-system,sans-serif;padding:0 7px 0 6px;cursor:pointer;white-space:nowrap}
 #swV78 .v8-vw.on{background:#c6e21d;color:#0a1220}
@@ -7330,13 +7344,13 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   function mine(){ try{ return String(SwitchEngine.VERSION||''); }catch(x){ return ''; } }
   function idle(){ try{ if(window.SW_ISBUSY&&window.SW_ISBUSY()) return false; }catch(x){}
     var a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='password'))&&String(a.value||'').trim()) return false;
-    var q=document.getElementById('swQ'); if(q&&String(q.value||'').trim()) return false; return true; }
+    var q=document.getElementById('swQ'); if(q&&String(q.value||'').trim()) return false; if(window.SW_LIVE) return false; return true; }
   function check(){ if(checking||!window.fetch) return; var cur=mine(); if(!cur) return; checking=true;
     fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ checking=false;
       var m=/var VERSION='([^']+)'/.exec(t||''); if(!m||m[1]===cur) return;
       var tried=''; try{ tried=sessionStorage.getItem(KEY)||''; }catch(x){} if(tried===m[1]) return;
       if(!idle()){ setTimeout(check,60000); return; }
-      try{ sessionStorage.setItem(KEY,m[1]); }catch(x){}
+      try{ sessionStorage.setItem(KEY,m[1]); }catch(x){} try{ window.SW_CONV&&window.SW_CONV.save(); }catch(x){}
       var v=m[1].replace(/[^\w.-]/g,''); var go=location.pathname+'?v='+encodeURIComponent(v)+location.hash; if(window.SW_GO) window.SW_GO(go); else location.replace(go);
     }).catch(function(){ checking=false; }); }
   window.SW_FRESH_CHECK=check;
