@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.22.1-live-clean-audio-dec7';
+var VERSION='v7.22.2-fullscreen-keeps-chat-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6441,7 +6441,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
   d.querySelector('.v8-lay').addEventListener('click',function(e){ if(!e.target.closest('.v8-vw')) return; e.stopPropagation(); viewPop(); });
   $('v8ViewPop').addEventListener('click',function(e){ var b=e.target.closest('.v8-vo'); if(!b) return; e.stopPropagation(); var l=b.dataset.l; try{ NEWS.man=Date.now(); newsPill(); }catch(x){} if(l==='big'){ V.big=!V.big; setLay(V.lay); } else { l=+l; if(l===1) V.tab='video'; setLay(l); } viewPop(false); });
   document.addEventListener('click',function(e){ var p=$('v8ViewPop'); if(p&&!p.hidden&&!p.contains(e.target)) viewPop(false); });
-  $('v8TblFs').addEventListener('click',function(){ tblFs(true); }); $('v8TblFsX').addEventListener('click',function(){ tblFs(false); });
+  $('v8TblFs').addEventListener('click',function(){ tblFs(!V.tblFs); }); $('v8TblFsX').addEventListener('click',function(){ tblFs(false); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(V.tblFs) tblFs(false); viewPop(false); } });
   document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement&&V.tblFs&&V.fsNative) tblFs(false); });
   d.querySelector('.v8-tabs').addEventListener('click',function(e){ var b=e.target.closest('.v8-tab'); if(!b) return; V.tab=b.dataset.t; if(V.lay>=2) V.spA=V.tab; d.querySelectorAll('.v8-tab').forEach(function(x){ x.classList.toggle('on',x===b); }); V.mediaSig=''; V.monSig=''; paintMonitor(true); });
@@ -6528,8 +6528,8 @@ var VIEW_N={0:'Web',1:'Video',2:'Split',3:'Split',4:'4 tiles'};
 function viewPop(open){ var p=$('v8ViewPop'), b=$('v8View'); if(!p||!b) return; if(open===undefined) open=p.hidden; p.hidden=!open; b.setAttribute('aria-expanded',open?'true':'false'); if(!open) return;
   p.querySelectorAll('.v8-vo').forEach(function(o){ var on=o.dataset.l==='big'?!!V.big:(+o.dataset.l===(V.lay===3?2:(V.lay||0))); o.classList.toggle('on',on); o.setAttribute('aria-checked',on?'true':'false'); });
   var r=b.getBoundingClientRect(), w=Math.min(220,window.innerWidth-12); p.style.width=w+'px'; p.style.top=Math.round(r.bottom+6)+'px'; p.style.left=Math.round(Math.max(6,Math.min(r.left,window.innerWidth-w-6)))+'px'; }
-function tblFs(on){ var d=$('swV78'), s=tblSec(); if(!d) return; on=!!on; if(on===!!V.tblFs) return; V.tblFs=on; d.classList.toggle('v8-tblfs',on); var sv=$('v8Tbl'); if(sv) sv.setAttribute('preserveAspectRatio',on?'xMidYMid meet':'xMidYMax meet');
-  if(on){ V.fsNative=false; try{ if(s&&s.requestFullscreen&&!document.fullscreenElement){ var pr=s.requestFullscreen(); V.fsNative=true; if(pr&&pr.catch) pr.catch(function(){ V.fsNative=false; }); } }catch(x){ V.fsNative=false; } }
+function tblFs(on){ var d=$('swV78'), s=tblSec(); if(!d) return; on=!!on; if(on===!!V.tblFs) return; V.tblFs=on; d.classList.toggle('v8-tblfs',on); var fb0=$('v8TblFs'); if(fb0){ fb0.innerHTML=on?'Exit full screen':'&#x26F6; Full screen'; fb0.setAttribute('aria-label',on?'Exit full screen':'Make the top two sections full screen'); } var sv=$('v8Tbl'); if(sv) sv.setAttribute('preserveAspectRatio',on?'xMidYMid meet':'xMidYMax meet');
+  if(on){ V.fsNative=false; try{ var de=document.documentElement; if(de.requestFullscreen&&!document.fullscreenElement){ var pr=de.requestFullscreen(); V.fsNative=true; if(pr&&pr.catch) pr.catch(function(){ V.fsNative=false; }); } }catch(x){ V.fsNative=false; } }
   else { try{ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){}); }catch(x){} V.fsNative=false; }
   [60,350,700].forEach(function(t){ setTimeout(function(){ try{ drawTable(); }catch(x){} },t); }); }
 /* v7.19 Media view: X, YouTube, Instagram, Facebook and Reddit, live as the AIs find them. Tap any item to open it at its source. */
@@ -7071,11 +7071,12 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-qh .v8-fsb{margin-left:4px;color:#0a1220;background:#c6e21d;border-color:#c6e21d}
 #swV78 .v8-qh .v8-tbt[hidden]{display:none}
 #swV78 .v8-fsx{display:none}
-#swV78.v8-tblfs .v8-tbl{position:fixed!important;inset:0!important;z-index:90!important;flex:none!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;opacity:1!important;border-radius:0!important;grid-area:auto!important;display:block!important;background:#070c13}
-#swV78.v8-tblfs .v8-tbl .v8-in{position:absolute;inset:0;height:auto!important;border-radius:0!important}
-#swV78.v8-tblfs .v8-tbl svg{width:100%;height:100%}
-#swV78.v8-tblfs .v8-fsx{display:block;position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));right:12px;font:700 13px system-ui,-apple-system,sans-serif;color:#0a1220;background:#c6e21d;border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.v8-tbl:fullscreen{background:#070c13}
+/* v7.22.2: Full screen grows the top two sections (big screen + table); the chat stays on screen and usable */
+#swV78.v8-tblfs .v8-mon{flex:1 1 0!important;min-height:0}
+#swV78.v8-tblfs .v8-tbl{flex:1 1 0!important;min-height:0}
+#swV78.v8-tblfs .v8-cht{flex:0 0 auto!important;height:25vh;height:25dvh;min-height:175px}
+#swV78.v8-tblfs .v8-fsx{display:none;position:absolute;z-index:3;top:6px;right:8px;font:700 12px system-ui,-apple-system,sans-serif;color:#0a1220;background:#c6e21d;border:0;border-radius:999px;padding:5px 11px;min-height:28px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+@media (min-width:601px){ body.sw-v78 #swV78.v8-tblfs{grid-template-columns:minmax(0,1fr) clamp(300px,25vw,420px)!important;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)!important} body.sw-v78 #swV78.v8-tblfs .v8-cht{height:auto;min-height:0} }
 @media (max-width:400px){ #swV78 .v8-vw .v8-vl{display:none} #swV78 .v8-vw{padding:0 5px} #swV78 .v8-qh .v8-fsb{padding:4px 8px} }
 </style><style id="sw-v721">
 /* v7.21: microphone on the left, Live voice chat on the right */
