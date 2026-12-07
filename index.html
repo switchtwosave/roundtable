@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.24.0-home-layout-dec7';
+var VERSION='v7.24.1-stacked-tiles-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7066,6 +7066,12 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-ht em{align-self:flex-start}
 #swV78 .v8-ht span{font:600 11.5px/1.3 system-ui,-apple-system,sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:600px){ #swV78 .v8-home .v8-hp{flex-basis:38%} #swV78 .v8-ht{padding:5px 6px;gap:3px;justify-content:center} #swV78 .v8-ht span{-webkit-line-clamp:1;font-size:11px} }
+/* v7.24.1: YouTube and X stacked, one on top of the other */
+#swV78 .v8-home .v8-hb{flex-direction:column;flex-basis:48%}
+#swV78 .v8-ht{flex-direction:row;align-items:center;gap:7px}
+#swV78 .v8-ht em{align-self:center;flex:none}
+#swV78 .v8-ht span{-webkit-line-clamp:2}
+@media (max-width:600px){ #swV78 .v8-home .v8-hb{gap:4px} #swV78 .v8-ht{padding:3px 6px;gap:5px} #swV78 .v8-ht span{-webkit-line-clamp:1} }
 </style><style id="sw-v723">#swV78 .v8-sep{display:block;text-align:center;font:700 11px system-ui,-apple-system,sans-serif;color:#8fa3b8;letter-spacing:.4px;text-transform:uppercase}</style><style id="sw-v723b">
 /* v7.23: the typing box looks like a chat box; Send sits next to Live */
 #swV78 .v8-cmp{flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:8px!important;border-radius:20px!important}
