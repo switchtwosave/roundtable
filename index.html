@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.18.0-seats-toprow-dec7';
+var VERSION='v7.19.0-onerow-media-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6433,7 +6433,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
      '<div class="v8-log" id="v8Log" aria-live="polite"><div class="v8-who"><i></i>You and the Oracle</div><div id="v8Msgs" style="display:flex;flex-direction:column;gap:7px"></div></div>'+
      '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
      '<div class="v8-tier" id="v8Tier" hidden><div class="v8-setpk"><span>Who answers</span><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select></div><div class="v8-tierin" id="v8TierIn" hidden></div></div><div class="v8-cmp"><button type="button" class="v8-gear" id="v8Gear" aria-label="Settings: who answers, paid or free, how many AIs" aria-expanded="false" aria-controls="v8Tier"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>'+
-       '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Ask, or just talk…" aria-label="Ask, or just talk"></textarea>'+
+       '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="" aria-label="Ask, or just talk"></textarea>'+
        '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
@@ -6512,14 +6512,22 @@ function resultsHtml(run){ var out=[];
 function bigMedia(){ var mv=$('swMonV'), el=mv&&mv.lastElementChild, cr=$('swMonCr');
   if(el&&el.src) return {kind:el.tagName==='VIDEO'?'video':'image', src:el.src, cr:cr?cr.textContent:''};
   var rv=document.querySelector('#swReelGrid video'); if(rv&&rv.src) return {kind:'reel', src:rv.src, cr:'Your video'}; return null; }
-var SPLIT_N={video:'Video',table:'Round table',web:'Web',charts:'Charts',social:'Social'};
+var SPLIT_N={video:'Video',table:'Round table',web:'Web',charts:'Charts',social:'Social',media:'Media'};
 /* v7.14.3: the round table can open inside a big-screen window. The real table moves in (it keeps drawing live) and goes back home when that window changes. */
 var TBLH={node:null};
 function tblSec(){ return document.querySelector('#swV78 section.v8-tbl'); }
 function tblHome(){ var s=tblSec(), n=TBLH.node; if(n&&s&&n.parentNode!==s) s.appendChild(n); }
 function tblInto(host){ var s=tblSec(), n=TBLH.node||(s&&s.querySelector('.v8-in')); if(!n||!host) return; TBLH.node=n; if(n.parentNode!==host) host.appendChild(n); setTimeout(function(){ try{ if(V.on!==false) drawTable(); }catch(x){} },60); }
 function tblWanted(){ if(V.lay===1) return V.tab==='table'; if(V.lay>=2) return [V.spA||'video',V.spB||'charts',V.lay===3?(V.spC||'web'):''].indexOf('table')>=0; return false; }
+/* v7.19 Media view: X, YouTube, Instagram, Facebook and Reddit, live as the AIs find them. Tap any item to open it at its source. */
+var MEDIA_S=[['x','X'],['yt','YouTube'],['ig','Instagram'],['fb','Facebook'],['rd','Reddit']];
+function mediaHtml(){ var by={}; MEDIA_S.forEach(function(m){ by[m[0]]=0; }); var items=V.srcs.filter(function(s){ var k=srcKind(s.url); if(k.c in by){ by[k.c]++; return true; } return false; });
+  var chips=MEDIA_S.map(function(m){ return '<span class="v8-mc k-'+m[0]+(by[m[0]]?' on':'')+'"><em class="v8-k k-'+m[0]+'">'+m[1]+'</em><b>'+by[m[0]]+'</b></span>'; }).join('');
+  var feed=items.slice(0,14).map(function(s){ var k=srcKind(s.url), host=''; try{ host=new URL(s.url).hostname.replace(/^www\./,''); }catch(x){}
+    return /^https:\/\//.test(s.url)?'<a class="v8-mi" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer"><em class="v8-k k-'+k.c+'">'+esc(k.k)+'</em><span>'+esc(s.title||host)+'<small>'+esc(host)+'</small></span></a>':''; }).join('');
+  return '<div class="v8-media"><div class="v8-mcs">'+chips+'</div>'+(feed?'<div class="v8-mf">'+feed+'</div>':'<div class="v8-me">Posts and videos the AIs check on X, YouTube, Instagram, Facebook and Reddit show up here as they find them. Tap one to open it.</div>')+'</div>'; }
 function paneHtml(tab,run,t){
+  if(tab==='media') return mediaHtml();
   if(tab==='table') return '<div class="v8-tp"></div>';
   if(tab==='video'){ var m=bigMedia(); if(!m) return '<div class="v8-big">'+expTile()+'</div>';
     return '<div class="v8-big">'+(m.kind==='image'?'<img alt="" referrerpolicy="no-referrer" src="'+esc(m.src)+'">':'<video muted loop autoplay playsinline src="'+esc(m.src)+'"'+(m.kind==='reel'?' controls':'')+'></video>')+'<span class="cr">'+esc(m.cr)+'</span></div>'; }
@@ -6556,6 +6564,7 @@ function paintMonitor0(force){ var run=curRun(), body=$('v8Body'); if(!body) ret
   if(V.tab==='charts'){ var rows=t.keys.slice(0,5).map(function(k){ var pc=Math.round(t.c[k]/t.n*100), col=k==='U'?'#6b7890':OPT_C[optIndex(run,k)%6]; return '<div class="v8-bar"><span>'+esc(cut(optLabel(run,k),40))+'</span><i><u style="width:'+pc+'%;background:'+col+'"></u></i><b>'+t.c[k]+'</b></div>'; }).join('');
     body.innerHTML='<div class="v8-list"><div style="font-size:11.5px;color:#9fb0c6;font-weight:600">Where the AIs stand</div>'+(rows||'<div style="color:#8a9bb2">Waiting for the first answers.</div>')+
       '<div class="v8-stats"><span>Round <b>'+(V.round||(run?1:0))+'</b></span><span>Spent <b>$'+((run&&+run.cost)||0).toFixed(2)+'</b></span><span>Time <b>'+mmss(run&&run.elapsed?run.elapsed():0)+'</b></span><span>Sources <b>'+V.srcs.length+'</b></span></div></div>'; return; }
+  if(V.tab==='media'){ body.innerHTML=mediaHtml(); return; }
   if(V.tab==='social'){ var ls=[].slice.call(document.querySelectorAll('#swSmTalk > *')).slice(-12).reverse().map(function(x){ return '<div>'+esc(cut(x.textContent,180))+'</div>'; }).join('');
     body.innerHTML='<div class="v8-list">'+(ls||'<div style="color:#8a9bb2">Table talk shows here while the AIs debate.</div>')+'</div>'; return; }
   var pc=lead?Math.round(t.c[lead]/t.n*100):0, col=lead?(lead==='U'?'#6b7890':OPT_C[optIndex(run,lead)%6]):'#7fe3ff';
@@ -6868,7 +6877,7 @@ function sideStage(t){ addMsg('u',t); var m={who:'o',text:'Claude is answering�
     function(e){ m.text='Claude could not answer just now. Try again.'; m.html=null; paintMsgs(); }); }
 function paintBg(){ var b=$('v8Bg'), tx=$('v8Tx'); if(!b) return; var r=curRun(), on=running(r); b.hidden=!on;
   if(on){ var n=(r.seats&&r.seats.length)||7; b.querySelector('span').textContent=n+' AIs still working. Ask Claude anything meanwhile.'; }
-  if(tx){ var ph=on?'Talk to Claude while they work…':'Ask, or just talk…'; if(tx.placeholder!==ph) tx.placeholder=ph; } }
+  if(tx&&tx.placeholder) tx.placeholder=''; }
 function mic(){ var m=$('swCbMic'); if(!m||m.disabled){ addMsg('o','Talking to me needs Google Chrome or Safari with the microphone allowed. You can type instead.'); return; } m.click(); V.recOn=true; V.recT=Date.now(); }
 function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=st.hidden; var p=$('swPick'), vp=$('v8Pick'); if(p&&vp&&vp.value!==p.value) vp.value=p.value;
   var m=$('swCbMic'), g=$('v8Go'); var rec=!!(m&&(m.classList.contains('on')||m.classList.contains('rec')||m.getAttribute('aria-pressed')==='true'));
@@ -6930,13 +6939,15 @@ function srcKind(u){ var h='', p=''; try{ var x=new URL(u); h=x.hostname.replace
   if(yt||/(^|\.)youtube\.com$/.test(h)) return {k:'YouTube',c:'yt',yt:yt};
   if(/(^|\.)reddit\.com$/.test(h)||h==='redd.it') return {k:'Reddit',c:'rd'};
   if(h==='x.com'||h==='twitter.com') return {k:'X',c:'x'};
+  if(/(^|\.)instagram\.com$/.test(h)) return {k:'Instagram',c:'ig'};
+  if(/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/.test(h)) return {k:'Facebook',c:'fb'};
   if(/(^|\.)(wikipedia\.org)$/.test(h)) return {k:'Wiki',c:'wk'};
   if(/(^|\.)(reuters|apnews|bloomberg|cnbc|wsj|nytimes|ft|bbc|cnn|theguardian|forbes|axios|politico|npr|marketwatch|coindesk|theverge|techcrunch)\.(com|co\.uk|org)$/.test(h)) return {k:'News',c:'nw'};
   if(/\.gov$|\.gov\.[a-z]{2}$/.test(h)) return {k:'Gov',c:'gv'};
   return {}; }
 var NEWS={man:0, at:0, cur:'', want:'', tmr:0, banT:0, banQ:null, banTm:0, banOff:0, l3T:0, round:-1, src:0};
 function newsMine(){ return !!V.on&&Date.now()-NEWS.man>45000; }
-function newsPill(){ var b=$('v8Auto'); if(!b) return; var on=Date.now()-NEWS.man>45000; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.textContent=on?'Auto':'You'; b.title=on?'Auto camera is on':'You are steering. Tap to give the camera back'; }
+function newsPill(){ var b=$('v8Auto'); if(!b) return; var on=Date.now()-NEWS.man>45000; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.textContent=on?'Auto':'You'; var dd=$('swV78'); if(dd) dd.classList.toggle('v8-autoon',on); b.title=on?'Auto camera is on':'You are steering. Tap to give the camera back'; }
 function newsShot(k){ NEWS.want=k; if(k==='done'||k==='open'){ clearTimeout(NEWS.tmr); NEWS.tmr=0; newsCut(k); return; } if(NEWS.tmr) return; var wait=Math.max(0,7000-(Date.now()-NEWS.at)); NEWS.tmr=setTimeout(function(){ NEWS.tmr=0; newsCut(NEWS.want); },wait); }
 function newsCut(k){ if(!k||!newsMine()||k===NEWS.cur) return; var run=curRun(); if(k!=='done'&&!running(run)) return;
   var S={open:[1,'table'],web:[2,'table','web'],clash:[2,'table','charts'],verdict:[1,'charts'],done:[0]}[k]; if(!S) return; NEWS.cur=k; NEWS.at=Date.now();
@@ -6974,7 +6985,7 @@ function newsWrapAct(k){ V.msgs.forEach(function(x){ if(x.chips&&x.chips.some(fu
   var vid=!!document.querySelector('#swReelGrid video');
   if(k==='yes'){ addMsg('u','Yes'); addMsg('o',vid?'Good. Your 60 second video recap is ready.':'Good. Your 60 second video recap shows up here when it is ready. Ask me anything else any time.',vid?[{act:'video',label:'Watch the video'}]:null); }
   else if(k==='more'){ if(window.SW_SIDE&&window.SW_SIDE.ask) sideStage('Explain the final answer more simply, with one everyday example, in a few short sentences.'); else addMsg('o','Tap All details to see the full reasoning.',[{act:'more',label:'All details'}]); }
-  else { addMsg('u','Ask a follow-up'); addMsg('o','Go ahead. Type your follow-up below.'); var tx=$('v8Tx'); if(tx){ tx.placeholder='Ask a follow-up about this answer'; try{ tx.focus(); }catch(x){} } } }
+  else { addMsg('u','Ask a follow-up'); addMsg('o','Go ahead. Type your follow-up below.'); var tx=$('v8Tx'); if(tx){ tx.placeholder=''; try{ tx.focus(); }catch(x){} } } }
 function newsInit(){ var d=$('swV78'); if(!d||d.dataset.news) return; d.dataset.news='1';
   d.addEventListener('click',function(e){ var t=e.target; if(!t.closest) return; if(t.closest('#v8Auto')){ if(Date.now()-NEWS.man>45000) NEWS.man=Date.now(); else { NEWS.man=0; NEWS.cur=''; newsShot(NEWS.want||'open'); } newsPill(); return; } if(t.closest('.v8-ly')||t.closest('.v8-tab')){ NEWS.man=Date.now(); newsPill(); } },true);
   d.addEventListener('change',function(e){ if(e.target.closest&&e.target.closest('select.v8-ps')){ NEWS.man=Date.now(); newsPill(); } },true);
@@ -6994,12 +7005,11 @@ function tierRow(){ var bar=$('v8TierBar'), T=window.SW_TIER; if(!bar) return; v
   var sig=m+n+tbl+L.text+lo.toFixed(3)+(bar.dataset.open||''); if(bar.dataset.sig===sig) return; bar.dataset.sig=sig;
   var segH='<span class="v8-seg" role="group" aria-label="Paid or free"><button type="button" data-tier="paid" aria-pressed="'+(m==='paid')+'"'+(m==='paid'?' class="on"':'')+'>Paid</button><button type="button" data-tier="free" aria-pressed="'+(m==='free')+'"'+(m==='free'?' class="on"':'')+'>Free</button></span>';
   if(sg) sg.innerHTML=segH;
-  bar.innerHTML=(sg?'':segH)+
-    '<span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+' aria-label="'+k+(k===1?' AI':' AIs')+'">'+k+'</button>'; }).join('')+'</span>'+
-    '<button type="button" class="v8-tc" data-who="1" aria-expanded="'+(bar.dataset.open?'true':'false')+'" title="Cost per question. Tap to see who sits.">'+(!tbl?'chat':(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+'–'+money(hi)))+'</button>';
+  bar.innerHTML=(sg?'':segH)+'<button type="button" class="v8-tc v8-cnt" data-who="1" aria-haspopup="true" aria-expanded="'+(bar.dataset.open?'true':'false')+'" aria-label="How many AIs: '+n+'. Tap for more models" title="How many AIs. Tap for more models">'+n+' <span aria-hidden="true">&#9662;</span></button>';
   if(pop){ if(!bar.dataset.open){ pop.hidden=true; pop.innerHTML=''; } else { pop.hidden=false;
       var who=tbl?(L.defs||E_SEATS_LIST().slice(0,n).map(function(s){ return {name:s.name,tier:'paid'}; })).map(function(d){ return '<li><b>'+esc(d.name)+'</b><em class="t-'+(d.tier||'paid')+'">'+({free:'Free',key:'Your key',paid:'Paid'}[d.tier]||'Paid')+'</em>'+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</li>'; }).join(''):'';
-      pop.innerHTML='<div class="v8-tr2">'+esc(L.text)+(tbl?' Cost per question: '+(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+' quick, up to '+money(hi)+' full')+'.':'')+'</div>'+(who?'<ul class="v8-who2">'+who+'</ul>':''); } } }
+      pop.innerHTML='<div class="v8-pn"><span>How many AIs</span><span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+k+'</button>'; }).join('')+'</span></div>'+
+        '<div class="v8-tr2">'+esc(L.text)+(tbl?' Cost per question: '+(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+' quick, up to '+money(hi)+' full')+'.':'')+'</div>'+(who?'<ul class="v8-who2">'+who+'</ul>':''); } } }
 function E_SEATS_LIST(){ try{ return SwitchEngine.SEATS; }catch(x){ return []; } }
 function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; bar.dataset.on='1';
   var setPick=function(v){ var pk=$('v8Pick'); if(pk&&pk.value!==v){ pk.value=v; pk.dispatchEvent(new Event('change',{bubbles:true})); } };
@@ -7008,7 +7018,7 @@ function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; ba
     else if(b.dataset.n){ var k=+b.dataset.n; if(k===1) setPick('chat'); else { if(T) T.set(0,k); setPick('table'); } }
     else if(b.dataset.who){ if(bar.dataset.open) delete bar.dataset.open; else bar.dataset.open='1'; }
     bar.dataset.sig=''; tierRow(); };
-  bar.addEventListener('click',onTap); var sgEl=$('v8TierSeg'); if(sgEl) sgEl.addEventListener('click',onTap);
+  bar.addEventListener('click',onTap); var sgEl=$('v8TierSeg'); if(sgEl) sgEl.addEventListener('click',onTap); var popEl=$('v8WhoPop'); if(popEl) popEl.addEventListener('click',onTap);
   document.addEventListener('click',function(e){ if(!bar.dataset.open) return; var pop=$('v8WhoPop'); if(pop&&pop.contains(e.target)) return; delete bar.dataset.open; bar.dataset.sig=''; tierRow(); });
   var pk=$('v8Pick'); if(pk) pk.addEventListener('change',function(){ bar.dataset.sig=''; setTimeout(tierRow,30); });
   var sb=$('v8SrchBox'); if(sb) sb.addEventListener('click',function(){ sb.classList.toggle('open'); });
@@ -7060,6 +7070,33 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-qh{justify-content:flex-end;padding:4px 8px;min-height:0}
 #swV78 .v8-qh .v8-qr:not(.act){display:none}
 #swV78 .v8-gear,#swV78 #v8Tier{display:none!important}
+/* v7.19: one top row. Paid/Free, Auto/You, 1 2 3 (only on You), how many AIs, then the OpenRouter balance */
+#swV78 .v8-tabs{flex-wrap:nowrap!important;gap:4px;overflow:hidden}
+#swV78 .v8-tabs .v8-tierbar{order:3!important;flex:0 0 auto!important}
+#swV78 .v8-tabs .v8-more{order:4!important;margin-left:auto}
+#swV78 .v8-tabs .v8-bal{order:5!important;margin-left:0}
+#swV78.v8-autoon .v8-tabs .v8-lay{display:none}
+#swV78 .v8-tierbar .v8-cnt{min-width:38px;padding:0 8px;font-size:13px}
+#swV78 .v8-tierbar .v8-cnt span{font-size:10px;opacity:.8}
+#swV78 .v8-whopop{top:42px}
+#swV78 .v8-pn{display:flex;align-items:center;gap:8px;margin-bottom:6px;font:600 12.5px/1.2 system-ui,-apple-system,sans-serif;color:#a9b8cc}
+#swV78 .v8-pn .v8-ns{display:inline-flex;border-radius:999px;background:#0b1522;border:1px solid rgba(255,255,255,.16);overflow:hidden}
+#swV78 .v8-pn .v8-ns button{min-height:32px;min-width:32px;padding:0 8px;border:0;background:none;color:#b8c6d8;font:700 13.5px/1 system-ui,-apple-system,sans-serif}
+#swV78 .v8-pn .v8-ns button.on{background:#7fe3ff;color:#04121c}
+@media (max-width:400px){ #swV78 .v8-tabs{gap:3px!important} #swV78 .v8-tabs .v8-ly{min-width:22px;padding:0 4px} #swV78 .v8-tabs .v8-lay{padding:1px} #swV78 .v8-tseg button{padding:0 5px!important} #swV78 .v8-tabs .v8-auto{padding:0 6px!important} #swV78 .v8-tierbar .v8-cnt{min-width:32px;padding:0 5px} #swV78 .v8-tabs .v8-more{padding:0 3px!important} #swV78 .v8-tabs .v8-bal{padding:2px 4px;font-size:10.5px} }
+/* empty text box, no hint text */
+#swV78 #v8Tx::placeholder{color:transparent;opacity:0}
+/* Media view */
+#swV78 .v8-media{display:flex;flex-direction:column;gap:6px;height:100%;min-height:0;padding:36px 2px 4px;box-sizing:border-box}
+#swV78 .v8-mcs{display:flex;flex-wrap:wrap;gap:4px}
+#swV78 .v8-mc{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);opacity:.55;font:700 11px/1 system-ui,-apple-system,sans-serif;color:#dfe8f4}
+#swV78 .v8-mc.on{opacity:1;border-color:rgba(127,227,255,.4)}
+#swV78 .v8-mf{display:flex;flex-direction:column;gap:4px;overflow:auto;min-height:0}
+#swV78 .v8-mi{display:flex;align-items:flex-start;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);color:#e8eef8;text-decoration:none;font:600 12.5px/1.3 system-ui,-apple-system,sans-serif}
+#swV78 .v8-mi span{min-width:0;overflow:hidden}
+#swV78 .v8-mi small{display:block;color:#8193aa;font-weight:500;font-size:11px}
+#swV78 .v8-me{color:#8a9bb2;font-size:12.5px;line-height:1.4;padding:4px 2px}
+#swV78 .v8-k.k-ig{background:#c13584;color:#fff}#swV78 .v8-k.k-fb{background:#1877f2;color:#fff}
 /* v7.17: bigger text box; the chat card grows into the space above the iPhone home bar */
 @media (max-width:600px){ #swV78{padding-bottom:max(3px,calc(env(safe-area-inset-bottom) - 22px))} }
 #swV78 .v8-cmp{padding:8px 8px 8px 14px;border-radius:26px;align-items:flex-end}
