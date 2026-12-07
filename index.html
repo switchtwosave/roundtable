@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.24.4-clean-open-dec7';
+var VERSION='v7.24.5-seat-mode-label-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7028,7 +7028,7 @@ function tierRow(){ var bar=$('v8TierBar'), T=window.SW_TIER; if(!bar) return; v
   bar.innerHTML=(sg?'':segH)+'<button type="button" class="v8-tc v8-cnt" data-who="1" aria-haspopup="true" aria-expanded="'+(bar.dataset.open?'true':'false')+'" aria-label="How many AIs: '+n+'. Tap for more models" title="How many AIs. Tap for more models">'+n+' <span aria-hidden="true">&#9662;</span></button>';
   if(pop){ if(!bar.dataset.open){ pop.hidden=true; pop.innerHTML=''; } else { pop.hidden=false;
       var who=tbl?(L.defs||E_SEATS_LIST().slice(0,n).map(function(s){ return {name:s.name,tier:'paid'}; })).map(function(d){ return '<li><b>'+esc(d.name)+'</b><em class="t-'+(d.tier||'paid')+'">'+({free:'Free',key:'Your key',paid:'Paid'}[d.tier]||'Paid')+'</em>'+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</li>'; }).join(''):'';
-      pop.innerHTML='<div class="v8-pn"><span>How many AIs</span><span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+k+'</button>'; }).join('')+'</span></div>'+
+      pop.innerHTML='<div class="v8-pn"><span>How many AIs</span><span class="v8-ns" role="group" aria-label="How many AIs">'+[1,3,4,5,6,7].map(function(k){ return '<button type="button" data-n="'+k+'"'+(k===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+k+'</button>'; }).join('')+'</span><span class="v8-mode" aria-live="polite">'+(tbl?'Round table':'Chat')+'</span></div>'+
         '<div class="v8-tr2">'+esc(L.text)+(tbl?' Cost per question: '+(lo<0.01&&hi<0.01?'about $0':'~'+money(lo)+' quick, up to '+money(hi)+' full')+'.':'')+'</div>'+(who?'<ul class="v8-who2">'+who+'</ul>':''); } } }
 function E_SEATS_LIST(){ try{ return SwitchEngine.SEATS; }catch(x){ return []; } }
 function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; bar.dataset.on='1';
@@ -7223,7 +7223,9 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-tierbar .v8-cnt{min-width:38px;padding:0 8px;font-size:13px}
 #swV78 .v8-tierbar .v8-cnt span{font-size:10px;opacity:.8}
 #swV78 .v8-whopop{top:42px}
-#swV78 .v8-pn{display:flex;align-items:center;gap:8px;margin-bottom:6px;font:600 12.5px/1.2 system-ui,-apple-system,sans-serif;color:#a9b8cc}
+#swV78 .v8-pn .v8-mode{padding:4px 10px;border-radius:999px;background:rgba(127,227,255,.14);border:1px solid rgba(127,227,255,.4);color:#7fe3ff;font:700 12.5px/1.2 system-ui,-apple-system,sans-serif;white-space:nowrap} /* v7.24.5: 1 AI = Chat, 3+ = Round table */
+@media (max-width:600px){#swV78 .v8-pn>span:first-child{flex-basis:100%}#swV78 .v8-pn{row-gap:6px}} /* v7.24.5: phone = label on top, numbers + mode on one row */
+#swV78 .v8-pn{flex-wrap:wrap;display:flex;align-items:center;gap:8px;margin-bottom:6px;font:600 12.5px/1.2 system-ui,-apple-system,sans-serif;color:#a9b8cc}
 #swV78 .v8-pn .v8-ns{display:inline-flex;border-radius:999px;background:#0b1522;border:1px solid rgba(255,255,255,.16);overflow:hidden}
 #swV78 .v8-pn .v8-ns button{min-height:32px;min-width:32px;padding:0 8px;border:0;background:none;color:#b8c6d8;font:700 13.5px/1 system-ui,-apple-system,sans-serif}
 #swV78 .v8-pn .v8-ns button.on{background:#7fe3ff;color:#04121c}
