@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.24.7-clean-chat-dec7';
+var VERSION='v7.25.0-fast-chat-squares-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -5510,35 +5510,42 @@ function routeAsk(box, prop, q){
   return Promise.resolve({go:true}); }
 function chatSwitch(q,k){ if(CHAT.busy){ CHAT.stopped=true; CHAT.switched=E.routeName(k); try{ if(CHAT.ab) CHAT.ab.abort(); }catch(x){} }
   var n=0, go=function(){ if(CHAT.busy&&n++<80) return setTimeout(go,50); chatAsk(q,k); }; go(); }
-async function chatAsk(q,force){ if(CHAT.pending) CHAT.pending(); if(CHAT.busy) return; CHAT.switched='';
+/* v7.25 (David): everyday chat = one AI, straight away. No routing calls, no team vote, plain short replies. */
+function fastSystem(seat){ return 'You are '+seat.name+', chatting with one person on their phone. Reply like a quick, friendly text message: plain everyday words, short (one to three sentences unless they ask for more detail), no headings, no labels, no lists unless they ask. No personal investment advice.'+(seat.key==='perplexity'?' Search the live web when it helps.':''); }
+async function fastSeat(){ var T=window.SW_TIER;
+  if(T&&T.mode()==='free'){ try{ await Promise.race([Promise.resolve(T.load()),new Promise(function(r){ setTimeout(r,4000); })]); }catch(x){}
+    var L=(TIER.list||[]); if(L.length) return {key:'fr_chat', name:tierShort(L[0].id), model:L[0].id, alts:L.slice(1,3).map(function(m){ return m.id; }), free:true}; }
+  return E.SEATS.find(function(s){ return s.key==='claude'; })||E.SEATS[0]; }
+async function chatAsk(q,force){ if(CHAT.pending) CHAT.pending(); if(CHAT.busy) return; CHAT.switched=''; var fast=!force;
   var log=chatLogEl(), body=$('swClB'); log.hidden=false;
   var turn=document.createElement('div'); turn.className='cl-t';
   turn.innerHTML='<div class="cl-u">'+esc(q)+'</div><div class="cl-a"><div class="cl-r" style="font-size:12px;color:#9fb0e0;margin-bottom:4px">Claude is reading your question…</div><div class="cl-tm" style="font-size:12px;color:#9fb0e0;margin-bottom:4px" hidden></div><div class="cl-w" hidden><b class="cl-n"></b> <span class="cl-m"></span></div><div class="cl-x"><span class="cl-dot"></span></div></div>';
-  turn.dataset.t0=String(Date.now()); turn.dataset.q=String(q).slice(0,300);
+  turn.dataset.t0=String(Date.now()); turn.dataset.q=String(q).slice(0,300); if(fast) turn.dataset.fast='1';
   body.appendChild(turn); body.scrollTop=body.scrollHeight;
   var out=turn.querySelector('.cl-x'), meta=turn.querySelector('.cl-m'), nameEl=turn.querySelector('.cl-n'), rbox=turn.querySelector('.cl-r'), tline=turn.querySelector('.cl-tm'), who=turn.querySelector('.cl-w');
   CHAT.busy=true; CHAT.stopped=false; CHAT.ab=(typeof AbortController!=='undefined')?new AbortController():null; var t0=Date.now(), text='', cost=0, unknown=false, via='';
   var mock=window.SW_CHAT_CALLER||(window.SW_PREVIEW&&window.SW_PREVIEW_CALLER);
   var rc=window.SW_ROUTE_CALLER||mock||E.makeCaller(getKey,{loadPrices:true});
   var entry={at:new Date().toISOString(), q:String(q).slice(0,200), type:E.routeType(q)};
-  var prop=force?{key:force,why:'your pick',cost:0}:await E.routePropose(q,rc,{signal:CHAT.ab&&CHAT.ab.signal}); entry.claude=prop.key; entry.claudeWhy=prop.why; entry.proposeFallback=prop.fallback;
+  var prop=force?{key:force,why:'your pick',cost:0}:(fast?{key:'fast',why:'',cost:0}:await E.routePropose(q,rc,{signal:CHAT.ab&&CHAT.ab.signal})); entry.claude=prop.key; entry.claudeWhy=prop.why; entry.proposeFallback=prop.fallback;
   var routeSpend=prop.cost||0, routeUnknown=!!prop.costUnknown, finalKey=prop.key;
   out.innerHTML=''; CHAT.busy=false; body.scrollTop=body.scrollHeight;
   turn.dataset.p=prop.key; turn.dataset.why=String(prop.why||'').slice(0,160);
-  var tap=force?{go:false,key:force}:await routeAsk(rbox, prop, q); if(force) rbox.innerHTML='';
+  var tap=force?{go:false,key:force}:(fast?{go:false,key:'fast'}:await routeAsk(rbox, prop, q)); if(fast) rbox.innerHTML=''; if(force) rbox.innerHTML='';
   if(tap.skip){ rbox.insertAdjacentHTML('beforeend','<div style="font-size:12px;color:#9a9a9a">Skipped: you asked something new.</div>'); entry.user='skipped'; entry.final=''; routeLogAdd(entry); return; }
   if(CHAT.busy) return; CHAT.busy=true; out.innerHTML='<span class="cl-dot"></span>';
-  if(!tap.go){ finalKey=tap.key; entry.user='chose'; tline.hidden=false; tline.textContent='You sent it to '+E.routeName(finalKey)+'.'; entry.votes=[]; }
+  if(fast){ entry.user='fast'; entry.votes=[]; }
+  else if(!tap.go){ finalKey=tap.key; entry.user='chose'; tline.hidden=false; tline.textContent='You sent it to '+E.routeName(finalKey)+'.'; entry.votes=[]; }
   else { entry.user='go'; tline.hidden=false; tline.textContent='Asking the team: Gemini Hydrogen, Mistral and DeepSeek…';
     var team=null; try{ team=await E.routeTeam(q,prop,rc,{signal:CHAT.ab&&CHAT.ab.signal}); }catch(x){ team=null; }
     if(team){ finalKey=team.key; routeSpend+=team.cost||0; routeUnknown=routeUnknown||!!team.costUnknown; tline.textContent=E.teamLine(team); try{ var tdt=E.teamDetail(team); if(tdt){ var tbn=document.createElement('button'); tbn.type='button'; tbn.className='cl-tmx'; tbn.textContent='Who said what'; tbn.style.cssText='margin-left:6px;background:none;border:0;padding:0;color:#9ecbff;text-decoration:underline;font:inherit;cursor:pointer'; tbn.onclick=function(){ tbn.replaceWith(document.createTextNode(' Helpers: '+tdt+'.')); }; tline.appendChild(tbn); } }catch(x){}
       entry.votes=team.votes.map(function(v){ return {router:v.router, vote:v.vote||'', agree:v.agree, why:v.why||'', err:v.err||''}; }); entry.overruled=team.overruled; entry.decided=team.decided; }
     else { tline.textContent='Kept Claude\'s pick, '+E.routeName(finalKey)+': the team did not answer.'; entry.votes=[]; } }
   entry.final=finalKey; entry.routeCost=+routeSpend.toFixed(6);
-  var seat=E.SEATS.find(function(s){ return s.key===finalKey; })||E.SEATS[0];
+  var seat=fast?(await fastSeat()):(E.SEATS.find(function(s){ return s.key===finalKey; })||E.SEATS[0]); if(fast){ finalKey=seat.key; entry.final=seat.model; }
   turn.dataset.k=seat.key; turn.dataset.ka=String(Date.now());
   who.hidden=false; nameEl.textContent=seat.name; meta.textContent='is answering';
-  var msgs=[{role:'system',content:E.chatSystem(seat)}].concat(CHAT.hist.slice(-8)).concat([{role:'user',content:q}]);
+  var msgs=[{role:'system',content:fast?fastSystem(seat):E.chatSystem(seat)}].concat(CHAT.hist.slice(-8)).concat([{role:'user',content:q}]);
   async function stream(model){
     var hd={'Authorization':'Bearer '+getKey(),'Content-Type':'application/json','X-Title':'Switch AI Oracle'}; try{ hd['HTTP-Referer']=location.origin; }catch(x){}
     var resp=await fetch(E.API+'/chat/completions',{method:'POST',headers:hd,signal:CHAT.ab&&CHAT.ab.signal,body:JSON.stringify({model:model,messages:msgs,stream:true,max_tokens:1200,temperature:0.3,usage:{include:true},reasoning:{effort:'low',exclude:true}})});
@@ -5558,12 +5565,12 @@ async function chatAsk(q,force){ if(CHAT.pending) CHAT.pending(); if(CHAT.busy) 
     else if(seat.key==='claude'&&E.antUsable(seat.model,{})){
       var rr=await E.makeCaller(getKey,{})(seat.model,msgs,{max_tokens:1200,temperature:0.3,signal:CHAT.ab&&CHAT.ab.signal});
       text=rr.text||''; cost=rr.cost||0; unknown=!!rr.costUnknown; via=rr.provider==='Anthropic (your key)'?' · via your Anthropic key':''; out.innerHTML=chatMd(text); }
-    else await stream(seat.model);
+    else { var mods=[seat.model].concat(seat.alts||[]), le=null; for(var mi=0;mi<mods.length;mi++){ try{ text=''; await stream(mods[mi]); le=null; if(text) break; }catch(e2){ le=e2; if((e2&&e2.name==='AbortError')||CHAT.stopped) throw e2; } } if(le&&!text) throw le; }
     if(!text) throw new Error('No answer came back');
     CHAT.hist.push({role:'user',content:q},{role:'assistant',content:text}); if(CHAT.hist.length>16) CHAT.hist=CHAT.hist.slice(-16);
     entry.answerCost=unknown?null:+cost.toFixed(6); entry.ok=true;
     meta.textContent='answered in '+((Date.now()-t0)/1000).toFixed(1)+'s · answer '+routeCost(cost,unknown)+' + routing '+routeCost(routeSpend,routeUnknown)+via;
-    turn.querySelector('.cl-a').insertAdjacentHTML('beforeend','<div class="cl-up"><span>Need it pressure-tested?</span><button type="button" data-up="table" data-q="'+esc(q)+'">Ask the Round table</button></div>');
+    if(!fast) turn.querySelector('.cl-a').insertAdjacentHTML('beforeend','<div class="cl-up"><span>Need it pressure-tested?</span><button type="button" data-up="table" data-q="'+esc(q)+'">Ask the Round table</button></div>');
     try{ if(window.SW_AFTER_ANSWER) window.SW_AFTER_ANSWER(); }catch(x){}
   }catch(e){ var stopped=CHAT.stopped||(e&&e.name==='AbortError'); var msg=String(e&&e.message||e); entry.ok=false;
     var swd=CHAT.switched; meta.textContent=swd?'switched':(stopped?'stopped by you':'could not answer'); if(swd) out.innerHTML='<i>'+esc('Switched to '+swd+' below.')+'</i>'; else if(!text) out.innerHTML='<i>'+esc(stopped?'Stopped. Nothing more is charged.':('That did not work: '+msg.slice(0,220)+'. Your question is back in the box.'))+'</i>';
@@ -5574,7 +5581,7 @@ function cbInit(){ if($('swChatBar')) return; var d=document.createElement('div'
   d.innerHTML='<div class="cb-in"><span class="cb-lb" id="swCbLb">Ask the table</span><div class="cb-row"><textarea id="swCbTx" rows="1" maxlength="2000" aria-label="Your message"></textarea><select id="swPick" aria-label="Who answers"><option value="chat">Chat · 1 AI</option><option value="table">Round table · 7 AIs</option></select><button type="button" id="swCbStop" hidden aria-label="Stop this question"><i></i><span>Stop</span></button><button type="button" id="swCbGo">Ask</button></div><div class="cb-fl" id="swCbFl" hidden></div></div>';
   document.body.appendChild(d); document.body.classList.add('sw-has-cb');
   var tx=$('swCbTx'); $('swCbGo').addEventListener('click',cbSend); $('swCbStop').addEventListener('click',cbStopTap);
-  var pk=$('swPick'); pk.value=pickMode(); pk.addEventListener('change',function(){ pickSet(pk.value); cbFlash(pk.value==='chat'?'Chat: Claude picks who answers and sends it. Tap Switch to change.':'Round table: all 7 AIs.'); });
+  var pk=$('swPick'); pk.value=pickMode(); pk.addEventListener('change',function(){ pickSet(pk.value); if(!document.body.classList.contains('sw-v78')) cbFlash(pk.value==='chat'?'Chat: Claude picks who answers and sends it. Tap Switch to change.':'Round table: all 7 AIs.'); });
   tx.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); cbSend(); } });
   tx.addEventListener('input',function(){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; });
   cbPaint(); setInterval(cbPaint,300); }
@@ -6442,14 +6449,17 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
    '</div><i class="v8-pwr"></i></section>'+
    '<section class="v8-bz v8-tbl" aria-label="The round table"><button type="button" class="v8-fsx" id="v8TblFsX" aria-label="Exit full screen">Exit full screen &#10005;</button><div class="v8-in"><video class="v8-scv" id="v8Scv" muted loop playsinline aria-hidden="true" tabindex="-1"></video><svg id="v8Tbl" viewBox="0 0 340 205" preserveAspectRatio="xMidYMax meet" role="img" aria-label="The seven AIs at the table"></svg></div></section>'+
    '<section class="v8-bz v8-cht" aria-label="You and the Oracle"><div class="v8-in">'+
-     '<div class="v8-qh"><button type="button" class="v8-conn" id="v8Conn" aria-label="Connect the AIs (OpenRouter)" title="Connect the AIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 7V3h-2v4h-4V3H8v4H7a1 1 0 0 0-1 1v4a6 6 0 0 0 5 5.9V22h2v-4.1a6 6 0 0 0 5-5.9V8a1 1 0 0 0-1-1z"/></svg></button><span class="v8-ql">QUESTION</span><span class="v8-qt" id="v8Qt"></span><button type="button" class="v8-qr" id="v8Qr"></button><button type="button" class="v8-tbt" id="v8TblT" hidden>Show table</button></div>'+
+     '<div class="v8-qh"><span class="v8-ql">QUESTION</span><span class="v8-qt" id="v8Qt"></span><button type="button" class="v8-qr" id="v8Qr"></button><button type="button" class="v8-tbt" id="v8TblT" hidden>Show table</button></div>'+
      '<div class="v8-log" id="v8Log" aria-live="polite"><div class="v8-who"><i></i>You and the Oracle</div><div id="v8Msgs" style="display:flex;flex-direction:column;gap:7px"></div></div>'+
      '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
      '<div class="v8-tier" id="v8Tier" hidden><div class="v8-setpk"><span>Who answers</span><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select></div><div class="v8-tierin" id="v8TierIn" hidden></div></div><div class="v8-cmp"><button type="button" class="v8-gear" id="v8Gear" aria-label="Settings: who answers, paid or free, how many AIs" aria-expanded="false" aria-controls="v8Tier"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>'+
+       '<button type="button" class="v8-conn" id="v8Conn" aria-label="Connect the AIs (OpenRouter)" title="Connect the AIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 7V3h-2v4h-4V3H8v4H7a1 1 0 0 0-1 1v4a6 6 0 0 0 5 5.9V22h2v-4.1a6 6 0 0 0 5-5.9V8a1 1 0 0 0-1-1z"/></svg></button>'+
+       '<button type="button" class="v8-tbi" id="v8TblI" aria-label="Show or hide the table" title="Table" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="3.5" cy="10" r="1.8" fill="currentColor"/><circle cx="20.5" cy="10" r="1.8" fill="currentColor"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/><circle cx="19" cy="19" r="1.8" fill="currentColor"/></svg></button>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Type your question here…" aria-label="Type your question here"></textarea>'+
-       '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span>Live</span></button></div>'+
+       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
+  $('v8TblI').addEventListener('click',function(e){ e.stopPropagation(); tblIconTap(); });
   $('v8Conn').addEventListener('click',function(){ var s=$('swSign'); if(s) s.click(); }); setInterval(connPaint,800); setTimeout(connPaint,50); (function(){ var t=$('v8Tx'); if(!t) return; var fit=function(){ var w=t.clientWidth; if(!w) return; var p=w>=230?'Type your question here…':(w>=150?'Ask a question…':'Ask…'); t.dataset.ph=p; if(t.placeholder!==p) t.placeholder=p; }; window.addEventListener('resize',fit); try{ new ResizeObserver(fit).observe(t); }catch(x){} setInterval(fit,1500); setTimeout(fit,100); })();
   $('v8TblT').addEventListener('click',function(){ if(V.big||tblWanted()){ var tw=tblWanted(); V.big=false; setLay(tw?0:V.lay); V.tblForce=true; } else V.tblForce=!V.tblForce; tblFold(); });
   d.querySelector('.v8-lay').addEventListener('click',function(e){ if(!e.target.closest('.v8-vw')) return; e.stopPropagation(); viewPop(); });
@@ -6484,7 +6494,9 @@ function moveIn(){ var log=$('v8Log'); if(!log) return; MOVE.forEach(function(id
 function moveOut(){ var log=$('v8Log'); MOVE.forEach(function(id){ var el=$(id), ph=V.ph[id]; if(ph&&ph.parentNode){ if(el&&el.parentNode===log) ph.parentNode.insertBefore(el,ph); ph.parentNode.removeChild(ph); } delete V.ph[id]; }); }
 function tblFold(){ var d=$('swV78'); if(!d) return; var run=curRun(), work=running(run);
   if(work&&!V.tblWork) V.tblForce=false; V.tblWork=work;
+  if(!guided()) V.tblForce=false;
   var off=!!V.big||tblWanted()||(!work&&!V.tblForce), was=d.classList.contains('tbl-off'); d.classList.toggle('tbl-off',off);
+  var ti=$('v8TblI'); if(ti){ ti.hidden=!guided(); ti.classList.toggle('on',homeSq()?(V.sq&&V.sq.tbl==='full'):!off); }
   var b=$('v8TblT'); if(b){ b.hidden=work&&!off; b.textContent=off?'Show table':'Hide table'; } var fb=$('v8TblFs'); if(fb) fb.hidden=off; if(off&&V.tblFs) tblFs(false);
   if(was&&!off){ setTimeout(function(){ if(V.on) drawTable(); },480); } }
 
@@ -6537,7 +6549,9 @@ var TBLH={node:null};
 function tblSec(){ return document.querySelector('#swV78 section.v8-tbl'); }
 function tblHome(){ var s=tblSec(), n=TBLH.node; if(n&&s&&n.parentNode!==s) s.appendChild(n); }
 function tblInto(host){ var s=tblSec(), n=TBLH.node||(s&&s.querySelector('.v8-in')); if(!n||!host) return; TBLH.node=n; if(n.parentNode!==host) host.appendChild(n); setTimeout(function(){ try{ if(V.on!==false) drawTable(); }catch(x){} },60); }
-function tblWanted(){ if(V.lay===1) return V.tab==='table'; if(V.lay>=2) return [V.spA||'video',V.spB||'charts',V.lay>=3?(V.spC||'web'):'',V.lay===4?(V.spD||'media'):''].indexOf('table')>=0; return false; }
+function guided(){ var r=curRun(); return running(r)||(typeof pickMode==='function'?pickMode()==='table':false)||(function(){ try{ return localStorage.getItem('sw_pick')==='table'; }catch(x){ return false; } })(); }
+function homeSq(){ return !V.big&&(V.lay||0)===0&&['video','charts','media','social','table'].indexOf(V.tab)<0&&guided(); }
+function tblWanted(){ if(homeSq()) return true; if(V.lay===1) return V.tab==='table'; if(V.lay>=2) return [V.spA||'video',V.spB||'charts',V.lay>=3?(V.spC||'web'):'',V.lay===4?(V.spD||'media'):''].indexOf('table')>=0; return false; }
 var VIEW_N={0:'Web',1:'Video',2:'Split',3:'Split',4:'4 tiles'};
 function viewPop(open){ var p=$('v8ViewPop'), b=$('v8View'); if(!p||!b) return; if(open===undefined) open=p.hidden; p.hidden=!open; b.setAttribute('aria-expanded',open?'true':'false'); if(!open) return;
   p.querySelectorAll('.v8-vo').forEach(function(o){ var on=o.dataset.l==='big'?!!V.big:(+o.dataset.l===(V.lay===3?2:(V.lay||0))); o.classList.toggle('on',on); o.setAttribute('aria-checked',on?'true':'false'); });
@@ -6581,7 +6595,7 @@ function paintMonitor0(force){ var run=curRun(), body=$('v8Body'); if(!body) ret
   if(V.lay>=2){ $('v8Srch').textContent=run&&!(V.chatQ&&V.chatAt>(V.runAt||0))?(run.originalQ||run.q):(V.chatQ?V.chatQ:''); $('v8Spin').classList.toggle('off',!running(run)); return paintSplit(force,run,t,body); }
   $('v8Srch').textContent=run&&!(V.chatQ&&V.chatAt>(V.runAt||0))?(run.originalQ||run.q):(V.chatQ?V.chatQ:'');
   $('v8Spin').classList.toggle('off',!running(run));
-  var sig=V.tab+'|'+V.srcs.length+'|'+JSON.stringify(t.c)+'|'+(run&&run.final?1:0)+'|'+(run?1:0)+'|'+V.spark.length;
+  var sig=V.tab+'|'+V.srcs.length+'|'+JSON.stringify(t.c)+'|'+(run&&run.final?1:0)+'|'+(run?1:0)+'|'+V.spark.length+'|'+homeSq()+'|'+JSON.stringify(V.sq||{});
   if(V.lay===1&&V.tab==='table'){ if(!force&&V.monSig==='table1'&&body.querySelector('.v8-tp .v8-in')) return; V.monSig='table1'; V.mediaSig=''; tblHome(); body.innerHTML='<div class="v8-tp"></div>'; tblInto(body.firstChild); return; }
   if(V.tab==='video'){ var m=bigMedia(), ms=m?m.src:'none'; if(!force&&ms===V.mediaSig) return; V.mediaSig=ms;
     if(!m){ body.innerHTML='<div class="v8-big">'+expTile()+'</div>'; return; }
@@ -6600,7 +6614,22 @@ function paintMonitor0(force){ var run=curRun(), body=$('v8Body'); if(!body) ret
   var last=function(c){ for(var i=V.srcs.length-1;i>=0;i--){ var s0=V.srcs[i]; if(s0&&/^https:\/\//.test(s0.url||'')&&srcKind(s0.url).c===c) return s0; } return null; };
   var tile=function(s0,c,nm){ var host=''; try{ host=new URL(s0.url).hostname.replace(/^www\./,''); }catch(x){} return '<a class="v8-ht k-'+c+'" href="'+esc(s0.url)+'" target="_blank" rel="noopener noreferrer"><em class="v8-k k-'+c+'">'+nm+'</em><span>'+esc(s0.title||host)+'</span></a>'; };
   var yt=last('yt'), xx=last('x'), tl=[]; if(yt) tl.push(tile(yt,'yt','YouTube')); if(xx) tl.push(tile(xx,'x','X')); if(tl.length<2) tl.push(chart);
+  if(homeSq()){ /* v7.25 (David): round table and the who-said-what map each get a square next to Sarah and the chart; each square switches half / full */
+    V.sq=V.sq||{}; var SZ=function(k){ return V.sq[k]||''; }, nxt={'':'half',half:'full',full:''};
+    var sq=function(k,lab,inner){ var z=SZ(k); return '<div class="v8-sq k-'+k+'"><div class="v8-sqi'+(z?' '+z:'')+'"><span class="v8-sql">'+lab+'</span><div class="v8-sqb">'+inner+'</div><button type="button" class="v8-sqz" data-sq="'+k+'" aria-label="'+(z==='full'?'Back to a square':(z==='half'?'Full size':'Half size'))+'" title="'+(z==='full'?'Back to a square':(z==='half'?'Full size':'Half size'))+'">'+(z==='full'?'&#x2199;':'&#x2197;')+'</button></div></div>'; };
+    tblHome();
+    body.innerHTML='<div class="v8-home g"><div class="v8-hp">'+expTile()+'</div><div class="v8-res" id="v8Res">'+resultsHtml(run)+'</div>'+
+      sq('ch',tl.length>1||(yt||xx)?'':'',  '<div class="v8-hb n'+tl.length+'">'+tl.join('')+'</div>')+
+      sq('tbl','Table','')+sq('map','Map','<svg class="v8-mapc" viewBox="0 0 400 400" role="img" aria-label="Who said what"></svg>')+'</div>';
+    var th=body.querySelector('.v8-sq.k-tbl .v8-sqb'); if(th) tblInto(th); mapCopy(true); return; }
   body.innerHTML='<div class="v8-home"><div class="v8-hp">'+expTile()+'</div><div class="v8-hw"><div class="v8-res" id="v8Res">'+resultsHtml(run)+'</div><div class="v8-hb n'+tl.length+'">'+tl.join('')+'</div></div></div>'; }
+/* the who-said-what map, copied from the debate map into its square */
+var MAPC={sig:''};
+function mapCopy(force){ var c=document.querySelector('#swV78 .v8-mapc'), src=document.getElementById('swMap'); if(!c||!src) return; var h=src.innerHTML; if(!force&&h===MAPC.sig&&c.childNodes.length) return; MAPC.sig=h;
+  c.innerHTML=h?h.replace(/id="m([GR])"/g,'id="v8m$1"').replace(/url\(#m([GR])\)/g,'url(#v8m$1)'):'<g opacity=".35" stroke="#7fe3ff" stroke-width="6" fill="none"><circle cx="200" cy="200" r="34"/><circle cx="90" cy="110" r="22"/><circle cx="310" cy="110" r="22"/><circle cx="110" cy="310" r="22"/><circle cx="290" cy="310" r="22"/><path d="M174 184 108 124M226 184 292 124M180 222 126 292M220 222 274 292"/></g>'; }
+setInterval(function(){ try{ mapCopy(false); }catch(x){} },700);
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#swV78 .v8-sqz'); if(!b) return; e.stopPropagation(); var k=b.dataset.sq, nxt={'':'half',half:'full',full:''}; V.sq=V.sq||{}; var z=nxt[V.sq[k]||'']; Object.keys(V.sq).forEach(function(o){ if(o!==k&&z) V.sq[o]=''; }); V.sq[k]=z; V.monSig=''; try{ paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
+function tblIconTap(){ if(homeSq()){ V.sq=V.sq||{}; var z=V.sq.tbl==='full'?'':'full'; Object.keys(V.sq).forEach(function(o){ V.sq[o]=''; }); V.sq.tbl=z; V.monSig=''; try{ paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); return; } var b=$('v8TblT'); if(b) b.click(); }
 /* ---------- OpenRouter balance, live ---------- */
 var BAL={st:null,base:0,run:null,was:false,busy:false,last:0,key:null,shown:null};
 function balKey(){ try{ return sessionStorage.getItem('sw_or_key')||null; }catch(e){ return null; } }
@@ -6636,7 +6665,7 @@ function rtTurn(){ var b=document.getElementById('swClB'); if(!b) return null; v
 function rtName(k){ return seatName(curRun(),k); }
 function rtCol(k){ var i=ORDER.indexOf(k); return seatColor(k,i<0?0:i); }
 function routeTick(){ var box=$('v8Route'); if(!box) return; var t=rtTurn(), run=curRun();
-  var live=t&&!(running(run)&&(V.runAt||0)>(+t.dataset.t0||0));
+  var live=t&&!(running(run)&&(V.runAt||0)>(+t.dataset.t0||0))&&t.dataset.fast!=='1';
   if(!live){ if(!box.hidden){ box.hidden=true; RT.sig=''; } return; }
   var p=t.dataset.p||'', k=t.dataset.k||'', why=t.dataset.why||'', q=t.dataset.q||'';
   var tl=t.querySelector('.cl-tm'), tb=tl&&tl.querySelector('.cl-tmx'), team=tl&&!tl.hidden?tl.textContent.replace(/Who said what$/,'').trim():'';
@@ -6911,7 +6940,7 @@ function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=
 /* ---------- live run hooks (called by the app) ---------- */
 function start(run){ if(V.run===run) return; V.run=run; V.hq=run.originalQ||run.q; V.prevMsgs=V.msgs.filter(function(m){ return !/sign in with OpenRouter/i.test(m.text||''); }); V.msgs=[]; V.tick=[]; V.tickSig=''; V.lean=''; V.stageSeen={}; V.round=0; V.srcs=[]; V.spark=[]; V.hand=[]; V.think={}; V.runAt=Date.now(); V.ask=null; V.finSeen=null; V.monSig=''; V.chN={};
   V.msgs=(V.prevMsgs||[]).slice(-30); V.prevMsgs=null; if(V.msgs.length) V.msgs.push({who:'o',text:'New question',html:'<span class="v8-sep">New question</span>'}); try{ var stx=$('v8Tx'); if(stx&&stx.value.trim()===String(run.originalQ||run.q).trim()){ stx.value=''; stx.dispatchEvent(new Event('input')); } }catch(x){}
-  addMsg('u',run.originalQ||run.q); addMsg('o','On it. Seven AIs are on this now. Watch them at the table, and type here any time to add something.');
+  addMsg('u',run.originalQ||run.q); addMsg('o','On it. '+(((run.seats&&run.seats.length)||7)===7?'Seven':((run.seats&&run.seats.length)||7))+' AIs are on this now. Watch them at the table, and type here any time to add something.');
   paintAll(); }
 function ev(e,run){ if(run!==V.run) start(run);
   if(e.type==='stage'&&e.round) V.round=e.round;
@@ -7312,6 +7341,75 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-cmp .v8-send span{display:none}
 #swV78 .v8-cmp .v8-live{height:40px!important;min-width:0!important;padding:0 10px!important;margin:0!important;align-self:flex-end!important;border-radius:20px!important;font-size:13.5px!important}
 #swV78 .v8-cmp .v8-stop{height:40px!important;align-self:flex-end!important}
+
+/* v7.25 (David): one box pinned to the bottom, icons only, no words in the chat panel; the conversation takes the rest */
+#swV78 .v8-cht .v8-qh,#swV78 .v8-cht .v8-bg{display:none!important}
+#swV78 .v8-cmp .v8-conn,#swV78 .v8-cmp .v8-tbi{flex:none;align-self:flex-end;width:34px;height:34px;margin:0 0 3px;border-radius:50%;border:1px solid rgba(255,190,80,.6);background:#2a1f0d;color:#ffc35a;display:grid;place-items:center;padding:0;cursor:pointer}
+#swV78 .v8-cmp .v8-conn svg,#swV78 .v8-cmp .v8-tbi svg{width:18px;height:18px}
+#swV78 .v8-cmp .v8-conn.on{border-color:rgba(16,185,129,.55);background:#0c2a22;color:#34d399}
+#swV78 .v8-cmp .v8-tbi{border-color:rgba(127,227,255,.45);background:#0d2233;color:#9fe8ff}
+#swV78 .v8-cmp .v8-tbi.on{background:#7fe3ff;color:#04121c}
+#swV78 .v8-cmp .v8-tbi[hidden]{display:none}
+#swV78 .v8-cmp .v8-live{width:40px!important;padding:0!important;justify-content:center!important;border-radius:50%!important}
+#swV78 .v8-cmp .v8-live .v8-lw{display:none}
+#swV78 .v8-cmp .v8-live i{width:12px!important;height:12px!important}
+#swV78 .v8-cmp .v8-stop{width:40px;min-width:40px;padding:0!important;border-radius:50%!important;display:grid;place-items:center}
+#swV78 .v8-cmp .v8-stop[hidden]{display:none!important}
+#swV78 .v8-cmp .v8-stop svg{width:16px;height:16px}
+#swV78 .v8-cmp{order:9;margin-top:auto!important}
+/* v7.25: the top tile grid in guided mode. Sarah and web results on top; chart, table and map squares below */
+#swV78 .v8-home.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);gap:6px;position:relative}
+#swV78 .v8-home.g>.v8-hp{grid-column:1/4;grid-row:1}
+#swV78 .v8-home.g>.v8-res{grid-column:4/7;grid-row:1;min-height:0}
+#swV78 .v8-home.g>.v8-sq{grid-row:2;grid-column:span 2;min-width:0;min-height:0;border-radius:10px;background:rgba(255,255,255,.03)}
+#swV78 .v8-sqi{position:relative;width:100%;height:100%;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#0b1320;border:1px solid rgba(127,227,255,.18)}
+#swV78 .v8-sqi.half{position:absolute;top:0;right:0;bottom:0;width:calc(50% - 3px);height:auto;z-index:5;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#swV78 .v8-sqi.full{position:absolute;inset:0;width:auto;height:auto;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#swV78 .v8-sql{position:absolute;left:7px;top:5px;z-index:2;font:700 10.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.04em;color:#9fb0c6;pointer-events:none}
+#swV78 .v8-sql:empty{display:none}
+#swV78 .v8-sqb{flex:1;min-height:0;display:flex}
+#swV78 .v8-sqb>*{flex:1;min-width:0;min-height:0}
+#swV78 .v8-sq.k-ch .v8-sqb>.v8-hb{display:flex;flex-direction:column;gap:4px}
+#swV78 .v8-sq.k-ch .v8-sqb>.v8-hb>*{flex:1 1 0;min-height:0}
+#swV78 .v8-sqb .v8-in{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#swV78 .v8-sqb .v8-in{background:#070c13}
+#swV78 .v8-sqb .v8-in svg#v8Tbl{position:absolute;inset:14px 2px 2px;width:calc(100% - 4px);height:calc(100% - 16px);display:block}
+#swV78 .v8-sqb .v8-scv{display:none!important}
+#swV78 .v8-sq .v8-sqb>.v8-hb{flex:1 1 auto!important;width:100%}
+#swV78 .v8-sq .v8-chart{width:100%;min-width:0}
+#swV78 .v8-sqb .v8-mapc{width:100%;height:100%;padding:12px 4px 4px;box-sizing:border-box}
+#swV78 .v8-sqz{position:absolute;right:4px;top:4px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid rgba(127,227,255,.45);background:rgba(7,12,19,.85);color:#9fe8ff;font:700 14px/1 system-ui;display:grid;place-items:center;padding:0;cursor:pointer}
+@media (max-width:600px){ #swV78 .v8-home.g{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:5px} #swV78 .v8-sqz{width:24px;height:24px;font-size:13px} #swV78 .v8-sql{font-size:9.5px} }
+
+/* v7.25: the table keeps its look when it sits in a square */
+#swV78 .v8-sq text{font:600 10px system-ui,-apple-system,sans-serif;fill:#e8eef8;paint-order:stroke;stroke:#000;stroke-width:2.5px}
+#swV78 .v8-sq text.v8-nm{font:700 9.5px system-ui,-apple-system,sans-serif;fill:#fff;stroke:none;letter-spacing:.1px}
+/* v7.25 (David: "This is how I want the text box to look. The colors, the font, everything"): Meta AI style chat.
+   Near-black panel, dark grey AI bubbles, bright blue bubbles for him on the right, big clean iOS font, one dark grey pill at the bottom. */
+#swV78 .v8-cht,#swV78 .v8-cht .v8-in{background:#000!important}
+#swV78 .v8-cht .v8-log{padding:10px 10px 8px;gap:10px}
+#swV78 .v8-cht .v8-m,#swV78 .v8-cht #swClB .cl-u,#swV78 .v8-cht #swClB .cl-a{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif!important;font-size:17px!important;font-weight:400!important;line-height:1.45!important;letter-spacing:-.01em;color:#fff!important;padding:10px 15px!important;border:0!important}
+#swV78 .v8-cht .v8-m.o,#swV78 .v8-cht #swClB .cl-a{background:#262628!important;border-radius:22px!important;max-width:84%}
+#swV78 .v8-cht .v8-m.u,#swV78 .v8-cht #swClB .cl-u{background:#0866ff!important;border-radius:22px!important;max-width:80%;align-self:flex-end!important;margin-left:auto}
+#swV78 .v8-cht .v8-m.o.last{border:0!important}
+#swV78 .v8-cht #swClB .cl-t{display:flex;flex-direction:column}
+#swV78 .v8-cht #swClB .cl-a{margin-top:10px}
+#swV78 .v8-cht .s3-chat .s3-ans{font-size:17px;font-weight:600}
+/* the message bar: one dark grey pill, light grey placeholder, flat grey icons */
+#swV78 .v8-cmp{background:#262628!important;border:0!important;border-radius:28px!important;padding:4px 5px 4px 6px!important;margin:4px 8px 8px!important;gap:2px!important;align-items:center!important}
+#swV78 .v8-cmp .v8-tx{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;font-size:17px!important;font-weight:400!important;padding:9px 6px!important;min-height:40px!important}
+#swV78 .v8-cmp .v8-tx::placeholder{color:#8e8e93}
+#swV78 .v8-cmp .v8-tx:focus{border:0!important;box-shadow:none!important}
+#swV78 .v8-cmp .v8-conn,#swV78 .v8-cmp .v8-tbi,#swV78 .v8-cmp .v8-mic,#swV78 .v8-cmp .v8-live{background:transparent!important;border:0!important;color:#c7c7cc!important;width:36px!important;min-width:36px!important;height:36px!important;margin:0!important;align-self:center!important;box-shadow:none!important;animation:none}
+#swV78 .v8-cmp .v8-conn{color:#ffb340!important}
+#swV78 .v8-cmp .v8-conn.on{color:#8e8e93!important}
+#swV78 .v8-cmp .v8-tbi.on{color:#4d9bff!important;background:transparent!important}
+#swV78 .v8-cmp .v8-mic svg{width:22px!important;height:22px!important}
+#swV78 .v8-cmp .v8-mic.rec{color:#ff453a!important}
+#swV78 .v8-cmp .v8-live i{width:11px!important;height:11px!important;background:#ff453a!important}
+#swV78 .v8-cmp .v8-live[data-st="live"] i{background:#ff453a!important}
+#swV78 .v8-cmp .v8-send{width:34px!important;min-width:34px!important;height:34px!important;align-self:center!important;background:#0866ff!important;color:#fff!important}
+#swV78 .v8-cmp .v8-send:disabled{background:#3a3a3c!important;color:#8e8e93!important}
 </style>
 <script id="sw-v710">
 /* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
