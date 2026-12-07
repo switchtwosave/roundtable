@@ -5,6 +5,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Switch AI Oracle</title>
+<style id="sw-boot-hide">html:not(.sw-ready),html:not(.sw-ready) body{background:#070c13}html:not(.sw-ready) body>*{visibility:hidden!important}</style>
+<script id="sw-boot-gate">
+/* v7.24.4: the page holds older layers that draw first. Keep the screen dark until today's layout is on, and get the newest version before anything shows. */
+(function(){ var VRX=new RegExp('var VER'+'SION=\'([^\']+)\''), de=document.documentElement, t0=Date.now(), vdone=false, KEY='sw_boot_try';
+  function show(){ de.classList.add('sw-ready'); }
+  function mine(){ var e=document.getElementById('sw-engine'), m=VRX.exec((e&&e.textContent)||''); return m?m[1]:''; }
+  try{ if(/^https?:$/.test(location.protocol)&&window.fetch){ fetch(location.pathname+'?boot='+t0,{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+      var m=VRX.exec(t||''), go=function(){ var cur=mine(); if(m&&cur&&m[1]!==cur){ var tried=''; try{ tried=sessionStorage.getItem(KEY)||''; }catch(x){} if(tried!==m[1]){ try{ sessionStorage.setItem(KEY,m[1]); }catch(x){} location.replace(location.pathname+'?v='+encodeURIComponent(m[1].split('-')[0])+location.hash); return; } } vdone=true; };
+      if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go(); }).catch(function(){ vdone=true; }); } else vdone=true; }catch(x){ vdone=true; }
+  setTimeout(function(){ vdone=true; },1500);
+  (function wait(){ var b=document.body, el=Date.now()-t0; if(el>4000||(vdone&&b&&(b.classList.contains('sw-v78')||el>2500))){ show(); return; } setTimeout(wait,40); })();
+})();
+</script>
 <meta name="description" content="Ask once. Seven AI families argue it out. Only what survives gets through.">
 <style id="sw-fast-css">
 .smp-fu{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.smp-fu b{width:100%}.fu-q{border:1px solid rgba(127,230,255,.45);background:rgba(127,230,255,.08);color:inherit;border-radius:999px;padding:8px 14px;font:14px system-ui;cursor:pointer;text-align:left}
@@ -1933,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.24.3-no-question-placeholder-dec7';
+var VERSION='v7.24.4-clean-open-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -5952,7 +5965,7 @@ function flBeam(){ var go=$('swCbGo'), h=$('swHolo'); if(!go||!h||h.hidden) retu
   var x0=a.left+a.width/2, y0=a.top, x1=b.left+b.width/2, y1=b.top+b.height*.55, dx=x1-x0, dy=y1-y0, len=Math.sqrt(dx*dx+dy*dy), ang=Math.atan2(dy,dx)*180/Math.PI;
   var e=document.createElement('div'); e.className='fl-beam'; e.style.left=x0+'px'; e.style.top=y0+'px'; e.style.width=len+'px'; e.style.transform='rotate('+ang+'deg)'; document.body.appendChild(e); setTimeout(function(){ e.remove(); },900);
   setTimeout(function(){ flWave(1.4,true); flBuzz(25); },380); }
-function flBoot(){ if(sessionStorage.getItem('sw_booted')) return; try{ sessionStorage.setItem('sw_booted','1'); }catch(x){}
+function flBoot(){ return; /* v7.24.4: no logo intro on open */ if(sessionStorage.getItem('sw_booted')) return; try{ sessionStorage.setItem('sw_booted','1'); }catch(x){}
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var b=document.createElement('div'); b.id='swBoot'; b.innerHTML='<div class="bt-ring"></div><div class="bt-logo">SWITCH<b>AI</b></div><div class="bt-bar"><i></i></div>'; document.body.appendChild(b);
   var once=function(){ SFX.boot(); document.removeEventListener('pointerdown',once,true); }; document.addEventListener('pointerdown',once,true);
