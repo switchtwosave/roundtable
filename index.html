@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.24.5-seat-mode-label-dec7';
+var VERSION='v7.24.6-no-qbar-no-ticker-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7292,6 +7292,9 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-m .s3-chat{white-space:normal}
 #swVerTag{position:fixed;right:6px;bottom:calc(2px + env(safe-area-inset-bottom));z-index:2147482999;font:600 10px/1 system-ui,-apple-system,sans-serif;color:#9fb0c8;opacity:.7;pointer-events:none;letter-spacing:.02em}
 #swV78 .v8-exp.np-on .cap{color:#ffd27a}
+
+/* v7.24.6 (David): no question bar under Paid/Free/Auto and no LIVE ticker strip; the tiles take the space */
+#swV78 .v8-srch,#swV78 .v8-tick{display:none!important}
 </style>
 <script id="sw-v710">
 /* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
