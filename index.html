@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.24.6-no-qbar-no-ticker-dec7';
+var VERSION='v7.24.7-clean-chat-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6442,7 +6442,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
    '</div><i class="v8-pwr"></i></section>'+
    '<section class="v8-bz v8-tbl" aria-label="The round table"><button type="button" class="v8-fsx" id="v8TblFsX" aria-label="Exit full screen">Exit full screen &#10005;</button><div class="v8-in"><video class="v8-scv" id="v8Scv" muted loop playsinline aria-hidden="true" tabindex="-1"></video><svg id="v8Tbl" viewBox="0 0 340 205" preserveAspectRatio="xMidYMax meet" role="img" aria-label="The seven AIs at the table"></svg></div></section>'+
    '<section class="v8-bz v8-cht" aria-label="You and the Oracle"><div class="v8-in">'+
-     '<div class="v8-qh"><span class="v8-ql">QUESTION</span><span class="v8-qt" id="v8Qt"></span><button type="button" class="v8-qr" id="v8Qr"></button><button type="button" class="v8-tbt" id="v8TblT" hidden>Show table</button></div>'+
+     '<div class="v8-qh"><button type="button" class="v8-conn" id="v8Conn" aria-label="Connect the AIs (OpenRouter)" title="Connect the AIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 7V3h-2v4h-4V3H8v4H7a1 1 0 0 0-1 1v4a6 6 0 0 0 5 5.9V22h2v-4.1a6 6 0 0 0 5-5.9V8a1 1 0 0 0-1-1z"/></svg></button><span class="v8-ql">QUESTION</span><span class="v8-qt" id="v8Qt"></span><button type="button" class="v8-qr" id="v8Qr"></button><button type="button" class="v8-tbt" id="v8TblT" hidden>Show table</button></div>'+
      '<div class="v8-log" id="v8Log" aria-live="polite"><div class="v8-who"><i></i>You and the Oracle</div><div id="v8Msgs" style="display:flex;flex-direction:column;gap:7px"></div></div>'+
      '<div class="v8-bg" id="v8Bg" hidden><i aria-hidden="true"></i><span>7 AIs still working</span></div>'+
      '<div class="v8-tier" id="v8Tier" hidden><div class="v8-setpk"><span>Who answers</span><select class="v8-pick" id="v8Pick" aria-label="Who answers"><option value="chat">1 AI</option><option value="table">7 AIs</option></select></div><div class="v8-tierin" id="v8TierIn" hidden></div></div><div class="v8-cmp"><button type="button" class="v8-gear" id="v8Gear" aria-label="Settings: who answers, paid or free, how many AIs" aria-expanded="false" aria-controls="v8Tier"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>'+
@@ -6450,6 +6450,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
        '<button type="button" class="v8-stop" id="v8Stop" hidden>Stop</button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span>Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
+  $('v8Conn').addEventListener('click',function(){ var s=$('swSign'); if(s) s.click(); }); setInterval(connPaint,800); setTimeout(connPaint,50); (function(){ var t=$('v8Tx'); if(!t) return; var fit=function(){ var w=t.clientWidth; if(!w) return; var p=w>=230?'Type your question here…':(w>=150?'Ask a question…':'Ask…'); t.dataset.ph=p; if(t.placeholder!==p) t.placeholder=p; }; window.addEventListener('resize',fit); try{ new ResizeObserver(fit).observe(t); }catch(x){} setInterval(fit,1500); setTimeout(fit,100); })();
   $('v8TblT').addEventListener('click',function(){ if(V.big||tblWanted()){ var tw=tblWanted(); V.big=false; setLay(tw?0:V.lay); V.tblForce=true; } else V.tblForce=!V.tblForce; tblFold(); });
   d.querySelector('.v8-lay').addEventListener('click',function(e){ if(!e.target.closest('.v8-vw')) return; e.stopPropagation(); viewPop(); });
   $('v8ViewPop').addEventListener('click',function(e){ var b=e.target.closest('.v8-vo'); if(!b) return; e.stopPropagation(); var l=b.dataset.l; try{ NEWS.man=Date.now(); newsPill(); }catch(x){} if(l==='big'){ V.big=!V.big; setLay(V.lay); } else { l=+l; if(l===1) V.tab='video'; setLay(l); } viewPop(false); });
@@ -6863,7 +6864,8 @@ function paintMsgs(){ var box=$('v8Msgs'); if(!box) return; var lastO=-1; V.msgs
   box.innerHTML=V.msgs.map(function(m,i){ return '<div class="v8-m '+m.who+(i===lastO&&i===V.msgs.length-1?' last':'')+'"'+(m.col?' style="--c:'+esc(m.col)+'"':'')+'>'+(m.html||(m.full!=null?aiHtml(m):esc(m.text)))+(m.chips?'<div>'+m.chips.map(function(c){ return '<button type="button" class="v8-chip" data-act="'+esc(c.act)+'">'+esc(c.label)+'</button>'; }).join('')+'</div>':'')+'</div>'; }).join(''); }
 function scrollChat(force){ var l=$('v8Log'); if(!l) return; var near=l.scrollHeight-l.scrollTop-l.clientHeight<140; if(force||near) setTimeout(function(){ l.scrollTop=l.scrollHeight; },30); }
 function signedIn(){ var s=$('swSign'); return !!(s&&s.classList.contains('ok')); }
-function hello(){ if(V.msgs.length||signedIn()) return; addMsg('o','Sign in with OpenRouter so the AIs can answer.',[{act:'sign',label:'Sign in with OpenRouter'}]); } /* v7.23: no greeting line */
+function hello(){ return; /* v7.24.7: the connect icon in the chat header replaces the sign-in bubble */ }
+function connPaint(){ var b=$('v8Conn'); if(!b) return; var on=signedIn(); b.classList.toggle('on',on); b.setAttribute('aria-label',on?'AIs connected (OpenRouter)':'Connect the AIs (OpenRouter)'); b.title=on?'AIs connected':'Connect the AIs'; var n=V.msgs.length; V.msgs=V.msgs.filter(function(m){ return !(m.who==='o'&&/^Sign in with OpenRouter so the AIs can answer/.test(m.text||'')); }); if(V.msgs.length!==n) paintMsgs(); } /* v7.23: no greeting line */
 function runLog(run){ if(!run) return ''; var L=[], E=window.SwitchEngine||{};
   L.push('Switch AI Oracle '+(E.VERSION||'')+' run log'); L.push('Question: '+run.q);
   var J=run.judged||(run.final&&run.final.judged)||{};
@@ -6896,7 +6898,7 @@ function sideStage(t){ addMsg('u',t); var m={who:'o',text:'Claude is answering�
     function(e){ m.text='Claude could not answer just now. Try again.'; m.html=null; paintMsgs(); }); }
 function paintBg(){ var b=$('v8Bg'), tx=$('v8Tx'); if(!b) return; var r=curRun(), on=running(r); b.hidden=!on;
   if(on){ var n=(r.seats&&r.seats.length)||7; b.querySelector('span').textContent=n+' AIs still working. Ask Claude anything meanwhile.'; }
-  if(tx&&tx.placeholder!=='Type your question here…') tx.placeholder='Type your question here…'; }
+  var want=(tx&&tx.dataset.ph)||'Type your question here…'; if(tx&&tx.placeholder!==want) tx.placeholder=want; }
 function mic(){ var m=$('swCbMic'); if(!m||m.disabled){ addMsg('o','Talking to me needs Google Chrome or Safari with the microphone allowed. You can type instead.'); return; } m.click(); V.recOn=true; V.recT=Date.now(); }
 function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=st.hidden; var p=$('swPick'), vp=$('v8Pick'); if(p&&vp&&vp.value!==p.value) vp.value=p.value;
   var m=$('swCbMic'), g=$('v8Go'); var rec=!!(m&&(m.classList.contains('on')||m.classList.contains('rec')||m.getAttribute('aria-pressed')==='true'));
@@ -7042,7 +7044,7 @@ function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; ba
   document.addEventListener('click',function(e){ if(!bar.dataset.open) return; var pop=$('v8WhoPop'); if(pop&&pop.contains(e.target)) return; delete bar.dataset.open; bar.dataset.sig=''; tierRow(); });
   var pk=$('v8Pick'); if(pk) pk.addEventListener('change',function(){ bar.dataset.sig=''; setTimeout(tierRow,30); });
   var sb=$('v8SrchBox'); if(sb) sb.addEventListener('click',function(){ sb.classList.toggle('open'); });
-  var tx=$('v8Tx'); if(tx){ var grow=function(){ tx.style.height='auto'; tx.style.height=Math.min(160,Math.max(54,tx.scrollHeight))+'px'; }; tx.addEventListener('input',grow); setInterval(function(){ if(!tx.value&&tx.style.height&&tx.style.height!=='54px') tx.style.height='54px'; },800); }
+  var tx=$('v8Tx'); if(tx){ var grow=function(){ tx.style.height='auto'; tx.style.height=Math.min(120,Math.max(40,tx.scrollHeight))+'px'; }; tx.addEventListener('input',grow); setInterval(function(){ if(!tx.value&&tx.style.height&&tx.style.height!=='40px') tx.style.height='40px'; },800); }
   setInterval(tierRow,1500); if(window.SW_TIER&&window.SW_TIER.mode()==='free') window.SW_TIER.load(); tierRow(); }
 var tierBoot=setInterval(function(){ if($('v8TierBar')){ clearInterval(tierBoot); tierInit(); } },500);
 window.SW_V78={start:start, ev:ev, fin:fin, tier:function(){ var el=$('v8TierBar'); if(el) el.dataset.sig=''; tierRow(); }, say:function(t){ addMsg('o',t); }, user:function(t){ addMsg('u',t); }};
@@ -7295,6 +7297,21 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 
 /* v7.24.6 (David): no question bar under Paid/Free/Auto and no LIVE ticker strip; the tiles take the space */
 #swV78 .v8-srch,#swV78 .v8-tick{display:none!important}
+
+/* v7.24.7 (David: "Clean this all up ... a simple connect icon is enough"): no header line, one slim input row, connect icon */
+#swV78 .v8-who{display:none!important}
+#swV78 .v8-qh{justify-content:flex-end}
+#swV78 .v8-qh .v8-conn{margin-right:auto;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,190,80,.6);background:#2a1f0d;color:#ffc35a;display:grid;place-items:center;padding:0;cursor:pointer}
+#swV78 .v8-qh .v8-conn svg{width:17px;height:17px}
+#swV78 .v8-qh .v8-conn.on{border-color:rgba(16,185,129,.55);background:#0c2a22;color:#34d399}
+#swV78 .v8-cmp{flex-wrap:nowrap!important;align-items:flex-end!important;gap:6px!important;padding:5px!important;margin:3px 6px 6px!important;border-radius:22px!important}
+#swV78 .v8-cmp .v8-tx{flex:1 1 auto!important;min-width:0!important;min-height:40px!important;max-height:120px!important;padding:9px 12px!important;font-size:16px!important;line-height:1.35!important;border-radius:18px!important;border-width:1px!important}
+#swV78 .v8-cmp .v8-mic{width:40px!important;height:40px!important;min-width:40px!important;align-self:flex-end!important;margin:0!important}
+#swV78 .v8-cmp .v8-mic svg{width:20px!important;height:20px!important}
+#swV78 .v8-cmp .v8-send{margin:0!important;align-self:flex-end!important;width:40px;height:40px!important;min-width:40px;padding:0!important;justify-content:center;border-radius:50%!important}
+#swV78 .v8-cmp .v8-send span{display:none}
+#swV78 .v8-cmp .v8-live{height:40px!important;min-width:0!important;padding:0 10px!important;margin:0!important;align-self:flex-end!important;border-radius:20px!important;font-size:13.5px!important}
+#swV78 .v8-cmp .v8-stop{height:40px!important;align-self:flex-end!important}
 </style>
 <script id="sw-v710">
 /* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
