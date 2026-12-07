@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.19.0-onerow-media-dec7';
+var VERSION='v7.20.0-claude-front-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6686,31 +6686,32 @@ function gem(x,y,col,i,dim,think,hot,now,key){ var id='v8gm'+i, kind=GEM_BY[key]
   if(!rm){ for(var k=0;k<3;k++){ var a=(now/(1400+k*500)+k*2.1)%6.283, rr=10+k*1.6; o+='<circle cx="'+(x+Math.cos(a)*rr).toFixed(1)+'" cy="'+(cy-1+Math.sin(a)*rr*.45).toFixed(1)+'" r="'+(hot?.9:.6)+'" fill="#fff" opacity="'+(hot?.9:.55)+'"/>'; } }
   return o+'</g>'; }
 /* v7.16 flat table: each AI is a plain disc with its logo; no crystals, no glow clouds */
-function seatDot(x,y,col,i,dim,think,hot,key,mono){ var id='v8sd'+i, cy=y-4, r=hot?11:10, lg=gemLogo(key), o='<g class="v8-seat'+(hot?' hot':'')+'" opacity="'+(dim?.35:1)+'">';
+function seatDot(x,y,col,i,dim,think,hot,key,mono){ var id='v8sd'+i, cy=y-4, r=hot?15:14, lg=gemLogo(key), o='<g class="v8-seat'+(hot?' hot':'')+'" opacity="'+(dim?.35:1)+'">';
   if(hot) o+='<circle cx="'+x+'" cy="'+cy+'" r="'+(r+5)+'" fill="'+col+'" opacity=".22"/>';
   if(think) o+='<circle class="v8-gemr" cx="'+x+'" cy="'+cy+'" r="'+(r+3)+'" fill="none" stroke="'+col+'" stroke-width="1" stroke-dasharray="3 3"/>';
   o+='<circle cx="'+x+'" cy="'+cy+'" r="'+r+'" fill="#0b1118" stroke="'+col+'" stroke-width="'+(hot?2:1.4)+'"/>';
-  if(lg) o+='<clipPath id="'+id+'c"><circle cx="'+x+'" cy="'+cy+'" r="'+(r-3)+'"/></clipPath><image href="'+lg+'" x="'+(x-r+3)+'" y="'+(cy-r+3)+'" width="'+(2*r-6)+'" height="'+(2*r-6)+'" clip-path="url(#'+id+'c)" preserveAspectRatio="xMidYMid slice"/>';
-  else o+='<text x="'+x+'" y="'+(cy+3)+'" text-anchor="middle" style="font:800 8px system-ui,-apple-system,sans-serif;fill:'+col+';stroke:none">'+esc(mono)+'</text>';
+  if(lg) o+='<clipPath id="'+id+'c"><circle cx="'+x+'" cy="'+cy+'" r="'+(r-2)+'"/></clipPath><image href="'+lg+'" x="'+(x-r+2)+'" y="'+(cy-r+2)+'" width="'+(2*r-4)+'" height="'+(2*r-4)+'" clip-path="url(#'+id+'c)" preserveAspectRatio="xMidYMid slice"/>';
+  else o+='<text x="'+x+'" y="'+(cy+3)+'" text-anchor="middle" style="font:800 10px system-ui,-apple-system,sans-serif;fill:'+col+';stroke:none">'+esc(mono)+'</text>';
   return o+'</g>'; }
 function flatPaint(g,now,L){ var run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], t=(now-HO.t0)/1000;
-  // light pad on the table and a soft beam; the map floats above it, facing you
-  var cx=L.cx, py=L.cy, rise=Math.max(18,Math.min((L.yN-L.yF)*.55,(py-L.yF-8)/1.42)), my=py-rise, rx=Math.min(60,L.wF*.6), ry=Math.max(10,rise*.42);
-  o.push('<ellipse cx="'+f2(cx)+'" cy="'+f2(py)+'" rx="34" ry="8" fill="url(#v8pad)" opacity=".85"/>');
-  o.push('<path d="M'+f2(cx-30)+' '+f2(py)+' L'+f2(cx-rx*.9)+' '+f2(my)+' L'+f2(cx+rx*.9)+' '+f2(my)+' L'+f2(cx+30)+' '+f2(py)+' Z" fill="url(#v8beam)" opacity=".55"/>');
-  var nodes={}, map=[];
-  seats.forEach(function(x,i){ var a=-Math.PI/2+i*Math.PI*2/n, k=x.s.key; nodes[k]={x:cx+Math.cos(a)*rx, y:my+Math.sin(a)*ry, col:seatColor(k,x.i), lg:gemLogo(k), dead:x.s.alive===false, mono:(x.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2), i:x.i}; map.push({s:x.s,i:x.i,p:{x:nodes[k].x,y:nodes[k].y+6}}); });
-  // spokes to the question in the middle
-  Object.keys(nodes).forEach(function(k){ var nd=nodes[k]; o.push('<line x1="'+f2(nd.x)+'" y1="'+f2(nd.y)+'" x2="'+f2(cx)+'" y2="'+f2(my)+'" stroke="'+nd.col+'" stroke-width=".5" opacity=".22"/>'); });
-  o.push('<circle cx="'+f2(cx)+'" cy="'+f2(my)+'" r="7" fill="#0b1118" stroke="#ffd98a" stroke-width="1"/><text x="'+f2(cx)+'" y="'+f2(my+3)+'" text-anchor="middle" style="font:800 8px system-ui,-apple-system,sans-serif;fill:#ffd98a;stroke:none">?</text>');
+  // v7.20: nothing on the table but the mind map floating above it. Claude (front) hands tasks to the others; arrows show who answers whom.
+  var cx=L.cx, py=L.cy, rise=Math.max(20,Math.min((L.yN-L.yF)*.5,(py-L.yF-6)/1.3)), my=py-rise, rx=Math.min(58,L.wF*.62), ry=Math.max(14,Math.min(rise*.7,30)), busy=running(run), RING=['claude','gemini','perplexity','chatgpt','deepseek','meta','grok'];
+  var nodes={}, map=[], hub=null;
+  seats.forEach(function(x){ var k=x.s.key, ri=RING.indexOf(k), a=Math.PI/2+(ri<0?x.i:ri)*Math.PI*2/7, sy=Math.sin(a); nodes[k]={x:cx+Math.cos(a)*rx, y:my+sy*ry+(rm?0:Math.sin(t*1.3+x.i)*1.2), d:(sy+1)/2, col:seatColor(k,x.i), lg:gemLogo(k), dead:x.s.alive===false, mono:(x.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2), i:x.i}; if(k==='claude') hub=nodes[k]; map.push({s:x.s,i:x.i,p:{x:nodes[k].x,y:nodes[k].y+6}}); });
+  if(!hub){ var ks=Object.keys(nodes); hub=ks.length?nodes[ks[0]]:null; }
+  // task lines from Claude to each AI, with a dot running out while they work
+  if(hub) Object.keys(nodes).forEach(function(k,j){ var nd=nodes[k]; if(nd===hub) return;
+    o.push('<line x1="'+f2(hub.x)+'" y1="'+f2(hub.y)+'" x2="'+f2(nd.x)+'" y2="'+f2(nd.y)+'" stroke="'+nd.col+'" stroke-width="'+(busy?1:.8)+'" opacity="'+(busy?.55:.35)+'"/>');
+    if(busy&&!rm){ var u=((t*.55+j*.17)%1); o.push('<circle cx="'+f2(hub.x+(nd.x-hub.x)*u)+'" cy="'+f2(hub.y+(nd.y-hub.y)*u)+'" r="1.8" fill="#fff" opacity="'+f2(.9*(1-u*.6))+'"/>'); } });
   // who answers whom
   V.hand.filter(function(h){ return h.k!=='ask'&&now-h.t<12000; }).slice(-8).forEach(function(h){ var a=nodes[h.a], b=nodes[h.b]; if(!a||!b||h.a===h.b) return;
-    var fade=Math.max(.15,1-(now-h.t)/12000), col=HO_C[h.k]||'#ffcf5c', dx=b.x-a.x, dy=b.y-a.y, d=Math.sqrt(dx*dx+dy*dy)||1, ux=dx/d, uy=dy/d;
-    o.push('<line x1="'+f2(a.x+ux*8)+'" y1="'+f2(a.y+uy*8)+'" x2="'+f2(b.x-ux*9)+'" y2="'+f2(b.y-uy*9)+'" stroke="'+col+'" stroke-width="1.3" opacity="'+f2(.9*fade)+'" marker-end="url(#v8ar)"/>'); });
+    var fade=Math.max(.15,1-(now-h.t)/12000), col=HO_C[h.k]||'#ffcf5c', mx=(a.x+b.x)/2, mY=(a.y+b.y)/2-14, d='M'+f2(a.x)+' '+f2(a.y)+' Q'+f2(mx)+' '+f2(mY)+' '+f2(b.x)+' '+f2(b.y);
+    o.push('<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.5" opacity="'+f2(.9*fade)+'" marker-end="url(#v8ar)"/>'); });
   o.push('<defs><marker id="v8ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>');
-  Object.keys(nodes).forEach(function(k){ var nd=nodes[k], hot=V.last===k&&now-V.lastAt<3500, r=hot?7:6;
-    o.push('<g opacity="'+(nd.dead?.35:1)+'">'+(hot?'<circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+(r+4)+'" fill="'+nd.col+'" opacity=".25"/>':'')+'<circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+r+'" fill="#0b1118" stroke="'+nd.col+'" stroke-width="1.2"/>'+
-      (nd.lg?'<clipPath id="v8mc'+nd.i+'"><circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+(r-2)+'"/></clipPath><image href="'+nd.lg+'" x="'+f2(nd.x-r+2)+'" y="'+f2(nd.y-r+2)+'" width="'+(2*r-4)+'" height="'+(2*r-4)+'" clip-path="url(#v8mc'+nd.i+')" preserveAspectRatio="xMidYMid slice"/>':'<text x="'+f2(nd.x)+'" y="'+f2(nd.y+2)+'" text-anchor="middle" style="font:800 5px system-ui;fill:'+nd.col+';stroke:none">'+esc(nd.mono)+'</text>')+'</g>'); });
+  // nodes back to front, the near ones bigger, so the map reads as 3D
+  Object.keys(nodes).sort(function(a,b){ return nodes[a].d-nodes[b].d; }).forEach(function(k){ var nd=nodes[k], hot=V.last===k&&now-V.lastAt<3500, r=(nd===hub?10:7)+nd.d*2+(hot?1:0);
+    o.push('<g opacity="'+(nd.dead?.35:1)+'">'+(hot||(nd===hub&&busy)?'<circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+f2(r+4)+'" fill="'+nd.col+'" opacity=".25"/>':'')+'<circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+f2(r)+'" fill="#0b1118" stroke="'+nd.col+'" stroke-width="1.3"/>'+
+      (nd.lg?'<clipPath id="v8mc'+nd.i+'"><circle cx="'+f2(nd.x)+'" cy="'+f2(nd.y)+'" r="'+f2(r-1.5)+'"/></clipPath><image href="'+nd.lg+'" x="'+f2(nd.x-r+1.5)+'" y="'+f2(nd.y-r+1.5)+'" width="'+f2(2*r-3)+'" height="'+f2(2*r-3)+'" clip-path="url(#v8mc'+nd.i+')" preserveAspectRatio="xMidYMid slice"/>':'<text x="'+f2(nd.x)+'" y="'+f2(nd.y+2.5)+'" text-anchor="middle" style="font:800 7px system-ui;fill:'+nd.col+';stroke:none">'+esc(nd.mono)+'</text>')+'</g>'); });
   try{ tblAsk(o,now,L,map,run,f2,rm); }catch(x){}
   g.innerHTML=o.join(''); }
 function person(x,y,col,mono,dim,think,hot){ var o='<g opacity="'+(dim?.35:1)+'">';
@@ -6722,11 +6723,11 @@ function person(x,y,col,mono,dim,think,hot){ var o='<g opacity="'+(dim?.35:1)+'"
 /* v7.17: a real tabletop seen in perspective. Far edge narrower than the near edge, a front lip and a soft shadow. Seats sit on the rim; the near side stays open toward you. */
 function tblLayout(svg){ var VH=205; try{ var b=svg.getBoundingClientRect(); if(b.width>40&&b.height>40) VH=Math.max(170,Math.min(320,Math.round(340*b.height/b.width))); }catch(x){}
   if(svg.getAttribute('viewBox')!=='0 0 340 '+VH) svg.setAttribute('viewBox','0 0 340 '+VH);
-  var T=13, PW=58, yF=Math.round(Math.max(56,VH*.36)), yN=VH-26, wF=86, wN=150, lip=7;
+  var T=13, PW=58, yF=Math.round(Math.max(60,VH*.34)), yN=VH-46, wF=92, wN=148, lip=7;
   var at=function(u,v){ var w=wF+(wN-wF)*v; return {x:170+u*w, y:yF+(yN-yF)*v, s:.82+.28*v}; };
-  var spots=[[-1,.5],[-1,.93],[-1,.07],[0,0],[1,.07],[1,.5],[1,.93]]; // v7.18: Claude alone at the head; Gemini and Grok beside Claude, three down each side
-  for(var i=0;i<7;i++){ var p=PLACE[i], sp=spots[i], q=at(sp[0],sp[1]), side=sp[1]>0, px=Math.round(q.x+(side?sp[0]*2:0)), py=Math.round(side?q.y:q.y-13);
-    px=Math.max(PW/2+2,Math.min(340-PW/2-2,px)); p.x=px; p.y=py; p.sc=q.s; p.px=px-PW/2; p.py=side?py+8:py-28; p.lx=px; p.ly=p.py+T/2+3.4; p.a='middle'; }
+  var spots=[[-1,.4],[-1,0],[-1,1],[0,1],[1,1],[1,.4],[1,0]]; // v7.20: Claude front and center (the orchestrator); Gemini and Grok beside him, three down each side
+  for(var i=0;i<7;i++){ var p=PLACE[i], sp=spots[i], q=at(sp[0],sp[1]), front=sp[0]===0, px=Math.round(q.x+(front?0:sp[0]*2)), py=Math.round(front?q.y+3:q.y);
+    px=Math.max(PW/2+2,Math.min(340-PW/2-2,px)); p.x=px; p.y=py; p.sc=front?1.1:q.s; p.px=px-PW/2; p.py=sp[1]===0?py-31:py+(front?15:13); p.lx=px; p.ly=p.py+T/2+3.4; p.a='middle'; }
   var c=at(0,.55);
   return {VH:VH, top:yF, yb:yN, yF:yF, yN:yN, wF:wF, wN:wN, lip:lip, T:T, PW:PW, at:at, cx:c.x, cy:c.y}; }
 function floor3d(L){ var vx=170, vy=Math.round(L.yF-(L.yF-L.top)/(1-L.ST)), g='<g stroke="#5fc8ff" stroke-width=".45" fill="none" opacity=".1">';
@@ -6754,7 +6755,6 @@ function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg),
   o.push('<path d="'+top+'" fill="url(#v8shine)"/>');
   // inlay ring a little inside the rim, so the surface reads as flat and tilted away
   var ins=function(u,v){ var q=L.at(u,v); return f(q.x)+' '+f(q.y); };
-  o.push('<path d="M'+ins(-.86,.1)+' L'+ins(.86,.1)+' L'+ins(.86,.92)+' L'+ins(-.86,.92)+' Z" fill="none" stroke="#7fe3ff" stroke-opacity=".14" stroke-width=".7"/>');
   o.push('<path d="M'+(xN0+3)+' '+(yN-1)+' L'+(xN1-3)+' '+(yN-1)+'" stroke="#e6f6ff" stroke-opacity=".28" stroke-width=".9"/>');
   // the mind map rising out of the middle (painted by holoPaint)
   o.push('<g id="v8holo"></g>');
@@ -7014,8 +7014,8 @@ function E_SEATS_LIST(){ try{ return SwitchEngine.SEATS; }catch(x){ return []; }
 function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; bar.dataset.on='1';
   var setPick=function(v){ var pk=$('v8Pick'); if(pk&&pk.value!==v){ pk.value=v; pk.dispatchEvent(new Event('change',{bubbles:true})); } };
   var onTap=function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b) return; e.stopPropagation(); var T=window.SW_TIER;
-    if(b.dataset.tier){ if(T) T.set(b.dataset.tier,0); }
-    else if(b.dataset.n){ var k=+b.dataset.n; if(k===1) setPick('chat'); else { if(T) T.set(0,k); setPick('table'); } }
+    if(b.dataset.tier){ if(T) T.set(b.dataset.tier,0); bar.dataset.open='1'; }
+    else if(b.dataset.n){ var k=+b.dataset.n; if(k===1) setPick('chat'); else { if(T) T.set(0,k); setPick('table'); } delete bar.dataset.open; }
     else if(b.dataset.who){ if(bar.dataset.open) delete bar.dataset.open; else bar.dataset.open='1'; }
     bar.dataset.sig=''; tierRow(); };
   bar.addEventListener('click',onTap); var sgEl=$('v8TierSeg'); if(sgEl) sgEl.addEventListener('click',onTap); var popEl=$('v8WhoPop'); if(popEl) popEl.addEventListener('click',onTap);
