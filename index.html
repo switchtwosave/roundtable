@@ -1933,7 +1933,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.22.0-views-fullscreen-dec7';
+var VERSION='v7.22.1-live-clean-audio-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -4065,8 +4065,8 @@ function vxUnlock(){ if(VX.unlocked||!window.speechSynthesis) return; VX.unlocke
 function vxSpeak(text, who, done){
   var fin=false, t=0, end=function(){ if(fin) return; fin=true; clearTimeout(t); VX.cur=null; try{ var g=$('swGuide'); if(g) g.classList.remove('say'); }catch(x){} done(); };
   VX.cur={end:end};
-  if(window.SW_SPEAK){ try{ window.SW_SPEAK(text,who); }catch(e){} t=setTimeout(end,30); return; }
-  var ss=window.speechSynthesis; if(!ss||GUIDE.muted){ t=setTimeout(end, Math.max(2600, String(text).length*58)); return; }
+  if(window.SW_SPEAK&&!window.SW_LIVE){ try{ window.SW_SPEAK(text,who); }catch(e){} t=setTimeout(end,30); return; }
+  var ss=window.speechSynthesis; if(!ss||GUIDE.muted||window.SW_LIVE){ t=setTimeout(end, Math.max(2600, String(text).length*58)); return; }
   var p=vxPick(who), u=new SpeechSynthesisUtterance(text); if(p.voice){ u.voice=p.voice; u.lang=p.voice.lang; } else u.lang='en-US'; u.pitch=p.pitch; u.rate=p.rate;
   u.onend=end; u.onerror=end; u.onboundary=function(){ var g=$('swGuide'); if(g){ g.classList.remove('say'); void g.offsetWidth; g.classList.add('say'); } };
   t=setTimeout(end, Math.max(4000, String(text).length*95)+3000);
@@ -5913,7 +5913,7 @@ function stgExplainer(){ var src=(typeof INTRO_VIDEO!=='undefined')&&INTRO_VIDEO
   function close(){ try{ m.querySelector('video').pause(); }catch(x){} m.remove(); } m.querySelector('button').addEventListener('click',close); m.addEventListener('click',function(e){ if(e.target===m) close(); }); }
 var FEEL={mute:false,ac:null,down:null,av:0,tx:0,ty:0,cx:0,cy:0,lastScene:'',lift:null};
 try{ FEEL.mute=localStorage.getItem('sw_sfx')==='off'; }catch(x){}
-function flAudio(){ if(FEEL.mute) return null; try{ if(!FEEL.ac){ var A=window.AudioContext||window.webkitAudioContext; if(!A) return null; FEEL.ac=new A(); } if(FEEL.ac.state==='suspended') FEEL.ac.resume(); return FEEL.ac; }catch(x){ return null; } }
+function flAudio(){ if(FEEL.mute||window.SW_LIVE) return null; try{ if(!FEEL.ac){ var A=window.AudioContext||window.webkitAudioContext; if(!A) return null; FEEL.ac=new A(); } if(FEEL.ac.state==='suspended') FEEL.ac.resume(); return FEEL.ac; }catch(x){ return null; } }
 function flTone(f0,f1,dur,vol,type,delay){ var ac=flAudio(); if(!ac) return; var t=ac.currentTime+(delay||0), o=ac.createOscillator(), g=ac.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+.05); }
 function flNoise(dur,vol,f0,f1){ var ac=flAudio(); if(!ac) return; var t=ac.currentTime, n=Math.floor(ac.sampleRate*dur), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0); for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
@@ -6969,7 +6969,7 @@ function newsCut(k){ if(!k||!newsMine()||k===NEWS.cur) return; var run=curRun();
   setLay(S[0]); var s=document.querySelector('#v8Body select.v8-p1'); if(s) s.value=V.tab; }
 function newsMon(){ return document.querySelector('#swV78 section.v8-mon>.v8-in'); }
 var NAC=null;
-function newsAc(){ try{ if(localStorage.getItem('sw_sfx')==='off') return null; }catch(x){} try{ if(!NAC){ var A=window.AudioContext||window.webkitAudioContext; if(!A) return null; NAC=new A(); } if(NAC.state==='suspended') NAC.resume(); return NAC; }catch(x){ return null; } }
+function newsAc(){ if(window.SW_LIVE) return null; try{ if(localStorage.getItem('sw_sfx')==='off') return null; }catch(x){} try{ if(!NAC){ var A=window.AudioContext||window.webkitAudioContext; if(!A) return null; NAC=new A(); } if(NAC.state==='suspended') NAC.resume(); return NAC; }catch(x){ return null; } }
 function newsTone(ac,f0,f1,dur,vol,type,dl){ var t=ac.currentTime+(dl||0), o=ac.createOscillator(), g=ac.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.05); }
 function newsSting(k){ var ac=newsAc(); if(!ac) return; try{ if(k==='clash'){ newsTone(ac,196,0,.24,.07,'sawtooth'); newsTone(ac,185,0,.32,.06,'square',.06); newsTone(ac,98,0,.5,.09,'sine'); }
@@ -7100,11 +7100,16 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   function paint(){ var el=b(); if(!el) return; el.dataset.st=L.st; el.setAttribute('aria-pressed',L.st==='live'?'true':'false');
     el.querySelector('span').textContent=L.st==='idle'?'Live':(L.st==='conn'?'Wait':'End');
     el.setAttribute('aria-label',L.st==='idle'?'Start a live voice chat with the Oracle':'End the live voice chat'); }
-  function done(){ L.c=null; L.st='idle'; var el=b(); if(el) el.dataset.sp=''; paint(); }
-  async function start(){ L.st='conn'; paint();
+  function quiet(on){ window.SW_LIVE=!!on; if(!on) return; /* v7.22.1: nothing else makes sound while Sarah talks (effects sounded like static) */
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(x){}
+    try{ if(typeof GUIDE!=='undefined'&&GUIDE.audio&&GUIDE.audio.stop) GUIDE.audio.stop(); }catch(x){}
+    try{ if(typeof FEEL!=='undefined'&&FEEL.ac&&FEEL.ac.state==='running') FEEL.ac.suspend(); }catch(x){}
+    try{ if(typeof NAC!=='undefined'&&NAC&&NAC.state==='running') NAC.suspend(); }catch(x){} }
+  function done(){ quiet(false); L.c=null; L.st='idle'; var el=b(); if(el) el.dataset.sp=''; paint(); }
+  async function start(){ L.st='conn'; paint(); quiet(true);
     try{ var s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(function(t){ t.stop(); }); }
     catch(x){ done(); say('I need your microphone for a live chat. Allow it in your browser and tap Live again.'); return; }
-    try{ var mod=await import('https://esm.sh/@elevenlabs/client'); var C=mod.Conversation||(mod.default&&mod.default.Conversation);
+    try{ var mod=await import('https://esm.sh/@elevenlabs/client@1.39.2'); var C=mod.Conversation||(mod.default&&mod.default.Conversation);
       L.c=await C.startSession({ agentId:AG, connectionType:'websocket',
         onConnect:function(){ L.st='live'; paint(); },
         onDisconnect:function(){ if(L.st!=='idle') say('Live chat ended.'); done(); },
