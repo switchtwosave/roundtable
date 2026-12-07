@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.25.0-fast-chat-squares-dec7';
+var VERSION='v7.25.1-voice-lips-dec7';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7177,7 +7177,19 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script id="sw-v721-live">
 /* v7.21: live voice chat with the Oracle host (ElevenLabs agent: Claude Sonnet 5.5 brain, Sarah voice).
    Limits live on the agent itself: this site only, 1 chat at a time, 15 a day, 3 minutes each. */
-(function(){ var AG='agent_2201m990ppdvftvaentjzrxmv603', L={c:null,st:'idle'};
+/* v7.25.1 (David: "the voice is still crackling ... she's not moving her lips"):
+   crackle = websocket mode plays each 24 kHz chunk the moment it lands, with no jitter buffer (late chunk = gap = click; per-chunk resampling clicks too).
+   WebRTC mode gets a real jitter buffer and packet-loss concealment. Lips = her talking clip fades in, muted and looping, while her voice is actually sounding. */
+var LIPS=window.SW_LIPS={v:null,on:false,off:0,
+  el:function(){ var v=LIPS.v; if(!v){ v=document.createElement('video'); v.className='v8-lips'; v.muted=true; v.defaultMuted=true; v.setAttribute('muted',''); v.loop=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.setAttribute('aria-hidden','true'); v.src='host-talk.mp4?v=7142'; LIPS.v=v; } return v; },
+  place:function(){ var t=document.getElementById('v8Exp'), v=LIPS.el(); if(t&&v.parentNode!==t){ var img=t.querySelector('img.v8-host'); if(img&&img.nextSibling) t.insertBefore(v,img.nextSibling); else t.appendChild(v); } if(t){ t.classList.toggle('lip-on',LIPS.on); var img2=t.querySelector('img.v8-host'); if(img2){ try{ v.style.transform=getComputedStyle(img2).transform; }catch(x){} } } },
+  set:function(on){ on=!!on; LIPS.place(); if(on===LIPS.on) return; LIPS.on=on; var v=LIPS.el(), t=document.getElementById('v8Exp'); if(t) t.classList.toggle('lip-on',on); clearTimeout(LIPS.off);
+    if(on){ try{ if(v.readyState>=1&&v.duration&&v.currentTime<0.05) v.currentTime=Math.random()*Math.max(0,v.duration-2); var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(x){} }
+    else LIPS.off=setTimeout(function(){ if(!LIPS.on) try{ v.pause(); }catch(x){} },300); } };
+setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); },150);
+(function(){ var AG='agent_2201m990ppdvftvaentjzrxmv603', L={c:null,st:'idle',gen:0,mode:'',volSeen:false,voiceAt:0,lt:0};
+  function lipTick(){ var v=0; try{ v=L.c&&L.c.getOutputVolume?(+L.c.getOutputVolume()||0):0; }catch(x){} if(v>0.012){ L.volSeen=true; L.voiceAt=Date.now(); }
+    LIPS.set(L.st==='live'&&L.mode==='speaking'&&(!L.volSeen||Date.now()-L.voiceAt<350)); }
   function b(){ return document.getElementById('v8Live'); }
   function say(t){ try{ window.SW_V78&&window.SW_V78.say(t); }catch(x){} }
   function me(t){ try{ window.SW_V78&&window.SW_V78.user&&window.SW_V78.user(t); }catch(x){} }
@@ -7189,17 +7201,21 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
     try{ if(typeof GUIDE!=='undefined'&&GUIDE.audio&&GUIDE.audio.stop) GUIDE.audio.stop(); }catch(x){}
     try{ if(typeof FEEL!=='undefined'&&FEEL.ac&&FEEL.ac.state==='running') FEEL.ac.suspend(); }catch(x){}
     try{ if(typeof NAC!=='undefined'&&NAC&&NAC.state==='running') NAC.suspend(); }catch(x){} }
-  function done(){ quiet(false); L.c=null; L.st='idle'; var el=b(); if(el) el.dataset.sp=''; paint(); }
+  function done(){ quiet(false); L.c=null; L.st='idle'; L.mode=''; clearInterval(L.lt); L.lt=0; LIPS.set(false); var el=b(); if(el) el.dataset.sp=''; paint(); }
   async function start(){ L.st='conn'; paint(); quiet(true);
     try{ var s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(function(t){ t.stop(); }); }
     catch(x){ done(); say('I need your microphone for a live chat. Allow it in your browser and tap Live again.'); return; }
     try{ var mod=await import('https://esm.sh/@elevenlabs/client@1.39.2'); var C=mod.Conversation||(mod.default&&mod.default.Conversation);
-      L.c=await C.startSession({ agentId:AG, connectionType:'websocket',
-        onConnect:function(){ L.st='live'; paint(); },
-        onDisconnect:function(){ if(L.st!=='idle') say('Live chat ended.'); done(); },
-        onError:function(e){ if(window.console) console.warn('live',e); },
-        onModeChange:function(m){ var el=b(); if(el) el.dataset.sp=(m&&m.mode==='speaking')?'1':''; },
-        onMessage:function(m){ if(!m) return; var who=m.source||m.role, t=m.message||m.text; if(!t) return; if(who==='user') me(t); else say(t); } });
+      try{ LIPS.el().load(); }catch(x){}
+      var mk=function(kind){ var g=++L.gen; return { agentId:AG, connectionType:kind,
+        onConnect:function(){ if(g!==L.gen) return; L.st='live'; paint(); },
+        onDisconnect:function(){ if(g!==L.gen) return; if(L.st!=='idle') say('Live chat ended.'); done(); },
+        onError:function(e){ if(window.console) console.warn('live',kind,e); },
+        onModeChange:function(m){ if(g!==L.gen) return; L.mode=(m&&m.mode)||''; var el=b(); if(el) el.dataset.sp=L.mode==='speaking'?'1':''; lipTick(); },
+        onMessage:function(m){ if(g!==L.gen||!m) return; var who=m.source||m.role, t=m.message||m.text; if(!t) return; if(who==='user') me(t); else say(t); } }; };
+      try{ L.c=await C.startSession(mk('webrtc')); L.kind='webrtc'; }
+      catch(e1){ if(window.console) console.warn('live webrtc failed, using websocket',e1); L.gen++; L.c=await C.startSession(mk('websocket')); L.kind='websocket'; }
+      L.volSeen=false; clearInterval(L.lt); L.lt=setInterval(lipTick,90); window.SW_LIVE_KIND=L.kind;
       L.st='live'; paint();
     }catch(x){ if(window.console) console.warn('live',x); done(); say('Live chat could not start right now. It allows one chat at a time and a few a day, so try again in a bit.'); } }
   async function stop(){ var c=L.c; L.st='idle'; paint(); try{ if(c) await c.endSession(); }catch(x){} done(); }
@@ -7410,6 +7426,10 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-cmp .v8-live[data-st="live"] i{background:#ff453a!important}
 #swV78 .v8-cmp .v8-send{width:34px!important;min-width:34px!important;height:34px!important;align-self:center!important;background:#0866ff!important;color:#fff!important}
 #swV78 .v8-cmp .v8-send:disabled{background:#3a3a3c!important;color:#8e8e93!important}
+
+/* v7.25.1: Sarah's lips. Her talking clip sits over the photo and fades in only while her voice is sounding */
+#swV78 .v8-exp video.v8-lips{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform-origin:50% 35%;opacity:0;transition:opacity .18s ease;pointer-events:none}
+#swV78 .v8-exp.lip-on video.v8-lips{opacity:1}
 </style>
 <script id="sw-v710">
 /* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
