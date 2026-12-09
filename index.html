@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.31.2-table-lower-dec8';
+var VERSION='v7.32.0-glass-table-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6731,7 +6731,7 @@ function gemShape(kind,cx,cy,h,col,id){ var w=h*.62, o='', F=function(pts,op,fil
   else { var fy=cy+h*.7; o+='<path d="M'+cx+' '+(cy-h*1.15)+'C'+(cx+w*1.3)+' '+(cy-h*.2)+' '+(cx+w*1.1)+' '+fy+' '+cx+' '+fy+'C'+(cx-w*1.1)+' '+fy+' '+(cx-w*1.3)+' '+(cy-h*.25)+' '+(cx-w*.15)+' '+(cy-h*.55)+'C'+(cx-w*.2)+' '+(cy-h*.15)+' '+(cx+w*.05)+' '+(cy-h*.3)+' '+cx+' '+(cy-h*1.15)+'Z" fill="url(#'+id+')"/><path d="M'+cx+' '+(cy-h*.35)+'C'+(cx+w*.6)+' '+(cy+h*.05)+' '+(cx+w*.45)+' '+(fy-1)+' '+cx+' '+(fy-1)+'C'+(cx-w*.45)+' '+(fy-1)+' '+(cx-w*.5)+' '+(cy+h*.1)+' '+cx+' '+(cy-h*.35)+'Z" fill="#fff" opacity=".55"/>'; }
   return o; }
 var GEM_DOM={claude:'claude.ai',chatgpt:'chatgpt.com',gemini:'gemini.google.com',perplexity:'perplexity.ai',grok:'grok.com',deepseek:'deepseek.com',meta:'meta.ai'};
-function gemLogo(k){ var d=GEM_DOM[k]; return d?'https://www.google.com/s2/favicons?sz=64&domain='+d:''; }
+function gemLogo(k){ var d=GEM_DOM[k]; return d?'https://www.google.com/s2/favicons?sz=256&domain='+d:''; }
 var GEM_BY={claude:'octa',chatgpt:'hex',gemini:'tri',perplexity:'star',grok:'orb',meta:'spire',deepseek:'flame'};
 function gem(x,y,col,i,dim,think,hot,now,key){ var id='v8gm'+i, kind=GEM_BY[key]||GEM_SHAPES[i%GEM_SHAPES.length], cy=y-6, h=key==='claude'?11:9.5, rm=(typeof holoRM==='function')&&holoRM();
   var d1=-((now%3200)/1000).toFixed(2), d2=-((now%2400)/1000).toFixed(2);
@@ -6983,11 +6983,11 @@ function brArt(G){ var f=function(v){ return Math.round(v*10)/10; }, cx=G.bcx, c
     '<radialGradient id="spc" cx="36%" cy="20%" r="42%"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
     '<filter id="bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="'+f(Math.max(4,w*.1))+'"/></filter>'+
     tex('tx',3.6,5.6,4,Math.max(3.2,w/24))+tex('tc',3,16,9,Math.max(1.6,w/50))+
-    '<clipPath id="c"><path d="'+outline+'"/></clipPath></defs>');
+    '<clipPath id="c"><path d="'+outline+'"/></clipPath>'+BR_L.map(function(l,i){ return '<radialGradient id="l'+i+'"><stop offset="0" stop-color="'+l.c+'"/><stop offset=".5" stop-color="'+l.c+'" stop-opacity=".85"/><stop offset="1" stop-color="'+l.c+'" stop-opacity="0"/></radialGradient>'; }).join('')+'</defs>');
   s.push('<path d="'+outline+'" fill="url(#b)" opacity=".5" filter="url(#bl)"/>');
   s.push('<path d="'+stem+'" fill="#5b3f7d" filter="url(#tc)"/><path d="'+stem+'" fill="url(#sh)"/>');
   s.push('<path d="'+cereb+'" fill="#2fe07a" filter="url(#tc)"/><path d="'+cereb+'" fill="url(#sh)"/><path d="'+cereb+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+f(Math.max(.6,w/90))+'"/>');
-  s.push('<path d="'+outline+'" fill="url(#b)" filter="url(#tx)"/>');
+  s.push('<g filter="url(#tx)"><path d="'+outline+'" fill="#3a3352"/><g clip-path="url(#c)">'+BR_LP.map(function(lp,i){ var q=B(lp); return '<ellipse cx="'+f(q[0])+'" cy="'+f(q[1])+'" rx="'+f(w*.62)+'" ry="'+f(h*.66)+'" fill="url(#l'+i+')"/>'; }).join('')+'</g></g>');
   s.push('<g clip-path="url(#c)"><path d="'+outline+'" fill="url(#sh)"/>');
   var sw=Math.max(.6,w/80), seed=7; for(var i=0;i<70;i++){ var gx,gy2,tries=0; do{ gx=(mmHash(seed++)-.5)*1.9; gy2=(mmHash(seed++)-.5)*1.3-.15; tries++; }while(!brIn(gx,gy2)&&tries<30);
     var hd=mmHash(seed++)*6.283, pts=[[gx,gy2]]; for(var k=0;k<5;k++){ hd+=(mmHash(seed++)-.5)*2.4; gx+=Math.cos(hd)*.08; gy2+=Math.sin(hd)*.058; pts.push([gx,gy2]); }
@@ -7014,103 +7014,118 @@ function brCluster(q,G,li,seed,age,dur,big,f2){ var w=G.bw/2, h=G.bh/1.3, c=BR_L
    Middle: the brain floating above the table, one thin gold thread running down to Claude.
    Table: dark glass oval, soft blue rim, nothing on its surface. 6 AIs around it in dark circles, logo + small name.
    Claude alone in front, below the table, bigger, orange glow, name under it. Beams + word lights kept, but subtle. No status line. */
-var BR_SEAT2={perplexity:135,chatgpt:189,gemini:243,deepseek:297,meta:351,grok:45};
+/* v7.32.0 (David, Dec 8: "Make this the middle tile", "Yes", "High def name quality", "Showing the real brain lighting up cluster firing in the colors for those things").
+   Brain on top with each word sitting on its own coloured lobe; a gold stem runs from the brain down into a gold ring at the centre of a clear glass table.
+   The 7 logos sit ON the table (sharp 256px icons, crisp white names), each glowing in its colour. Under the glass, glowing strands run from each AI's
+   spot on the rim and curve together into one gold point under the centre; dots and chevrons flow along them while the AIs talk. */
+var BR_LP=[[-.6,.1],[-.42,-.46],[.02,-.6],[.62,-.22],[.42,.26]];
+var BR_SEAT3={chatgpt:-118,deepseek:-62,perplexity:194,meta:-14,gemini:132,claude:90,grok:48};
+function brLobe(G,li){ var w=G.bw/2, h=G.bh/1.3, p=BR_LP[li]||[0,0]; return [G.bcx+p[0]*w, G.bcy+p[1]*h]; }
+function brBez(s,u){ var a=1-u; return [a*a*a*s[0]+3*a*a*u*s[2]+3*a*u*u*s[4]+u*u*u*s[6], a*a*a*s[1]+3*a*a*u*s[3]+3*a*u*u*s[5]+u*u*u*s[7]]; }
 function brGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), sc=Math.min(bb.width/340,bb.height/L.VH); if(sc>0) fs=Math.max(1,Math.min(2.4,9.5/(10.5*sc))); }catch(x){} var H=L.VH, small=fs>=2;
-  var ls=Math.min(fs,1.35), labY=14+8*ls+(small?27:0), nf=Math.round(6.2*ls*10)/10, tRy=Math.max(15,Math.min(32,H*.095)), rB=Math.max(9,Math.min(15,tRy*.5)), rC=rB*1.32;
-  var cY=H-nf-2-rC, ty=cY-rC*.35-tRy, /* v7.31.2 (David: "Move the table down more."): table lower, Claude overlaps its front rim */ trx=Math.min(150,170-rB-8);
-  var backTop=ty-tRy*.89-rB-5-H*.03, top=labY+7, h=Math.max(20,(backTop-top)/1.34), bh=Math.min(h*1.3,170), bw=Math.min(bh*1.5,220); bh=Math.min(bh,bw/1.5); h=bh/1.3;
+  var ls=Math.min(fs,1.35), nf=Math.round((small?5.4:6.4)*ls*10)/10, tRy=Math.max(15,Math.min(34,H*.105)), rB=Math.max(8.5,Math.min(15,tRy*.48)), trx=Math.min(156,170-rB-6);
+  var sd=Math.max(16,H*.15), p0y=H-4, ty=p0y-sd-tRy;
+  var backTop=ty-tRy*.8-rB-4, top=small?22:6, h=Math.max(20,(backTop-top)/1.34), bh=Math.min(h*1.3,175), bw=Math.min(bh*1.5,230); bh=Math.min(bh,bw/1.5); h=bh/1.3;
   var bcy=top+.82*h+Math.max(0,(backTop-top-1.34*h)*.5);
-  var pos={}, others=seats.filter(function(x){ return x.s.key!=='claude'; }), step=270/Math.max(1,others.length-1);
-  others.forEach(function(x,j){ var k=x.s.key, ang=BR_SEAT2[k]; if(ang==null||others.length!==6) ang=135+j*step; var a=ang*Math.PI/180, sn=Math.sin(a), depth=(sn+1)/2;
-    pos[k]={x:Math.round(170+Math.cos(a)*trx), y:Math.round(ty+sn*tRy), r:rB*(.9+.2*depth), col:seatColor(k,x.i), d:depth, s:x.s, i:x.i}; });
-  seats.forEach(function(x){ if(x.s.key==='claude') pos.claude={x:170, y:Math.round(cY), r:rC, col:'#ff8a3d', d:1.2, s:x.s, i:x.i, front:true}; });
-  var wx=small?[30,96,170,244,306]:[38,104,170,236,302];
-  return BR.g={fs:fs,ls:ls,small:small,H:H,labY:labY,nf:nf,trx:trx,tRy:tRy,ty:ty,cY:cY,rC:rC,bw:bw,bh:bh,bcx:170,bcy:bcy,pos:pos,keys:Object.keys(pos),wx:wx}; }
+  var pos={}, n=0; seats.forEach(function(x){ var k=x.s.key, ang=BR_SEAT3[k]; if(ang==null) ang=(n++*51.4)-90; var a=ang*Math.PI/180, cl=k==='claude', kx=.84, ky=cl?.86:.78;
+    pos[k]={x:Math.round(170+Math.cos(a)*trx*kx), y:Math.round(ty+Math.sin(a)*tRy*ky), r:rB*(cl?1.18:1), col:cl?'#ff8a3d':seatColor(k,x.i), s:x.s, i:x.i, a:a, cl:cl}; });
+  var str=[]; Object.keys(pos).forEach(function(k){ if(k==='claude') return; var p=pos[k], rx=170+Math.cos(p.a)*trx, ry=ty+Math.sin(p.a)*tRy, left=rx<170;
+    [-1,1].forEach(function(o,j){ var x0=rx+o*2.5, c1y=ty+tRy+sd*(.25+.15*j), c2x=170+(rx-170)*(.22+.1*j); str.push({k:k, col:j?'#ffc94d':(p.cl?'#ffb347':(left?'#36d6c8':'#a66bff')), s:[x0,ry,x0+(rx>170?-6:6),c1y,c2x,p0y-1,170,p0y]}); }); });
+  return BR.g={fs:fs,ls:ls,small:small,H:H,nf:nf,trx:trx,tRy:tRy,ty:ty,p0y:p0y,sd:sd,bw:bw,bh:bh,bcx:170,bcy:bcy,pos:pos,keys:Object.keys(pos),str:str}; }
 function brDraw(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ return Math.round(v*10)/10; }, now=Date.now(), o=[], w=G.bw/2, h=G.bh/1.3;
   var key=[G.bcx,f(G.bcy),f(G.bw),f(G.bh)].join(',');
   if(!BR.art||BR.artKey!==key){ BR.art=brArt(G); BR.artKey=key; }
   o.push('<defs>'+
     '<filter id="brBig" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="'+f(Math.max(4,w*.09))+'"/></filter>'+
+    '<filter id="brSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>'+
     '<filter id="v8glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
-    '<radialGradient id="brGlass" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#16222e" stop-opacity=".96"/><stop offset=".75" stop-color="#090f16" stop-opacity=".97"/><stop offset="1" stop-color="#03060a"/></radialGradient>'+
-    '<linearGradient id="brGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd879" stop-opacity=".2"/><stop offset=".3" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ff9a3d"/></linearGradient></defs>');
+    '<radialGradient id="brGlass" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#9fd4ff" stop-opacity=".09"/><stop offset=".8" stop-color="#7ab8ff" stop-opacity=".05"/><stop offset="1" stop-color="#bfe6ff" stop-opacity=".14"/></radialGradient>'+
+    '<linearGradient id="brRimG" gradientUnits="userSpaceOnUse" x1="'+f(170-G.trx)+'" y1="0" x2="'+f(170+G.trx)+'" y2="0"><stop offset="0" stop-color="#2fe0d0"/><stop offset=".5" stop-color="#ffcf5a"/><stop offset="1" stop-color="#b35cff"/></linearGradient>'+
+    '<linearGradient id="brStem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a" stop-opacity=".35"/><stop offset=".4" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ffb02e"/></linearGradient></defs>');
   o.push('<rect x="-40" y="-40" width="420" height="'+(G.H+80)+'" fill="#000"/>');
-  /* top row: thin white words, short coloured underline */
-  var lf=Math.round(7.2*G.ls*10)/10, lmw=G.small?48:56;
-  BR_L.forEach(function(l,i){ var x=G.wx[i], tl=Math.min(lmw,l.w.length*lf*.68), ul=Math.min(tl*.55,24);
-    o.push('<text x="'+x+'" y="'+f(G.labY)+'" text-anchor="middle" textLength="'+f(tl)+'" lengthAdjust="spacingAndGlyphs" style="font:500 '+lf+'px system-ui,-apple-system,sans-serif;fill:#e8edf3;stroke:none;letter-spacing:.14em">'+l.w+'</text>');
-    o.push('<rect x="'+f(x-ul/2-2)+'" y="'+f(G.labY+4*G.ls-2.2)+'" width="'+f(ul+4)+'" height="4.4" rx="2.2" fill="'+l.c+'" opacity=".35" filter="url(#v8glow)"/><rect x="'+f(x-ul/2)+'" y="'+f(G.labY+4*G.ls-.65)+'" width="'+f(ul)+'" height="1.3" rx=".65" fill="'+l.c+'"/>'); });
-  o.push('<g id="brWord"></g>');
-  /* the table: dark glass, soft blue rim, nothing on it */
-  o.push('<ellipse cx="170" cy="'+f(G.ty+G.tRy*.5+3)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy*.62)+'" fill="#000" opacity=".9" filter="url(#brBig)"/>');
+  /* strands under the glass */
+  o.push('<g id="brStr" opacity=".75">'); G.str.forEach(function(s){ var c=s.s; o.push('<path d="M'+f(c[0])+' '+f(c[1])+' C'+f(c[2])+' '+f(c[3])+' '+f(c[4])+' '+f(c[5])+' '+f(c[6])+' '+f(c[7])+'" fill="none" stroke="'+s.col+'" stroke-width=".8" opacity=".55" filter="url(#v8glow)"/>'); }); o.push('</g>');
+  o.push('<circle cx="170" cy="'+f(G.p0y)+'" r="5" fill="#ffc94d" opacity=".5" filter="url(#brSoft)"/><circle cx="170" cy="'+f(G.p0y)+'" r="1.8" fill="#fff4cf"/>');
+  /* the clear glass table */
   o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="url(#brGlass)"/>');
-  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="none" stroke="#5fb8ff" stroke-opacity=".55" stroke-width="1.1" filter="url(#v8glow)"/>');
-  /* the gold thread: brain down to Claude */
-  var cl=G.pos.claude, thTop=G.bcy+.4*h;
-  if(cl) o.push('<rect x="168" y="'+f(thTop)+'" width="4" height="'+f(cl.y-cl.r-1-thTop)+'" fill="url(#brGold)" opacity=".28"/><rect x="169.5" y="'+f(thTop)+'" width="1" height="'+f(cl.y-cl.r-1-thTop)+'" fill="url(#brGold)"/>');
-  /* seats */
+  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="none" stroke="url(#brRimG)" stroke-width="3" opacity=".35" filter="url(#brSoft)"/>');
+  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="none" stroke="url(#brRimG)" stroke-width="1.1"/>');
+  o.push('<ellipse cx="170" cy="'+f(G.ty-G.tRy*.3)+'" rx="'+f(G.trx*.6)+'" ry="'+f(G.tRy*.25)+'" fill="#e8f6ff" opacity=".04"/>');
+  /* gold stem from the brain into the gold ring */
+  var sb=[G.bcx+.16*w, G.bcy+.7*h], ty=G.ty;
+  o.push('<path id="brStemP" d="M'+f(sb[0])+' '+f(sb[1])+' C'+f(sb[0])+' '+f(sb[1]+(ty-sb[1])*.5)+' 170 '+f(ty-(ty-sb[1])*.35)+' 170 '+f(ty)+'" fill="none" stroke="url(#brStem)" stroke-width="1.6" filter="url(#v8glow)"/>');
+  o.push('<ellipse cx="170" cy="'+f(ty)+'" rx="7" ry="2.4" fill="none" stroke="#ffcf5a" stroke-width="1.2" filter="url(#v8glow)"/>');
+  o.push('<g id="v8holo"></g>');
+  /* logos on the table: sharp icons, own glow, crisp names */
   var order=G.keys.slice().sort(function(a,b){ return G.pos[a].y-G.pos[b].y; });
-  order.forEach(function(k){ var p=G.pos[k], dead=p.s.alive===false, th=!!V.think[k]&&running(run), hot=V.last===k&&now-V.lastAt<5000, lg=gemLogo(k), id='brS'+p.i, r=p.r;
+  order.forEach(function(k){ var p=G.pos[k], dead=p.s.alive===false, th=!!V.think[k]&&running(run), lg=gemLogo(k), id='brS'+p.i, r=p.r, rr=f(r*.3);
     var mono=(p.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2);
     o.push('<g opacity="'+(dead?.35:1)+'">');
-    if(p.front) o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*1.9)+'" fill="#ff7a1f" opacity=".32" filter="url(#brBig)"/>');
-    else if(hot) o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*1.6)+'" fill="'+p.col+'" opacity=".22" filter="url(#brBig)"/>');
-    if(th) o.push('<circle class="v8-gemr" cx="'+p.x+'" cy="'+p.y+'" r="'+f(r+3)+'" fill="none" stroke="'+p.col+'" stroke-width="1" stroke-dasharray="3 3"/>');
-    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r)+'" fill="#0b1118" stroke="'+(p.front?'#ff9a4d':'#3d5266')+'" stroke-width="'+(p.front?1.6:1)+'"/>');
-    if(lg) o.push('<clipPath id="'+id+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*.62)+'"/></clipPath><image href="'+lg+'" x="'+f(p.x-r*.62)+'" y="'+f(p.y-r*.62)+'" width="'+f(r*1.24)+'" height="'+f(r*1.24)+'" clip-path="url(#'+id+')" preserveAspectRatio="xMidYMid meet"/>');
-    else o.push('<text x="'+p.x+'" y="'+f(p.y+r*.33)+'" text-anchor="middle" style="font:700 '+f(r*.8)+'px system-ui,-apple-system,sans-serif;fill:#e8edf3;stroke:none">'+esc(mono)+'</text>');
-    o.push('<text x="'+p.x+'" y="'+f(p.y+r+G.nf+1)+'" text-anchor="middle" style="font:500 '+(p.front?f(G.nf*1.1):G.nf)+'px system-ui,-apple-system,sans-serif;fill:#c9d3de;stroke:#000;stroke-width:2px;paint-order:stroke">'+esc(seatName(run,k))+'</text>');
+    o.push('<ellipse cx="'+p.x+'" cy="'+f(p.y+r*1.05)+'" rx="'+f(r*1.1)+'" ry="'+f(r*.32)+'" fill="'+p.col+'" opacity=".45" filter="url(#brSoft)"/>');
+    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*1.45)+'" fill="'+p.col+'" opacity="'+(p.cl?.4:.28)+'" filter="url(#brBig)"/>');
+    if(th) o.push('<rect class="v8-gemr" x="'+f(p.x-r-3)+'" y="'+f(p.y-r-3)+'" width="'+f(2*r+6)+'" height="'+f(2*r+6)+'" rx="'+f(r*.4)+'" fill="none" stroke="'+p.col+'" stroke-width="1" stroke-dasharray="3 3"/>');
+    o.push('<rect x="'+f(p.x-r)+'" y="'+f(p.y-r)+'" width="'+f(2*r)+'" height="'+f(2*r)+'" rx="'+rr+'" fill="#0b1016" stroke="'+p.col+'" stroke-opacity=".7" stroke-width=".8"/>');
+    if(lg) o.push('<clipPath id="'+id+'"><rect x="'+f(p.x-r+1)+'" y="'+f(p.y-r+1)+'" width="'+f(2*r-2)+'" height="'+f(2*r-2)+'" rx="'+f(r*.26)+'"/></clipPath><image href="'+lg+'" x="'+f(p.x-r+1)+'" y="'+f(p.y-r+1)+'" width="'+f(2*r-2)+'" height="'+f(2*r-2)+'" clip-path="url(#'+id+')" preserveAspectRatio="xMidYMid slice" image-rendering="optimizeQuality"/>');
+    else o.push('<text x="'+p.x+'" y="'+f(p.y+r*.33)+'" text-anchor="middle" style="font:700 '+f(r*.8)+'px system-ui,-apple-system,sans-serif;fill:#fff">'+esc(mono)+'</text>');
+    o.push('<text x="'+p.x+'" y="'+f(p.y+r+G.nf+1.2)+'" text-anchor="middle" text-rendering="geometricPrecision" style="font:600 '+(p.cl?f(G.nf*1.1):G.nf)+'px -apple-system,system-ui,sans-serif;fill:#fff;stroke:#000;stroke-width:2.2px;paint-order:stroke;letter-spacing:.01em">'+esc(seatName(run,k))+'</text>');
     o.push('</g>'); });
-  o.push('<g id="v8holo"></g>');
   o.push('<image id="brImg" href="'+BR.art.href+'" x="'+f(BR.art.x)+'" y="'+f(BR.art.y)+'" width="'+f(BR.art.w)+'" height="'+f(BR.art.h)+'" preserveAspectRatio="none"/>');
-  o.push('<g id="brDyn"></g>');
+  o.push('<g id="brDyn"></g><g id="brWord"></g>');
   svg.innerHTML=o.join(''); BR.dots=[]; BR.links=[]; if(!BR.net) BR.net=brNet(); }
-/* v7.31.0 (David: "Make the brain three-dimensional turning when the live voice is talking... I want the different mind map clusters and connections to fire off in the color of the reasoning or the research"):
-   a 3D web of neurons inside the brain. While Sarah's voice talks (typed chat or Live call, the same signal that used to move her lips) the brain turns and the web
-   spins in 3D, clusters firing in the colour of the part in use with the matching word lit. When the voice stops it settles back and goes still. */
-function brNet(){ var N=[], E=[], sd=311; while(N.length<64&&sd<4000){ var x=(mmHash(sd++)-.5)*1.9, y=(mmHash(sd++)-.5)*1.3-.15, z=(mmHash(sd++)-.5)*1.3; if(brIn(x,y)&&(x*x/.9+z*z/.36)<1) N.push({x:x,y:y,z:z,li:Math.max(0,Math.min(4,Math.floor((x+.95)/.38))),ph:mmHash(sd++)}); }
-  for(var a=0;a<N.length;a++){ var best=[]; for(var b=0;b<N.length;b++){ if(a===b) continue; var dx=N[a].x-N[b].x, dy=N[a].y-N[b].y, dz=N[a].z-N[b].z; best.push([dx*dx+dy*dy+dz*dz,b]); } best.sort(function(p,q){ return p[0]-q[0]; }); for(var k=0;k<2;k++){ var bb=best[k][1]; if(bb>a||best.slice(0,2).every(function(q){ return q[1]!==a; })) E.push([a,bb]); } }
-  return {N:N,E:E}; }
 function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos=G.pos, keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
   V.hand.forEach(function(h){ if(h.t>SP.seen){ SP.seen=h.t; if(pos[h.a]) SP.ev.push({a:h.a,b:h.b,k:h.k,t:now}); } });
   var demo=!live&&sig==='idle'&&keys.length>1;
   if(demo&&now-SP.demoAt>3000){ SP.demoAt=now; var sd=now%100003, a=keys[Math.floor(mmHash(sd)*keys.length)%keys.length], kinds=['challenge','agree','move','ask','recall'], kd=kinds[Math.floor(mmHash(sd+2)*kinds.length)%kinds.length]; SP.ev.push({a:a,b:a,k:kd,t:now}); }
-  SP.ev=SP.ev.filter(function(e){ return now-e.t<4600; }).slice(-1);
-  var w=G.bw/2, h=G.bh/1.3, hot={}, lobe=function(li){ return [G.bcx+(li-2)*.36*w, G.bcy+(li===2?-.32:-.14)*h]; };
-  /* a soft beam from the seat that spoke up to its part of the brain */
-  SP.ev.forEach(function(e){ var p=pos[e.a]; if(!p) return; var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t, fade=Math.max(0,Math.min(1,(4600-age)/1600)), lc=BR_L[li].c;
-    hot[li]=fade; var T=lobe(li), sx=p.x, sy=p.y-p.r-1, grow=Math.min(1,age/600), ex=sx+(T[0]-sx)*grow, ey=sy+(T[1]-sy)*grow;
-    o.push('<line x1="'+sx+'" y1="'+f2(sy)+'" x2="'+f2(ex)+'" y2="'+f2(ey)+'" stroke="'+lc+'" stroke-width="1" stroke-linecap="round" opacity="'+f2(.6*fade)+'" filter="url(#v8glow)"/>');
-    if(!rm&&grow<1) o.push('<circle cx="'+f2(ex)+'" cy="'+f2(ey)+'" r="1.4" fill="#fff" opacity="'+f2(.8*fade)+'"/>');
-    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f2(p.r+1.8)+'" fill="none" stroke="'+lc+'" stroke-width="1" opacity="'+f2(.8*fade)+'"/>'); });
-  /* a light travelling down the gold thread */
-  var cl=pos.claude; if(cl&&!rm){ var u=(t*.45)%1, y1=G.bcy+.4*h, y2=cl.y-cl.r-1; o.push('<circle cx="170" cy="'+f2(y1+(y2-y1)*u)+'" r="1.3" fill="#ffe2a0" opacity="'+f2(.85*Math.sin(Math.PI*u))+'"/>'); }
-  g.innerHTML=o.join('');
-  /* talking: turn in 3D and fire colour clusters */
+  SP.ev=SP.ev.filter(function(e){ return now-e.t<4600; }).slice(-2);
+  var w=G.bw/2, h=G.bh/1.3, hot={}, act={};
+  SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var fade=Math.max(0,Math.min(1,(4600-(now-e.t))/1600)); hot[li]=Math.max(hot[li]||0,fade); act[e.a]=Math.max(act[e.a]||0,fade); });
   var talk=false; try{ talk=!!(window.SW_LIPS&&window.SW_LIPS.on); }catch(x){} if(rm) talk=false;
+  /* flow along the strands: one slow light each, the speaking AI's strands bright with chevrons */
+  var sp=(talk||live)?.55:.18;
+  G.str.forEach(function(s,i){ var ak=act[s.k]||0, inward=i%2===0;
+    if(ak>.05){ o.push('<path d="M'+s.s[0]+' '+s.s[1]+' C'+s.s[2]+' '+s.s[3]+' '+s.s[4]+' '+s.s[5]+' '+s.s[6]+' '+s.s[7]+'" fill="none" stroke="'+s.col+'" stroke-width="1.3" opacity="'+f2(.85*ak)+'" filter="url(#v8glow)"/>'); }
+    if(rm) return; var n=ak>.05?3:1; for(var q=0;q<n;q++){ var u=((t*sp+mmHash(i+1)+q/n)%1); if(!inward) u=1-u; var P=brBez(s.s,u);
+      o.push('<circle cx="'+f2(P[0])+'" cy="'+f2(P[1])+'" r="'+(ak>.05?1.4:.9)+'" fill="#fff" opacity="'+f2((ak>.05?.95:.55)*Math.sin(Math.PI*u))+'"/>');
+      if(ak>.05||talk){ var P2=brBez(s.s,Math.min(1,Math.max(0,u+(inward?.02:-.02)))), an=Math.atan2(P2[1]-P[1],P2[0]-P[0])*180/Math.PI, op=f2((ak>.05?.9:.45)*Math.sin(Math.PI*u));
+        o.push('<g transform="translate('+f2(P[0])+' '+f2(P[1])+') rotate('+f2(an)+')" opacity="'+op+'"><path d="M-6 -1.8 L-4 0 L-6 1.8 M-3.4 -1.8 L-1.4 0 L-3.4 1.8" fill="none" stroke="'+s.col+'" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/></g>'); } } });
+  /* the speaking AI's glow ring */
+  Object.keys(act).forEach(function(k){ var p=pos[k]; if(!p) return; o.push('<rect x="'+f2(p.x-p.r-2)+'" y="'+f2(p.y-p.r-2)+'" width="'+f2(2*p.r+4)+'" height="'+f2(2*p.r+4)+'" rx="'+f2(p.r*.4)+'" fill="none" stroke="'+p.col+'" stroke-width="1.1" opacity="'+f2(act[k])+'" filter="url(#v8glow)"/>'); });
+  /* a light rising up the gold stem */
+  var sb=[G.bcx+.16*w, G.bcy+.7*h]; if(!rm){ var u2=1-((t*((talk||live)?.6:.3))%1), ty=G.ty, sp2=[sb[0],sb[1],sb[0],sb[1]+(ty-sb[1])*.5,170,ty-(ty-sb[1])*.35,170,ty], Q=brBez(sp2,u2); o.push('<circle cx="'+f2(Q[0])+'" cy="'+f2(Q[1])+'" r="1.5" fill="#fff2c4" opacity="'+f2(.9*Math.sin(Math.PI*u2))+'"/>'); }
+  if(SP.lab) keys.forEach(function(k){});
+  g.innerHTML=o.join('');
+  /* brain: turns in 3D while the voice talks; clusters fire in each part's colour */
   var dt=Math.min(.1,Math.max(0,(now-(BR.lt||now))/1000)); BR.lt=now; BR.th=BR.th||0;
   if(talk){ BR.th+=dt*.9; BR.talkAt=now; } else { var tgt=Math.round(BR.th/(2*Math.PI))*2*Math.PI; BR.th+=(tgt-BR.th)*Math.min(1,dt*2.5); if(Math.abs(tgt-BR.th)<.002) BR.th=tgt; }
   BR.fire=(BR.fire||[]).filter(function(e){ return now-e.t<1300; });
   if(talk&&now-(BR.fireAt||0)>320){ BR.fireAt=now; var fl=Math.floor(mmHash(now%99989)*5)%5; if(BR.fire.length&&BR.fire[BR.fire.length-1].li===fl) fl=(fl+2)%5; BR.fire.push({li:fl,t:now}); }
-  var yaw=Math.sin(BR.th)*.42, img=$('brImg'); if(img){ var sx2=Math.cos(yaw); img.setAttribute('transform',Math.abs(yaw)<.001?'':'translate('+f2(G.bcx)+' 0) scale('+sx2.toFixed(3)+' 1) translate('+f2(-G.bcx)+' 0)'); }
+  var yaw=Math.sin(BR.th)*.42, cy2=Math.cos(yaw), img=$('brImg'); if(img) img.setAttribute('transform',Math.abs(yaw)<.001?'':'translate('+f2(G.bcx)+' 0) scale('+cy2.toFixed(3)+' 1) translate('+f2(-G.bcx)+' 0)');
   var dyn=$('brDyn'); if(dyn){ var q2=[];
     if(BR.net){ var N=BR.net.N, c=Math.cos(BR.th), sn=Math.sin(BR.th), P=N.map(function(n){ var x=n.x*c+n.z*sn, z=-n.x*sn+n.z*c; return [G.bcx+x*w*.92, G.bcy+n.y*h, z]; }), lit={};
       BR.fire.forEach(function(e){ var k=Math.max(0,1-(now-e.t)/1300); lit[e.li]=Math.max(lit[e.li]||0,k); hot[e.li]=Math.max(hot[e.li]||0,k); });
+      Object.keys(hot).forEach(function(i){ lit[i]=Math.max(lit[i]||0,hot[i]*.8); });
       var base=talk?.28:.12+(now-(BR.talkAt||0)<1500?.1:0);
       BR.net.E.forEach(function(e){ var A=N[e[0]], B2=N[e[1]], pa=P[e[0]], pb=P[e[1]], dpt=.55+.45*((pa[2]+pb[2])/2+.65)/1.3, L1=A.li===B2.li?lit[A.li]||0:0, col=L1?BR_L[A.li].c:'#fff';
         q2.push('<line x1="'+f2(pa[0])+'" y1="'+f2(pa[1])+'" x2="'+f2(pb[0])+'" y2="'+f2(pb[1])+'" stroke="'+col+'" stroke-width="'+(L1?2.2:.5)+'" opacity="'+f2(Math.min(1,(base+L1)*dpt))+'"/>'); if(L1>.1) q2.push('<line x1="'+f2(pa[0])+'" y1="'+f2(pa[1])+'" x2="'+f2(pb[0])+'" y2="'+f2(pb[1])+'" stroke="#fff" stroke-width=".6" opacity="'+f2(L1*.9)+'"/>'); });
       N.forEach(function(n,i){ var p=P[i], dpt=.5+.5*(p[2]+.65)/1.3, L1=lit[n.li]||0, tw=talk?.6+.4*Math.sin(t*5+n.ph*20):.7;
         if(L1>.05) q2.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2(5.5*L1+1.5)+'" fill="'+BR_L[n.li].c+'" opacity="'+f2(.75*L1*dpt)+'"/>');
         q2.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2((.6+.5*dpt)*(1+L1*.6))+'" fill="#fff" opacity="'+f2(Math.min(1,(base*1.6+L1)*dpt*tw))+'"/>'); }); }
-    SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t-500; if(age>0) brCluster(q2,G,li,(e.t%99991)+li*7,age,3800,false,f2); }); dyn.innerHTML=q2.join(''); }
-  /* the matching word lights up softly */
-  var wd=$('brWord'); if(wd){ var q3=[], lf=Math.round(7.2*G.ls*10)/10, lmw=G.small?48:56;
-    Object.keys(hot).forEach(function(i){ var l=BR_L[i], x=G.wx[i], it=Math.min(1,hot[i]), tl=Math.min(lmw,l.w.length*lf*.68), ul=Math.min(tl*.55,24)*(1+.5*it);
-      q3.push('<rect x="'+f2(x-ul/2-3)+'" y="'+f2(G.labY+4*G.ls-3)+'" width="'+f2(ul+6)+'" height="6" rx="3" fill="'+l.c+'" opacity="'+f2(.5*it)+'" filter="url(#v8glow)"/><rect x="'+f2(x-ul/2)+'" y="'+f2(G.labY+4*G.ls-1)+'" width="'+f2(ul)+'" height="2" rx="1" fill="'+l.c+'" opacity="'+f2(it)+'"/>');
-      q3.push('<text x="'+x+'" y="'+f2(G.labY)+'" text-anchor="middle" textLength="'+f2(tl)+'" lengthAdjust="spacingAndGlyphs" style="font:500 '+lf+'px system-ui,-apple-system,sans-serif;fill:'+l.c+';stroke:none;letter-spacing:.14em;opacity:'+f2(.85*it)+'">'+l.w+'</text>'); });
+    dyn.innerHTML=q2.join(''); }
+  /* the words sit on their lobes and light up in their colour */
+  var wd=$('brWord'); if(wd){ var q3=[], wf=Math.round(Math.max(5.6,Math.min(8.5,w*.062))*Math.min(G.ls,1.25)*10)/10;
+    BR_L.forEach(function(l,i){ var p=brLobe(G,i), x=G.bcx+(p[0]-G.bcx)*cy2, y=p[1], it=Math.min(1,hot[i]||0), tl=Math.min(w*.62,l.w.length*wf*.66);
+      if(it>.03) q3.push('<rect x="'+f2(x-tl/2-4)+'" y="'+f2(y-wf*.95)+'" width="'+f2(tl+8)+'" height="'+f2(wf*1.45)+'" rx="'+f2(wf*.7)+'" fill="'+l.c+'" opacity="'+f2(.55*it)+'" filter="url(#brSoft)"/>');
+      q3.push('<text x="'+f2(x)+'" y="'+f2(y)+'" text-anchor="middle" textLength="'+f2(tl)+'" lengthAdjust="spacingAndGlyphs" text-rendering="geometricPrecision" style="font:700 '+wf+'px -apple-system,system-ui,sans-serif;fill:#fff;stroke:rgba(0,0,0,.55);stroke-width:1.6px;paint-order:stroke;letter-spacing:.08em">'+l.w+'</text>'); });
     wd.innerHTML=q3.join(''); } }
+function brNear(x,y){ var bi=0,bd=9; BR_LP.forEach(function(p,i){ var d=(p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y); if(d<bd){ bd=d; bi=i; } }); return bi; }
+/* v7.31.0 (David: "Make the brain three-dimensional turning when the live voice is talking... I want the different mind map clusters and connections to fire off in the color of the reasoning or the research"):
+   a 3D web of neurons inside the brain. While Sarah's voice talks (typed chat or Live call, the same signal that used to move her lips) the brain turns and the web
+   spins in 3D, clusters firing in the colour of the part in use with the matching word lit. When the voice stops it settles back and goes still. */
+function brNet(){ var N=[], E=[], sd=311; while(N.length<64&&sd<4000){ var x=(mmHash(sd++)-.5)*1.9, y=(mmHash(sd++)-.5)*1.3-.15, z=(mmHash(sd++)-.5)*1.3; if(brIn(x,y)&&(x*x/.9+z*z/.36)<1) N.push({x:x,y:y,z:z,li:brNear(x,y),ph:mmHash(sd++)}); }
+  for(var a=0;a<N.length;a++){ var best=[]; for(var b=0;b<N.length;b++){ if(a===b) continue; var dx=N[a].x-N[b].x, dy=N[a].y-N[b].y, dz=N[a].z-N[b].z; best.push([dx*dx+dy*dy+dz*dz,b]); } best.sort(function(p,q){ return p[0]-q[0]; }); for(var k=0;k<2;k++){ var bb=best[k][1]; if(bb>a||best.slice(0,2).every(function(q){ return q[1]!==a; })) E.push([a,bb]); } }
+  return {N:N,E:E}; }
 function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg), run=curRun(), seats=seatList(run); V.L=L;
   if(BRAIN){ var nowB=Date.now(); V.hand=V.hand.filter(function(h){ return nowB-h.t<14000; }); brDraw(svg,L,run,seats); holoPaint(nowB); holoGo(); return; }
   if(SPLIT){ var now0=Date.now(); V.hand=V.hand.filter(function(h){ return now0-h.t<14000; }); spDraw(svg,L,run,seats); holoPaint(now0); holoGo(); return; }
