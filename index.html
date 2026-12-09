@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.26.0-mind-map-dec8';
+var VERSION='v7.27.0-split-table-map-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6854,7 +6854,102 @@ function floor3d(L){ var vx=170, vy=Math.round(L.yF-(L.yF-L.top)/(1-L.ST)), g='<
   return g+'</g><rect width="340" height="'+L.VH+'" fill="url(#v8room)" opacity=".08"/>'; }
 function tblScene(){ return; var v=$('v8Scv'); if(!v) return; var u=(typeof CIN!=='undefined'&&CIN.url&&CIN.url.idle)||''; var rm=(typeof holoRM==='function')&&holoRM();
   if(u&&!rm){ if(v.dataset.u!==u){ v.src=u; v.dataset.u=u; v.addEventListener('playing',function(){ v.classList.add('on'); },{once:true}); } if(v.paused&&!document.hidden){ var p=v.play(); if(p&&p.catch) p.catch(function(){}); } } }
+/* v7.27.0 (David, Dec 8: "show clear division with all the connections between the seats on the table and the mind map ... clean ... fit that space ... easy to understand"; "Do two tiles also side by side" / "In the tile"):
+   the Table tile is split in two. Left = the table: 7 logos, Claude in the middle, only the 1-2 live messages as bright beams.
+   Right = the mind map in plain shapes: the question in the middle, one branch per AI in its color (same direction as its seat), ideas as dots.
+   One plain line underneath says what just happened. Tap the tile to show / hide names. */
+var SPLIT=true, SP={sig:'',br:{},ev:[],seen:0,demoAt:0,fade:0,lab:false,geo:null};
+var SP_VERB={challenge:'challenged',agree:'agreed with',move:'changed its mind',ask:'asked',idle:'agreed with'};
+function spGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), sc=Math.min(bb.width/340,bb.height/L.VH); if(sc>0) fs=Math.max(1,Math.min(2.4,9.5/(10.5*sc))); }catch(x){} var H=L.VH, top=fs<2?12+8*fs:14, bot=H-14-12*fs, cy=Math.round((top+bot)/2), half=(bot-top)/2, ry=Math.max(40,Math.min(84,half-18)), rx=62, pos={}, ring=[];
+  seats.forEach(function(x){ var k=x.s.key, col=seatColor(k,x.i); if(k==='claude'){ pos[k]={x:85,y:cy,col:col,ang:null,r:19,i:x.i,s:x.s}; } else ring.push({k:k,col:col,i:x.i,s:x.s}); });
+  if(!pos.claude&&seats.length) ring=seats.map(function(x){ return {k:x.s.key,col:seatColor(x.s.key,x.i),i:x.i,s:x.s}; });
+  ring.forEach(function(e,j){ var a=-Math.PI/2+j*(2*Math.PI/Math.max(1,ring.length)); pos[e.k]={x:Math.round(85+Math.cos(a)*rx),y:Math.round(cy+Math.sin(a)*ry),col:e.col,ang:a,r:15.5,i:e.i,s:e.s}; });
+  var mR=Math.max(28,Math.min(46,half-34)), ord=(pos.claude?['claude']:[]).concat(ring.map(function(e){ return e.k; }));
+  ord.forEach(function(k,j){ pos[k].mang=-Math.PI/2+j*(2*Math.PI/Math.max(1,ord.length)); });
+  return SP.geo={fs:fs,H:H,top:top,bot:bot,cy:cy,rx:rx,ry:ry,pos:pos,keys:Object.keys(pos),mx:255,mR:mR}; }
+function spDraw(svg,L,run,seats){ var G=spGeo(L,seats,svg), f=function(v){ return Math.round(v*10)/10; }, now=Date.now(), o=[];
+  o.push('<defs><radialGradient id="spTop" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1d3244"/><stop offset="1" stop-color="#101b26"/></radialGradient>'+
+    '<radialGradient id="spCore"><stop offset="0" stop-color="#fff6dc"/><stop offset=".45" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9e2c" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="spDiv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fdcff" stop-opacity="0"/><stop offset=".5" stop-color="#7fdcff" stop-opacity=".45"/><stop offset="1" stop-color="#7fdcff" stop-opacity="0"/></linearGradient>'+
+    '<filter id="v8glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>');
+  /* the two halves (names of the halves hidden on the tiny phone square, where the tile's own buttons sit) */
+  if(G.fs<2) o.push('<text x="85" y="'+f(4+7*G.fs)+'" text-anchor="middle" style="font:700 '+f(8*G.fs)+'px system-ui,-apple-system,sans-serif;fill:#8fb4c9;stroke:none;letter-spacing:.14em">THE TABLE</text>');
+  if(G.fs<2) o.push('<text x="255" y="'+f(4+7*G.fs)+'" text-anchor="middle" style="font:700 '+f(8*G.fs)+'px system-ui,-apple-system,sans-serif;fill:#8fb4c9;stroke:none;letter-spacing:.14em">MIND MAP</text>');
+  o.push('<line x1="170" y1="4" x2="170" y2="'+(G.bot+4)+'" stroke="url(#spDiv)" stroke-width="1"/>');
+  /* the table: a calm oval under the seats */
+  o.push('<ellipse cx="85" cy="'+G.cy+'" rx="'+(G.rx-14)+'" ry="'+f(G.ry-12)+'" fill="url(#spTop)" stroke="#8fe8ff" stroke-opacity=".45" stroke-width="1"/>');
+  o.push('<ellipse cx="85" cy="'+G.cy+'" rx="'+(G.rx+0)+'" ry="'+G.ry+'" fill="none" stroke="#7fdcff" stroke-width=".5" stroke-dasharray="1.5 3.5" opacity=".28"/>');
+  o.push('<g id="v8holo"></g>');
+  /* the seats: just the logos, each ringed in its own color */
+  G.keys.forEach(function(k){ var p=G.pos[k], dead=p.s.alive===false, th=!!V.think[k]&&running(run), hot=V.last===k&&now-V.lastAt<5000, r=p.r, lg=gemLogo(k), id='spS'+p.i;
+    var mono=(p.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2);
+    o.push('<g opacity="'+(dead?.35:1)+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+(r+3.5)+'" fill="'+p.col+'" opacity="'+(hot?.3:.12)+'"/>');
+    if(th) o.push('<circle class="v8-gemr" cx="'+p.x+'" cy="'+p.y+'" r="'+(r+4)+'" fill="none" stroke="'+p.col+'" stroke-width="1.1" stroke-dasharray="3 3"/>');
+    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+r+'" fill="#0b1118" stroke="'+p.col+'" stroke-width="'+(hot?2.4:1.8)+'"/>');
+    if(lg) o.push('<clipPath id="'+id+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+(r-2.4)+'"/></clipPath><image href="'+lg+'" x="'+(p.x-r+2.4)+'" y="'+(p.y-r+2.4)+'" width="'+(2*r-4.8)+'" height="'+(2*r-4.8)+'" clip-path="url(#'+id+')" preserveAspectRatio="xMidYMid slice"/>');
+    else o.push('<text x="'+p.x+'" y="'+(p.y+3.5)+'" text-anchor="middle" style="font:800 10px system-ui,-apple-system,sans-serif;fill:'+p.col+';stroke:none">'+esc(mono)+'</text>');
+    o.push('</g>'); });
+  svg.innerHTML=o.join(''); }
+function spAdd(a,b,k,now){ var br=SP.br[a]||(SP.br[a]={ideas:[],born:now}); br.ideas.push({k:k,b:b,t:now}); if(br.ideas.length>5) br.ideas.shift(); if(b&&b!==a&&!SP.br[b]) SP.br[b]={ideas:[],born:now}; }
+function spPaint(g,now,L){ var G=SP.geo; if(!G) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos=G.pos, keys=G.keys, t=(now-HO.t0)/1000;
+  var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
+  if(sig!==SP.sig){ SP.sig=sig; SP.br={}; SP.ev=[]; SP.seen=live?now:0; SP.fade=0;
+    if(!live&&run&&V.hand.length){ V.hand.forEach(function(h){ if(h.k!=='ask'&&pos[h.a]) spAdd(h.a,h.b,h.k,now-5000); }); } }
+  V.hand.forEach(function(h){ if(h.t>SP.seen){ SP.seen=h.t; if(pos[h.a]){ if(h.k!=='ask') spAdd(h.a,h.b,h.k,now); else if(!SP.br[h.a]) SP.br[h.a]={ideas:[],born:now}; SP.ev.push({a:h.a,b:h.b,k:h.k,t:now}); } } });
+  if(live) keys.forEach(function(k){ if((V.think[k]||V.last===k)&&!SP.br[k]) SP.br[k]={ideas:[],born:now}; });
+  var demo=!live&&sig==='idle'&&keys.length>1;
+  if(demo){ if(SP.fade){ if(now-SP.fade>1600){ SP.br={}; SP.fade=0; SP.demoAt=now; SP.ev=[]; } }
+    else if(now-SP.demoAt>2300){ SP.demoAt=now; var a=keys[Math.floor(mmHash(now)*keys.length)%keys.length], b=keys[(keys.indexOf(a)+1+Math.floor(mmHash(now+1)*(keys.length-1)))%keys.length], kinds=['agree','challenge','agree','move','challenge'], kd=kinds[Math.floor(mmHash(now+2)*kinds.length)%kinds.length];
+      if(kd==='move') b=a; spAdd(a,b,kd,now); SP.ev.push({a:a,b:b,k:kd,t:now}); var n=0; Object.keys(SP.br).forEach(function(k){ n+=SP.br[k].ideas.length; }); if(n>=18) SP.fade=now+2600; } }
+  SP.ev=SP.ev.filter(function(e){ return now-e.t<6000; }).slice(-2);
+  var dim=SP.fade&&now>SP.fade?Math.max(0,1-(now-SP.fade)/1500):1;
+  /* LEFT: only the newest one or two messages, as bright beams; older ones fade away */
+  SP.ev.forEach(function(e,ix){ var a=pos[e.a], b=pos[e.b], age=now-e.t, newest=ix===SP.ev.length-1, fade=Math.max(0,Math.min(1,(6000-age)/2200))*(newest?1:.5), col=HO_C[e.k]||'#ffcf5c';
+    if(!a) return;
+    if(!b||e.a===e.b){ var u0=rm?.5:((age/1100)%1); o.push('<circle cx="'+a.x+'" cy="'+a.y+'" r="'+f2(a.r+4+u0*9)+'" fill="none" stroke="'+col+'" stroke-width="1.4" opacity="'+f2(fade*(1-u0))+'"/>'); return; }
+    var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, sx=a.x+ux*(a.r+2), sy=a.y+uy*(a.r+2), ex=b.x-ux*(b.r+3), ey=b.y-uy*(b.r+3), bend=Math.min(18,d*.18), mx=(sx+ex)/2-uy*bend, my=(sy+ey)/2+ux*bend, path='M'+f2(sx)+' '+f2(sy)+' Q'+f2(mx)+' '+f2(my)+' '+f2(ex)+' '+f2(ey);
+    o.push('<path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="4" opacity="'+f2(.22*fade)+'" filter="url(#v8glow)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round" opacity="'+f2(.95*fade)+'"/>');
+    var bz=function(u){ var v=1-u; return [v*v*sx+2*v*u*mx+u*u*ex, v*v*sy+2*v*u*my+u*u*ey]; }, u=rm?.6:Math.min(1,(age%1600)/1200), p=bz(u);
+    o.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="2.6" fill="#fff" opacity="'+f2(fade)+'" filter="url(#v8glow)"/>');
+    if(age<1200) o.push('<circle cx="'+b.x+'" cy="'+b.y+'" r="'+f2(b.r+3+age/90)+'" fill="none" stroke="'+col+'" stroke-width="1.2" opacity="'+f2(1-age/1200)+'"/>'); });
+  /* RIGHT: the mind map in plain shapes */
+  var cx=G.mx, cy=G.cy, R=G.mR, lastK=SP.ev.length?SP.ev[SP.ev.length-1].a:null, brk=Object.keys(SP.br), P={};
+  brk.forEach(function(k){ var p=pos[k]; if(!p) return; var a=p.mang; P[k]={x:cx+Math.cos(a)*R, y:cy+Math.sin(a)*R*.92, a:a, col:p.col}; });
+  /* spokes from the question to each AI branch */
+  brk.forEach(function(k){ var q=P[k]; if(!q) return; var grow=Math.min(1,(now-SP.br[k].born)/600), hot=k===lastK, bx=cx+(q.x-cx)*grow, by=cy+(q.y-cy)*grow;
+    o.push('<line x1="'+cx+'" y1="'+cy+'" x2="'+f2(bx)+'" y2="'+f2(by)+'" stroke="'+q.col+'" stroke-width="'+(hot?2.2:1.4)+'" opacity="'+f2((hot?.95:.6)*dim)+'"/>'); });
+  /* ideas fan out from each branch; a challenge / agree draws a thin link to the other AI */
+  var links=[], dots=[];
+  brk.forEach(function(k){ var q=P[k]; if(!q) return; var ids=SP.br[k].ideas, n=ids.length;
+    ids.forEach(function(it,j){ var a=q.a+(j-(n-1)/2)*.36, rr=R+16+(j%2)*7, x=cx+Math.cos(a)*rr, y=cy+Math.sin(a)*rr*.92, grow=Math.min(1,Math.max(0,(now-it.t-250)/450)); if(!grow) return; var ec=HO_C[it.k]||q.col;
+      o.push('<line x1="'+f2(q.x)+'" y1="'+f2(q.y)+'" x2="'+f2(q.x+(x-q.x)*grow)+'" y2="'+f2(q.y+(y-q.y)*grow)+'" stroke="'+q.col+'" stroke-width=".9" opacity="'+f2(.55*dim)+'"/>');
+      if(it.b&&it.b!==k&&P[it.b]&&now-it.t<7000) links.push('<path d="M'+f2(x)+' '+f2(y)+' Q'+cx+' '+cy+' '+f2(P[it.b].x)+' '+f2(P[it.b].y)+'" fill="none" stroke="'+ec+'" stroke-width=".9" stroke-dasharray="2 2.5" opacity="'+f2(Math.min(1,(7000-(now-it.t))/2000)*.7*dim)+'"/>');
+      var pop=grow<1?1+.5*Math.sin(grow*Math.PI):1; dots.push('<circle cx="'+f2(x)+'" cy="'+f2(y)+'" r="'+f2(3.8*pop*grow)+'" fill="'+ec+'" stroke="#061018" stroke-width=".8" opacity="'+f2(dim)+'"/>'); }); });
+  o.push(links.join('')+dots.join(''));
+  /* AI branch nodes in their colors */
+  brk.forEach(function(k){ var q=P[k]; if(!q) return; var hot=k===lastK, grow=Math.min(1,(now-SP.br[k].born)/600);
+    if(hot) o.push('<circle cx="'+f2(q.x)+'" cy="'+f2(q.y)+'" r="'+f2(9+(rm?0:2*Math.sin(t*5)))+'" fill="'+q.col+'" opacity="'+f2(.25*dim)+'"/>');
+    o.push('<circle cx="'+f2(q.x)+'" cy="'+f2(q.y)+'" r="'+f2(7*grow)+'" fill="'+q.col+'" stroke="#fff" stroke-opacity=".7" stroke-width=".8" opacity="'+f2(dim)+'"/>'); });
+  /* the question in the middle */
+  var pr=rm?.5:.5+.5*Math.sin(t*2.2);
+  o.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+f2(19+4*pr)+'" fill="url(#spCore)" opacity="'+f2(.55+.2*pr)+'"/><circle cx="'+cx+'" cy="'+cy+'" r="10" fill="#ffe2a0" stroke="#fff" stroke-width="1"/><text x="'+cx+'" y="'+(cy+4.2)+'" text-anchor="middle" style="font:800 12px system-ui,-apple-system,sans-serif;fill:#3a2400;stroke:none">?</text>');
+  if(!brk.length) o.push('<text x="'+cx+'" y="'+f2(cy+R+12)+'" text-anchor="middle" style="font:600 8px system-ui,-apple-system,sans-serif;fill:#6f8aa0;stroke:none">waiting for the first idea</text>');
+  /* names, only after a tap */
+  if(SP.lab){ keys.forEach(function(k){ var p=pos[k], nm=esc(seatName(run,k)); var below=p.ang==null||Math.sin(p.ang)>-.2; o.push('<text x="'+p.x+'" y="'+f2(below?p.y+p.r+10:p.y-p.r-4)+'" text-anchor="middle" style="font:700 8.5px system-ui,-apple-system,sans-serif;fill:#fff;stroke:#000;stroke-width:2.4px;paint-order:stroke">'+nm+'</text>'); });
+    brk.forEach(function(k){ var q=P[k]; if(!q) return; var sn=Math.sin(q.a), lx=Math.max(196,Math.min(314,q.x)), ly=sn>.1?q.y+17:q.y-11; o.push('<text x="'+f2(lx)+'" y="'+f2(ly)+'" text-anchor="middle" style="font:700 8px system-ui,-apple-system,sans-serif;fill:'+q.col+';stroke:#000;stroke-width:2.4px;paint-order:stroke">'+esc(seatName(run,k))+'</text>'); }); }
+  /* one plain line under it all */
+  var e=SP.ev.length?SP.ev[SP.ev.length-1]:null, line='';
+  var nmS=function(k){ var p=pos[k]; return '<tspan style="fill:'+(p?p.col:'#fff')+'">'+esc(seatName(run,k))+'</tspan>'; };
+  if(e&&now-e.t<6000){ line=(demo?'<tspan style="fill:#6f8aa0">Preview: </tspan>':'')+nmS(e.a)+' '+(e.k==='move'||e.a===e.b?SP_VERB.move:(SP_VERB[e.k]||'answered')+' '+nmS(e.b)); }
+  else if(live) line='The AIs are thinking'+(rm?'':['.','..','...'][Math.floor(t*2)%3]);
+  else if(run&&run.q) line='Final map: '+Math.max(1,brk.length)+' AIs weighed in';
+  else line='Ask a question to fill the table';
+  var plain=line.replace(/<[^>]*>/g,'').replace(/&[a-z]+;/g,'x'), fz=10.5*G.fs, tl=plain.length*fz*.56>330?' textLength="330" lengthAdjust="spacingAndGlyphs"':'';
+  o.push('<text x="170" y="'+f2(G.H-6)+'" text-anchor="middle"'+tl+' style="font:600 '+f2(fz)+'px system-ui,-apple-system,sans-serif;fill:#dfe9f5;stroke:none">'+line+'</text>');
+  g.innerHTML=o.join(''); }
+document.addEventListener('click',function(e){ var s=e.target.closest&&e.target.closest('#v8Tbl'); if(!s||!SPLIT) return; SP.lab=!SP.lab; try{ holoPaint(Date.now()); }catch(x){} });
 function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg), run=curRun(), seats=seatList(run); V.L=L;
+  if(SPLIT){ var now0=Date.now(); V.hand=V.hand.filter(function(h){ return now0-h.t<14000; }); spDraw(svg,L,run,seats); holoPaint(now0); holoGo(); return; }
   var f=function(v){ return Math.round(v*10)/10; }, xF0=170-L.wF, xF1=170+L.wF, xN0=170-L.wN, xN1=170+L.wN, yF=L.yF, yN=L.yN, lip=L.lip;
   var o=['<defs><linearGradient id="v8top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16222f"/><stop offset="1" stop-color="#22374a"/></linearGradient>'+
     '<linearGradient id="v8lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1822"/><stop offset="1" stop-color="#05090e"/></linearGradient>'+
@@ -6892,7 +6987,7 @@ function holoPts(){ if(HO.pts) return HO.pts; var n=240,a=[],g=Math.PI*(3-Math.s
 function holoGeo(L){ var base=L.yb-33, R=Math.max(14,Math.min(26,(base-L.top*.35)*.21)), cy=Math.round(base-R*2.2), rx=Math.min(R*2.75,74); return {cx:170,cy:cy,R:R,base:base,rx:rx,ry:rx*.3,ry0:cy+R*.2}; }
 var HO_C={challenge:'#ff5d73',agree:'#3fe0d0',move:'#ffcf5c',idle:'#7fdcff',ask:'#9ff3ff'};
 function holoGo(){ if(HO.raf||holoRM()) return; var loop=function(){ HO.raf=requestAnimationFrame(loop); var now=Date.now(); if(now-HO.lastP<33||document.hidden||!V.on) return; var g=$('v8holo'); if(!g||!g.isConnected) return; HO.lastP=now; holoPaint(now); }; HO.raf=requestAnimationFrame(loop); }
-function holoPaint(now){ var g=$('v8holo'), L=V.L; if(!g||!L) return; if(true){ mindPaint(g,now,L); return; } var G=holoGeo(L), run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), rm=holoRM(), t=(now-HO.t0)/1000, f2=function(v){ return Math.round(v*10)/10; };
+function holoPaint(now){ var g=$('v8holo'), L=V.L; if(!g||!L) return; if(SPLIT){ spPaint(g,now,L); return; } if(true){ mindPaint(g,now,L); return; } var G=holoGeo(L), run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), rm=holoRM(), t=(now-HO.t0)/1000, f2=function(v){ return Math.round(v*10)/10; };
   V.hand.forEach(function(h){ if(h.t>HO.seen){ HO.seen=h.t; HO.flash=now; HO.fk=h.k; } });
   var live=V.hand.filter(function(h){ return now-h.t<9000; });
   if(!live.length&&!running(run)&&n>1&&now-HO.idleAt>2600){ HO.idleAt=now; var a=Math.floor(Math.random()*n), b=(a+1+Math.floor(Math.random()*(n-1)))%n; HO.idle.push({a:seats[a].s.key,b:seats[b].s.key,k:'idle',t:now}); if(HO.idle.length>3) HO.idle.shift(); HO.flash=now; HO.fk='idle'; }
