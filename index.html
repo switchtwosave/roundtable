@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.25.2-rt-only-check-dec7';
+var VERSION='v7.25.3-sarah-voice-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7537,6 +7537,52 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   setTimeout(check,2500);
   document.addEventListener('visibilitychange',function(){ if(document.hidden){ lastHide=Date.now(); return; } if(lastHide&&Date.now()-lastHide>30000) check(); });
   window.addEventListener('pageshow',function(e){ if(e&&e.persisted) check(); });
+})();
+</script>
+<script id="sw-v7253-sarah-say">
+/* v7.25.3 (David, Dec 8: "Can the girl in oracle talk over live chat ... and her lips move"; free fix, $0):
+   new host replies in the typed chat are read aloud with the browser's own female voice (no credits),
+   and her talking clip runs over the photo only while she is speaking. The Live voice call keeps its own voice and lips. */
+(function(){
+'use strict';
+var ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance) return;
+var SEL='#v8Msgs .v8-m.o:not(.ai), .cl-t .cl-x';
+var S={done:new WeakSet(), said:{}, t:0, gen:0, ready:false, voice:null};
+function on(){ try{ if(localStorage.getItem('sw_sarah_voice')==='off') return false; }catch(x){} if(window.SW_LIVE) return false;
+  var m=document.getElementById('swGMute'); if(m&&/unmute/i.test(m.textContent||'')) return false; return true; }
+function pickVoice(){ if(S.voice) return S.voice; var v=(ss.getVoices()||[]).filter(function(x){ return /^en/i.test(x.lang||''); });
+  var want=[/Samantha/,/Ava/,/Allison/,/Susan/,/Google US English/,/Aria/,/Jenny/,/Zira/,/Victoria/,/Karen/,/Serena/,/Moira/,/Tessa/,/Female/i];
+  for(var i=0;i<want.length;i++){ for(var j=0;j<v.length;j++){ if(want[i].test(v[j].name)){ S.voice=v[j]; return S.voice; } } } return null; }
+function lips(x){ try{ if(window.SW_LIPS) window.SW_LIPS.set(!!x); }catch(e){} }
+function clean(el){ var c=el.cloneNode(true); [].slice.call(c.querySelectorAll('button,.v8-sd-who,.v8-sep,.cl-dot,script,style')).forEach(function(n){ n.remove(); });
+  return String(c.textContent||'').replace(/\s+/g,' ').replace(/[*#_`>|]/g,'').trim(); }
+function chunks(t){ if(t.length>900){ t=t.slice(0,900); var k=t.lastIndexOf('. '); if(k>300) t=t.slice(0,k+1); }
+  var out=[], parts=t.match(/[^.!?]+[.!?]*\s*/g)||[t], cur='';
+  parts.forEach(function(p){ if((cur+p).length>180&&cur){ out.push(cur.trim()); cur=p; } else cur+=p; }); if(cur.trim()) out.push(cur.trim()); return out; }
+function speak(text){ var g=++S.gen, list=chunks(text); if(!list.length) return; try{ ss.cancel(); }catch(e){}
+  var v=pickVoice(), n=0;
+  list.forEach(function(part,i){ var u=new SpeechSynthesisUtterance(part); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US'; u.rate=1; u.pitch=1.05;
+    u.onstart=function(){ if(g===S.gen) lips(true); };
+    u.onend=u.onerror=function(){ n++; if(g===S.gen&&(n>=list.length||!ss.speaking)) setTimeout(function(){ if(g===S.gen&&!ss.speaking) lips(false); },120); };
+    try{ ss.speak(u); }catch(e){} });
+  /* safety: never leave her mouth moving after the voice stops (Stop button, mute, tab switch) */
+  var w=setInterval(function(){ if(g!==S.gen){ clearInterval(w); return; } if(!ss.speaking&&!ss.pending){ clearInterval(w); lips(false); } },400); }
+function busy(el){ var t=el.textContent||''; return !!el.querySelector('.cl-dot:only-child,.v8-sd-wait')||/answering…|is reading your question…/.test(t)&&clean(el).length<40; }
+function scan(){ S.t=0; var els=[].slice.call(document.querySelectorAll(SEL));
+  els.forEach(function(el){ if(S.done.has(el)) return; if(!S.ready){ S.done.add(el); S.said[clean(el)]=1; return; } if(busy(el)) return;
+    var t=clean(el); if(!t||t.length<2){ return; }
+    if(el.dataset.swLast!==t){ el.dataset.swLast=t; el.dataset.swAt=String(Date.now()); return; }        /* still streaming: wait until it holds still */
+    if(Date.now()-(+el.dataset.swAt||0)<1100) return;
+    S.done.add(el); if(S.said[t]) return; S.said[t]=1; if(on()) speak(t); });
+  if(!S.ready) S.ready=true; }
+function later(){ if(!S.t) S.t=setTimeout(scan,350); }
+new MutationObserver(later).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+setInterval(scan,700);
+if(ss.addEventListener) ss.addEventListener('voiceschanged',function(){ S.voice=null; });
+/* first tap anywhere unlocks speech on iPhone Safari */
+document.addEventListener('pointerdown',function un(){ document.removeEventListener('pointerdown',un,true); try{ var u=new SpeechSynthesisUtterance(' '); u.volume=0; ss.speak(u); }catch(e){} },true);
+setTimeout(scan,1500);
+window.SW_SARAH={speak:speak, off:function(){ try{ localStorage.setItem('sw_sarah_voice','off'); }catch(x){} try{ ss.cancel(); }catch(e){} lips(false); }, on:function(){ try{ localStorage.removeItem('sw_sarah_voice'); }catch(x){} }};
 })();
 </script>
 </body>
