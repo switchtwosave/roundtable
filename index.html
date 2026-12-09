@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.28.0-brain-table-dec8';
+var VERSION='v7.28.1-no-line-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7056,7 +7056,7 @@ function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=run
   else if(run&&run.q) line='The table has its answer';
   else line='Ask a question to fill the table';
   var plain=line.replace(/<[^>]*>/g,''), fz=10.5*G.fs, tl=plain.length*fz*.56>330?' textLength="330" lengthAdjust="spacingAndGlyphs"':'';
-  o.push('<text x="170" y="'+f2(G.H-6)+'" text-anchor="middle"'+tl+' style="font:600 '+f2(fz)+'px system-ui,-apple-system,sans-serif;fill:#dfe9f5;stroke:none">'+line+'</text>');
+  /* v7.28.1 (David: "Get rid of the words under the table"): the status line is no longer drawn */
   g.innerHTML=o.join('');
   /* sparkling neural dots inside the brain */
   var dyn=$('brDyn'); if(dyn&&BR.dots){ var q2=[], D=BR.dots;
