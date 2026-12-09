@@ -1564,7 +1564,7 @@ body.sw-done-top #swSmDone .smp-sub{font-size:clamp(17px,2vw,20px)!important;lin
 #swV78 .v8-who{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#a8b6c8}
 #swV78 .v8-who i{width:8px;height:8px;border-radius:50%;background:#4fe3a1}
 #swV78 .v8-m{max-width:86%;padding:7px 12px;border-radius:16px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
-#swV78 .v8-m.u{align-self:flex-end;background:#10a37a;color:#fff;font-weight:600;border-bottom-right-radius:5px}
+#swV78 .v8-m.u{align-self:flex-end;background:#128a4a;color:#fff;font-weight:600;border-bottom-right-radius:5px}
 #swV78 .v8-m.o{align-self:flex-start;background:#1c2533;color:#e8eef8;border-bottom-left-radius:5px}
 #swV78 .v8-m.o.last{border:1.5px solid rgba(127,227,255,.5)}
 #swV78 .v8-m .v8-chip{display:inline-block;margin:6px 6px 0 0;border:1px solid rgba(127,227,255,.5);background:rgba(127,227,255,.1);border-radius:999px;padding:3px 10px;font-size:12.5px!important;font-weight:600!important}
@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.30.0-clean-dec8';
+var VERSION='v7.31.0-talking-brain-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7062,9 +7062,15 @@ function brDraw(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ retur
     o.push('<text x="'+p.x+'" y="'+f(p.y+r+G.nf+1)+'" text-anchor="middle" style="font:500 '+(p.front?f(G.nf*1.1):G.nf)+'px system-ui,-apple-system,sans-serif;fill:#c9d3de;stroke:#000;stroke-width:2px;paint-order:stroke">'+esc(seatName(run,k))+'</text>');
     o.push('</g>'); });
   o.push('<g id="v8holo"></g>');
-  o.push('<image href="'+BR.art.href+'" x="'+f(BR.art.x)+'" y="'+f(BR.art.y)+'" width="'+f(BR.art.w)+'" height="'+f(BR.art.h)+'" preserveAspectRatio="none"/>');
+  o.push('<image id="brImg" href="'+BR.art.href+'" x="'+f(BR.art.x)+'" y="'+f(BR.art.y)+'" width="'+f(BR.art.w)+'" height="'+f(BR.art.h)+'" preserveAspectRatio="none"/>');
   o.push('<g id="brDyn"></g>');
-  svg.innerHTML=o.join(''); BR.dots=[]; BR.links=[]; }
+  svg.innerHTML=o.join(''); BR.dots=[]; BR.links=[]; if(!BR.net) BR.net=brNet(); }
+/* v7.31.0 (David: "Make the brain three-dimensional turning when the live voice is talking... I want the different mind map clusters and connections to fire off in the color of the reasoning or the research"):
+   a 3D web of neurons inside the brain. While Sarah's voice talks (typed chat or Live call, the same signal that used to move her lips) the brain turns and the web
+   spins in 3D, clusters firing in the colour of the part in use with the matching word lit. When the voice stops it settles back and goes still. */
+function brNet(){ var N=[], E=[], sd=311; while(N.length<64&&sd<4000){ var x=(mmHash(sd++)-.5)*1.9, y=(mmHash(sd++)-.5)*1.3-.15, z=(mmHash(sd++)-.5)*1.3; if(brIn(x,y)&&(x*x/.9+z*z/.36)<1) N.push({x:x,y:y,z:z,li:Math.max(0,Math.min(4,Math.floor((x+.95)/.38))),ph:mmHash(sd++)}); }
+  for(var a=0;a<N.length;a++){ var best=[]; for(var b=0;b<N.length;b++){ if(a===b) continue; var dx=N[a].x-N[b].x, dy=N[a].y-N[b].y, dz=N[a].z-N[b].z; best.push([dx*dx+dy*dy+dz*dz,b]); } best.sort(function(p,q){ return p[0]-q[0]; }); for(var k=0;k<2;k++){ var bb=best[k][1]; if(bb>a||best.slice(0,2).every(function(q){ return q[1]!==a; })) E.push([a,bb]); } }
+  return {N:N,E:E}; }
 function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos=G.pos, keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
@@ -7082,7 +7088,23 @@ function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=run
   /* a light travelling down the gold thread */
   var cl=pos.claude; if(cl&&!rm){ var u=(t*.45)%1, y1=G.bcy+.4*h, y2=cl.y-cl.r-1; o.push('<circle cx="170" cy="'+f2(y1+(y2-y1)*u)+'" r="1.3" fill="#ffe2a0" opacity="'+f2(.85*Math.sin(Math.PI*u))+'"/>'); }
   g.innerHTML=o.join('');
-  var dyn=$('brDyn'); if(dyn){ var q2=[]; SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t-500; if(age>0) brCluster(q2,G,li,(e.t%99991)+li*7,age,3800,false,f2); }); dyn.innerHTML=q2.join(''); }
+  /* talking: turn in 3D and fire colour clusters */
+  var talk=false; try{ talk=!!(window.SW_LIPS&&window.SW_LIPS.on); }catch(x){} if(rm) talk=false;
+  var dt=Math.min(.1,Math.max(0,(now-(BR.lt||now))/1000)); BR.lt=now; BR.th=BR.th||0;
+  if(talk){ BR.th+=dt*.9; BR.talkAt=now; } else { var tgt=Math.round(BR.th/(2*Math.PI))*2*Math.PI; BR.th+=(tgt-BR.th)*Math.min(1,dt*2.5); if(Math.abs(tgt-BR.th)<.002) BR.th=tgt; }
+  BR.fire=(BR.fire||[]).filter(function(e){ return now-e.t<1300; });
+  if(talk&&now-(BR.fireAt||0)>320){ BR.fireAt=now; var fl=Math.floor(mmHash(now%99989)*5)%5; if(BR.fire.length&&BR.fire[BR.fire.length-1].li===fl) fl=(fl+2)%5; BR.fire.push({li:fl,t:now}); }
+  var yaw=Math.sin(BR.th)*.42, img=$('brImg'); if(img){ var sx2=Math.cos(yaw); img.setAttribute('transform',Math.abs(yaw)<.001?'':'translate('+f2(G.bcx)+' 0) scale('+sx2.toFixed(3)+' 1) translate('+f2(-G.bcx)+' 0)'); }
+  var dyn=$('brDyn'); if(dyn){ var q2=[];
+    if(BR.net){ var N=BR.net.N, c=Math.cos(BR.th), sn=Math.sin(BR.th), P=N.map(function(n){ var x=n.x*c+n.z*sn, z=-n.x*sn+n.z*c; return [G.bcx+x*w*.92, G.bcy+n.y*h, z]; }), lit={};
+      BR.fire.forEach(function(e){ var k=Math.max(0,1-(now-e.t)/1300); lit[e.li]=Math.max(lit[e.li]||0,k); hot[e.li]=Math.max(hot[e.li]||0,k); });
+      var base=talk?.28:.12+(now-(BR.talkAt||0)<1500?.1:0);
+      BR.net.E.forEach(function(e){ var A=N[e[0]], B2=N[e[1]], pa=P[e[0]], pb=P[e[1]], dpt=.55+.45*((pa[2]+pb[2])/2+.65)/1.3, L1=A.li===B2.li?lit[A.li]||0:0, col=L1?BR_L[A.li].c:'#fff';
+        q2.push('<line x1="'+f2(pa[0])+'" y1="'+f2(pa[1])+'" x2="'+f2(pb[0])+'" y2="'+f2(pb[1])+'" stroke="'+col+'" stroke-width="'+(L1?2.2:.5)+'" opacity="'+f2(Math.min(1,(base+L1)*dpt))+'"/>'); if(L1>.1) q2.push('<line x1="'+f2(pa[0])+'" y1="'+f2(pa[1])+'" x2="'+f2(pb[0])+'" y2="'+f2(pb[1])+'" stroke="#fff" stroke-width=".6" opacity="'+f2(L1*.9)+'"/>'); });
+      N.forEach(function(n,i){ var p=P[i], dpt=.5+.5*(p[2]+.65)/1.3, L1=lit[n.li]||0, tw=talk?.6+.4*Math.sin(t*5+n.ph*20):.7;
+        if(L1>.05) q2.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2(5.5*L1+1.5)+'" fill="'+BR_L[n.li].c+'" opacity="'+f2(.75*L1*dpt)+'"/>');
+        q2.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2((.6+.5*dpt)*(1+L1*.6))+'" fill="#fff" opacity="'+f2(Math.min(1,(base*1.6+L1)*dpt*tw))+'"/>'); }); }
+    SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t-500; if(age>0) brCluster(q2,G,li,(e.t%99991)+li*7,age,3800,false,f2); }); dyn.innerHTML=q2.join(''); }
   /* the matching word lights up softly */
   var wd=$('brWord'); if(wd){ var q3=[], lf=Math.round(7.2*G.ls*10)/10, lmw=G.small?48:56;
     Object.keys(hot).forEach(function(i){ var l=BR_L[i], x=G.wx[i], it=Math.min(1,hot[i]), tl=Math.min(lmw,l.w.length*lf*.68), ul=Math.min(tl*.55,24)*(1+.5*it);
@@ -7716,7 +7738,7 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
 #swV78 .v8-cht .v8-log{padding:10px 10px 8px;gap:10px}
 #swV78 .v8-cht .v8-m,#swV78 .v8-cht #swClB .cl-u,#swV78 .v8-cht #swClB .cl-a{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif!important;font-size:17px!important;font-weight:400!important;line-height:1.45!important;letter-spacing:-.01em;color:#fff!important;padding:10px 15px!important;border:0!important}
 #swV78 .v8-cht .v8-m.o,#swV78 .v8-cht #swClB .cl-a{background:#262628!important;border-radius:22px!important;max-width:84%}
-#swV78 .v8-cht .v8-m.u,#swV78 .v8-cht #swClB .cl-u{background:#0866ff!important;border-radius:22px!important;max-width:80%;align-self:flex-end!important;margin-left:auto}
+#swV78 .v8-cht .v8-m.u,#swV78 .v8-cht #swClB .cl-u{background:#128a4a!important;color:#fff!important;border-radius:22px!important;max-width:80%;align-self:flex-end!important;margin-left:auto}
 #swV78 .v8-cht .v8-m.o.last{border:0!important}
 #swV78 .v8-cht #swClB .cl-t{display:flex;flex-direction:column}
 #swV78 .v8-cht #swClB .cl-a{margin-top:10px}
