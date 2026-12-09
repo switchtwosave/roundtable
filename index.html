@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.31.0-talking-brain-dec8';
+var VERSION='v7.31.1-keyboard-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7915,5 +7915,30 @@ setTimeout(scan,1500);
 window.SW_SARAH={speak:speak, off:function(){ try{ localStorage.setItem('sw_sarah_voice','off'); }catch(x){} try{ ss.cancel(); }catch(e){} lips(false); }, on:function(){ try{ localStorage.removeItem('sw_sarah_voice'); }catch(x){} }};
 })();
 </script>
+<style id="sw-kb-css">/* v7.31.1 (David: "Can we get rid of this", iPhone keyboard): while typing, the app shrinks to sit right on the keyboard (no dark strip) */
+html.sw-kb #swV78{padding-bottom:1px!important}
+html.sw-kb #swV78 .v8-cmp{margin-bottom:2px!important}
+html.sw-kb #swVerTag{display:none!important}</style>
+<script id="sw-kb-js">(function(){
+/* iOS Safari keeps a position:fixed full-screen app at full height when the keyboard opens, so its bottom spacing shows as a dark strip
+   between the chat box and the keyboard. While the chat box is focused, fit the app to the visible area above the keyboard instead.
+   Also, while the chat box is focused, the other form fields are taken out of the keyboard's up/down arrows (tabindex -1), so the arrows have nowhere to go. */
+  var vv=window.visualViewport, mx=0, raf=0, saved=[];
+  function app(){ return document.getElementById('swV78'); }
+  function isBox(el){ return !!(el&&el.id==='v8Tx'); }
+  function upd(){ raf=0; var el=app(); if(!el||!vv) return; mx=Math.max(mx,vv.height); var open=isBox(document.activeElement)&&vv.height<mx-120;
+    document.documentElement.classList.toggle('sw-kb',open);
+    if(open){ el.style.top=Math.round(vv.offsetTop)+'px'; el.style.height=Math.round(vv.height)+'px'; el.style.bottom='auto'; }
+    else if(el.style.height){ el.style.top=''; el.style.height=''; el.style.bottom=''; } }
+  function q(){ if(!raf) raf=requestAnimationFrame(upd); }
+  function lockOthers(){ if(saved.length) return;
+    document.querySelectorAll('input,select,textarea').forEach(function(f){ if(isBox(f)) return; saved.push([f,f.getAttribute('tabindex')]); f.setAttribute('tabindex','-1'); }); }
+  function unlock(){ saved.forEach(function(x){ if(x[1]==null) x[0].removeAttribute('tabindex'); else x[0].setAttribute('tabindex',x[1]); }); saved=[]; }
+  document.addEventListener('touchstart',function(e){ if(isBox(e.target)) lockOthers(); },{passive:true,capture:true});
+  document.addEventListener('focusin',function(e){ if(isBox(e.target)){ lockOthers(); setTimeout(q,60); setTimeout(q,350); } },true);
+  document.addEventListener('focusout',function(e){ if(isBox(e.target)){ setTimeout(function(){ if(!isBox(document.activeElement)){ unlock(); q(); } },80); } },true);
+  if(vv){ vv.addEventListener('resize',q); vv.addEventListener('scroll',q); }
+  window.addEventListener('orientationchange',function(){ mx=0; setTimeout(q,400); });
+})();</script>
 </body>
 </html>
