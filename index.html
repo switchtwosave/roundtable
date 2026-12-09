@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.34.0-claude-center-dec8';
+var VERSION='v7.35.0-real-picture-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7034,7 +7034,7 @@ function brGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), 
     [-1,1].forEach(function(o,j){ var x0=rx+o*2.5, c1y=ty+tRy+sd*(.25+.15*j), c2x=170+(rx-170)*(.22+.1*j); str.push({k:k, col:j?'#ffc94d':(p.cl?'#ffb347':(left?'#36d6c8':'#a66bff')), s:[x0,ry,x0+(rx>170?-6:6),c1y,c2x,p0y-1,170,p0y]}); }); });
   if(pos.claude) str.push({k:'claude', col:'#ffc94d', s:[170,ty+tRy,175,ty+tRy+sd*.4,165,p0y-sd*.3,170,p0y]}); /* one gold strand from the empty front-centre spot down to the gold point */
   return BR.g={cTop:pos.claude?pos.claude.y-pos.claude.r:ty,fs:fs,ls:ls,small:small,H:H,nf:nf,trx:trx,tRy:tRy,ty:ty,p0y:p0y,sd:sd,bw:bw,bh:bh,bcx:170,bcy:bcy,pos:pos,keys:Object.keys(pos),str:str}; }
-function brDraw(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ return Math.round(v*10)/10; }, now=Date.now(), o=[], w=G.bw/2, h=G.bh/1.3;
+function brDrawV734(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ return Math.round(v*10)/10; }, now=Date.now(), o=[], w=G.bw/2, h=G.bh/1.3;
   var key=[G.bcx,f(G.bcy),f(G.bw),f(G.bh)].join(',');
   if(!BR.art||BR.artKey!==key){ BR.art=brArt(G); BR.artKey=key; }
   o.push('<defs>'+
@@ -7077,7 +7077,7 @@ function brDraw(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ retur
   o.push('<image id="brImg" href="'+BR.art.href+'" x="'+f(BR.art.x)+'" y="'+f(BR.art.y)+'" width="'+f(BR.art.w)+'" height="'+f(BR.art.h)+'" preserveAspectRatio="none"/>');
   o.push('<g id="brDyn"></g><g id="brWord"></g>');
   svg.innerHTML=o.join(''); BR.dots=[]; BR.links=[]; if(!BR.net) BR.net=brNet(); }
-function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos=G.pos, keys=G.keys, t=(now-HO.t0)/1000;
+function brPaintV734(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos=G.pos, keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
   V.hand.forEach(function(h){ if(h.t>SP.seen){ SP.seen=h.t; if(pos[h.a]) SP.ev.push({a:h.a,b:h.b,k:h.k,t:now}); } });
@@ -7131,6 +7131,69 @@ function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=run
       if(it>.03) q3.push('<rect x="'+f2(x-tl/2-4)+'" y="'+f2(y-wf*.95)+'" width="'+f2(tl+8)+'" height="'+f2(wf*1.45)+'" rx="'+f2(wf*.7)+'" fill="'+l.c+'" opacity="'+f2(.55*it)+'" filter="url(#brSoft)"/>');
       q3.push('<text x="'+f2(x)+'" y="'+f2(y)+'" text-anchor="middle" textLength="'+f2(tl)+'" lengthAdjust="spacingAndGlyphs" text-rendering="geometricPrecision" style="font:700 '+wf+'px -apple-system,system-ui,sans-serif;fill:#fff;stroke:rgba(0,0,0,.55);stroke-width:1.6px;paint-order:stroke;letter-spacing:.08em">'+l.w+'</text>'); });
     wd.innerHTML=q3.join(''); } }
+/* v7.35.0 (David: "Use my real picture"): the middle tile IS his picture, shown sharp; the live effects are drawn on top, lined up with it.
+   Coordinates below are pixels in the 1254x1254 picture. */
+var PIC={src:'roundtable-picture.jpg?v=7350', vb:'30 110 1194 965', ctr:[628,935],
+  lobe:[[425,318,92,62],[488,208,108,62],[668,228,100,72],[806,268,92,58],[792,356,100,46]],
+  word:[[441,307,72],[498,212,84],[673,222,84],[800,275,82],[794,362,82]],
+  seat:{chatgpt:[308,512,205,795,'#35e0a6'],deepseek:[948,512,1050,795,'#3b9bff'],perplexity:[132,612,128,768,'#2fd6e0'],meta:[1128,632,1133,768,'#b35cff'],gemini:[296,716,296,812,'#d27bff'],claude:[626,607,628,826,'#ffb02e'],grok:[940,718,942,812,'#ffffff']}};
+function picNodes(){ var out=[]; PIC.lobe.forEach(function(l,li){ var N=[], sd=900+li*97; while(N.length<15&&sd<5000){ var a=mmHash(sd++)*Math.PI*2, r=Math.sqrt(mmHash(sd++)); N.push({x:l[0]+Math.cos(a)*r*l[2], y:l[1]+Math.sin(a)*r*l[3], ph:mmHash(sd++)}); }
+  var E=[]; N.forEach(function(p,i){ var d=N.map(function(q,j){ return [(q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y),j]; }).sort(function(a,b){ return a[0]-b[0]; }); [1,2].forEach(function(k){ var j=d[k][1]; if(j>i) E.push([i,j]); }); }); out.push({N:N,E:E}); }); return out; }
+function brDraw(svg,L,run,seats){ var VH=L.VH||(svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.height)||340, o=[], keys=[];
+  seats.forEach(function(x){ if(PIC.seat[x.s.key]) keys.push(x.s.key); });
+  var str=keys.map(function(k){ var s=PIC.seat[k], x0=s[2], y0=s[3], c=PIC.ctr; return {k:k, col:s[4], s:k==='claude'?[628,826,634,868,622,900,c[0],c[1]]:[x0,y0,x0,y0+140,c[0]+(x0-c[0])*.3,1045,c[0],c[1]]}; });
+  BR.g={pic:true,keys:keys,str:str}; if(!BR.pn) BR.pn=picNodes();
+  o.push('<rect x="-40" y="-40" width="420" height="'+(VH+80)+'" fill="#000"/>');
+  o.push('<svg x="0" y="0" width="340" height="'+VH+'" viewBox="'+PIC.vb+'" preserveAspectRatio="xMidYMax meet" overflow="visible">');
+  o.push('<defs><filter id="pgB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><filter id="pgS" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+    '<clipPath id="pgBrain"><ellipse cx="628" cy="318" rx="312" ry="215"/></clipPath></defs>');
+  o.push('<image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" image-rendering="optimizeQuality"/>');
+  o.push('<g id="brSway"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality"/></g>');
+  o.push('<g id="v8holo" style="mix-blend-mode:screen"></g><g id="brDyn" style="mix-blend-mode:screen"></g>');
+  o.push('</svg>');
+  svg.innerHTML=o.join(''); }
+function brPaint(g,now,L){ var G=BR.g; if(!G||!G.pic) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], keys=G.keys, t=(now-HO.t0)/1000;
+  var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
+  if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
+  V.hand.forEach(function(h){ if(h.t>SP.seen){ SP.seen=h.t; if(PIC.seat[h.a]) SP.ev.push({a:h.a,b:h.b,k:h.k,t:now}); } });
+  var demo=!live&&sig==='idle'&&keys.length>1;
+  if(demo&&now-SP.demoAt>3000){ SP.demoAt=now; var sd=now%100003, a=keys[Math.floor(mmHash(sd)*keys.length)%keys.length], kinds=['challenge','agree','move','ask','recall'], kd=kinds[Math.floor(mmHash(sd+2)*kinds.length)%kinds.length]; SP.ev.push({a:a,b:a,k:kd,t:now}); }
+  SP.ev=SP.ev.filter(function(e){ return now-e.t<4600; }).slice(-2);
+  var hot={}, act={};
+  SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var fade=Math.max(0,Math.min(1,(4600-(now-e.t))/1600)); hot[li]=Math.max(hot[li]||0,fade); act[e.a]=Math.max(act[e.a]||0,fade); });
+  var talk=false; try{ talk=!!(window.SW_LIPS&&window.SW_LIPS.on); }catch(x){} if(rm) talk=false;
+  var lv=false; try{ lv=!!window.SW_LIVE; }catch(x){} if(rm) lv=false; var deep=talk||lv;
+  if(talk) act.claude=Math.max(act.claude||0,.9);
+  BR.fire=(BR.fire||[]).filter(function(e){ return now-e.t<1300; });
+  if(deep&&now-(BR.fireAt||0)>(talk?260:760)){ BR.fireAt=now; var fl=Math.floor(mmHash(now%99989)*5)%5; if(BR.fire.length&&BR.fire[BR.fire.length-1].li===fl) fl=(fl+2)%5; BR.fire.push({li:fl,t:now}); }
+  BR.fire.forEach(function(e){ var k=Math.max(0,1-(now-e.t)/1300); hot[e.li]=Math.max(hot[e.li]||0,k); });
+  /* strands: a slow light on each; the speaking AI's strand glows with dots and chevrons */
+  var sp=(talk||live)?.5:.16;
+  G.str.forEach(function(s,i){ var ak=act[s.k]||0, inward=i%2===0, c=s.s;
+    if(ak>.05) o.push('<path d="M'+c[0]+' '+c[1]+' C'+c[2]+' '+c[3]+' '+c[4]+' '+c[5]+' '+c[6]+' '+c[7]+'" fill="none" stroke="'+s.col+'" stroke-width="5" opacity="'+f2(.8*ak)+'" filter="url(#pgS)"/>');
+    if(rm) return; var n=ak>.05?3:1; for(var q=0;q<n;q++){ var u=((t*sp+mmHash(i+1)+q/n)%1); if(!inward) u=1-u; var P=brBez(c,u), op=Math.sin(Math.PI*u);
+      o.push('<circle cx="'+f2(P[0])+'" cy="'+f2(P[1])+'" r="'+(ak>.05?13:8)+'" fill="'+s.col+'" opacity="'+f2((ak>.05?.6:.3)*op)+'" filter="url(#pgB)"/><circle cx="'+f2(P[0])+'" cy="'+f2(P[1])+'" r="'+(ak>.05?5:3.5)+'" fill="#fff" opacity="'+f2((ak>.05?1:.6)*op)+'"/>');
+      if(ak>.05||talk){ var P2=brBez(c,Math.min(1,Math.max(0,u+(inward?.02:-.02)))), an=Math.atan2(P2[1]-P[1],P2[0]-P[0])*180/Math.PI;
+        o.push('<g transform="translate('+f2(P[0])+' '+f2(P[1])+') rotate('+f2(an)+')" opacity="'+f2((ak>.05?.95:.5)*op)+'"><path d="M-26 -8 L-17 0 L-26 8 M-14 -8 L-5 0 L-14 8" fill="none" stroke="'+s.col+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#pgS)"/></g>'); } } });
+  /* the speaking AI glows */
+  Object.keys(act).forEach(function(k){ var s=PIC.seat[k]; if(!s||act[k]<.03) return; var r=k==='claude'?60:52;
+    o.push('<circle cx="'+s[0]+'" cy="'+s[1]+'" r="'+r+'" fill="'+s[4]+'" opacity="'+f2(.35*act[k])+'" filter="url(#pgB)"/><circle cx="'+s[0]+'" cy="'+s[1]+'" r="'+r+'" fill="none" stroke="'+s[4]+'" stroke-width="3" opacity="'+f2(.8*act[k])+'" filter="url(#pgS)"/>'); });
+  /* light running down the gold stem into Claude */
+  if(!rm){ var u2=((t*((talk||live)?.7:.3))%1), Q=brBez([628,470,646,515,606,548,626,585],u2); o.push('<circle cx="'+f2(Q[0])+'" cy="'+f2(Q[1])+'" r="12" fill="#ffb02e" opacity="'+f2(.6*Math.sin(Math.PI*u2))+'" filter="url(#pgB)"/><circle cx="'+f2(Q[0])+'" cy="'+f2(Q[1])+'" r="4" fill="#fff4cf" opacity="'+f2(Math.sin(Math.PI*u2))+'"/>'); }
+  g.innerHTML=o.join('');
+  /* brain: a gentle sway while the voice talks or Live is on; clusters fire in each part's colour, the word glows */
+  var dt=Math.min(.1,Math.max(0,(now-(BR.lt||now))/1000)); BR.lt=now; BR.th=BR.th||0; BR.amp=BR.amp||0;
+  BR.amp+=((deep?1:0)-BR.amp)*Math.min(1,dt*2); if(deep) BR.th+=dt*(talk?1.1:.45);
+  var sw=$('brSway'); if(sw){ if(BR.amp<.01) sw.removeAttribute('transform'); else { var a2=BR.amp, s1=Math.sin(BR.th), sx=1+.035*a2-.02*a2*Math.abs(s1), sy=1+.03*a2+.008*a2*Math.sin(BR.th*2.3);
+    sw.setAttribute('transform','translate('+f2(628+7*a2*s1)+' 318) scale('+sx.toFixed(4)+' '+sy.toFixed(4)+') translate(-628 -318)'); } }
+  var dyn=$('brDyn'); if(dyn){ var q2=[], ox=BR.amp>.01?7*BR.amp*Math.sin(BR.th):0;
+    PIC.lobe.forEach(function(l,li){ var k=Math.min(1,hot[li]||0), col=BR_L[li].c, net=BR.pn[li], w=PIC.word[li];
+      if(k<.03&&!deep) return; var base=deep?.18:0, kk=Math.max(base,k);
+      if(k>.03){ q2.push('<ellipse cx="'+f2(l[0]+ox)+'" cy="'+l[1]+'" rx="'+l[2]*1.1+'" ry="'+l[3]*1.1+'" fill="'+col+'" opacity="'+f2(.45*k)+'" filter="url(#pgB)"/>');
+        q2.push('<ellipse cx="'+f2(w[0]+ox)+'" cy="'+(w[1]-2)+'" rx="'+w[2]+'" ry="22" fill="'+col+'" opacity="'+f2(.7*k)+'" filter="url(#pgB)"/>'); }
+      net.E.forEach(function(e){ var A=net.N[e[0]], B=net.N[e[1]]; q2.push('<line x1="'+f2(A.x+ox)+'" y1="'+f2(A.y)+'" x2="'+f2(B.x+ox)+'" y2="'+f2(B.y)+'" stroke="'+col+'" stroke-width="'+f2(1+2.5*k)+'" opacity="'+f2(.8*kk)+'"/>'); });
+      net.N.forEach(function(p){ var tw=.55+.45*Math.sin(t*6+p.ph*20); q2.push('<circle cx="'+f2(p.x+ox)+'" cy="'+f2(p.y)+'" r="'+f2(5+9*k)+'" fill="'+col+'" opacity="'+f2(.55*kk*tw)+'" filter="url(#pgB)"/><circle cx="'+f2(p.x+ox)+'" cy="'+f2(p.y)+'" r="'+f2(2+2.5*k)+'" fill="#fff" opacity="'+f2(Math.min(1,1.3*kk*tw))+'"/>'); }); });
+    dyn.innerHTML=q2.join(''); } }
 function brNear(x,y){ var bi=0,bd=9; BR_LP.forEach(function(p,i){ var d=(p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y); if(d<bd){ bd=d; bi=i; } }); return bi; }
 /* v7.31.0 (David: "Make the brain three-dimensional turning when the live voice is talking... I want the different mind map clusters and connections to fire off in the color of the reasoning or the research"):
    a 3D web of neurons inside the brain. While Sarah's voice talks (typed chat or Live call, the same signal that used to move her lips) the brain turns and the web
