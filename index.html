@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.31.1-keyboard-dec8';
+var VERSION='v7.31.2-table-lower-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7017,7 +7017,7 @@ function brCluster(q,G,li,seed,age,dur,big,f2){ var w=G.bw/2, h=G.bh/1.3, c=BR_L
 var BR_SEAT2={perplexity:135,chatgpt:189,gemini:243,deepseek:297,meta:351,grok:45};
 function brGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), sc=Math.min(bb.width/340,bb.height/L.VH); if(sc>0) fs=Math.max(1,Math.min(2.4,9.5/(10.5*sc))); }catch(x){} var H=L.VH, small=fs>=2;
   var ls=Math.min(fs,1.35), labY=14+8*ls+(small?27:0), nf=Math.round(6.2*ls*10)/10, tRy=Math.max(15,Math.min(32,H*.095)), rB=Math.max(9,Math.min(15,tRy*.5)), rC=rB*1.32;
-  var cY=H-nf-4-rC, ty=cY-rC-4-tRy, trx=Math.min(150,170-rB-8);
+  var cY=H-nf-2-rC, ty=cY-rC*.35-tRy, /* v7.31.2 (David: "Move the table down more."): table lower, Claude overlaps its front rim */ trx=Math.min(150,170-rB-8);
   var backTop=ty-tRy*.89-rB-5-H*.03, top=labY+7, h=Math.max(20,(backTop-top)/1.34), bh=Math.min(h*1.3,170), bw=Math.min(bh*1.5,220); bh=Math.min(bh,bw/1.5); h=bh/1.3;
   var bcy=top+.82*h+Math.max(0,(backTop-top-1.34*h)*.5);
   var pos={}, others=seats.filter(function(x){ return x.s.key!=='claude'; }), step=270/Math.max(1,others.length-1);
