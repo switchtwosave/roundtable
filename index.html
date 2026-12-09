@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.35.0-real-picture-dec8';
+var VERSION='v7.36.0-deep-mind-card-dec9';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7494,6 +7494,28 @@ function tierInit(){ var bar=$('v8TierBar'); if(!bar||bar.dataset.on) return; ba
   var tx=$('v8Tx'); if(tx){ var grow=function(){ tx.style.height='auto'; tx.style.height=Math.min(120,Math.max(40,tx.scrollHeight))+'px'; }; tx.addEventListener('input',grow); setInterval(function(){ if(!tx.value&&tx.style.height&&tx.style.height!=='40px') tx.style.height='40px'; },800); }
   setInterval(tierRow,1500); if(window.SW_TIER&&window.SW_TIER.mode()==='free') window.SW_TIER.load(); tierRow(); }
 var tierBoot=setInterval(function(){ if($('v8TierBar')){ clearInterval(tierBoot); tierInit(); } },500);
+/* v7.36.0 (David: "This is what inwant"): a "Deep Mind" status card in the chat while the council works, with REAL progress from the run's own events.
+   It sits under the messages, says LIVE RUN for a real run, and turns into "Verdict ready" at the end. */
+var DM={run:null,p:0,txt:'',ans:{},n:7,off:0};
+function dmScroll(force){ setTimeout(function(){ var l=$('v8Log'); if(!l) return; if(force||l.scrollHeight-l.scrollTop-l.clientHeight<240) l.scrollTop=l.scrollHeight; },420); }
+function dmEl(){ var log=$('v8Log'), box=$('v8Msgs'); if(!log||!box) return null; var c=$('swDM'); if(!c){ c=document.createElement('div'); c.id='swDM'; c.setAttribute('role','status'); c.setAttribute('aria-live','polite');
+  c.innerHTML='<div class="dm-h"><i></i><b>Deep Mind</b><em id="swDMTag">LIVE RUN</em></div><div class="dm-t" id="swDMT">Council online</div><div class="dm-s" id="swDMS"></div><div class="dm-bar"><span id="swDMB"></span></div><div class="dm-f" id="swDMF"></div>'; }
+  if(c.parentNode!==log||c.previousElementSibling!==box) box.parentNode===log?log.insertBefore(c,box.nextSibling):log.appendChild(c); return c; }
+function dmPaint(){ var c=dmEl(); if(!c) return; c.hidden=!DM.run; if(!DM.run) return; var r=DM.run, fin=!!r.final, err=!!(r.error||r.status==='error'||r.stopped);
+  $('swDMT').textContent=fin?'Verdict ready':(err?'Council stopped':'Council online');
+  $('swDMS').textContent=DM.n+' AI seats. One shared workspace.';
+  $('swDMB').style.width=Math.round(Math.max(3,Math.min(100,DM.p)))+'%';
+  $('swDMF').textContent=fin?'Done. Your answer is above.':(err?'The run did not finish.':(DM.txt?DM.txt.charAt(0).toUpperCase()+DM.txt.slice(1):'Starting')+' • '+Math.round(DM.p)+'%');
+  c.classList.toggle('done',fin); c.classList.toggle('err',err); }
+function dmStart(run){ if(DM.run===run) return; clearTimeout(DM.off); DM.run=run; DM.p=4; DM.txt='getting the question ready'; DM.ans={}; DM.n=(run&&run.seats&&run.seats.length)||7; dmPaint(); dmScroll(true); }
+function dmEv(e,run){ if(!run) return; if(DM.run!==run) dmStart(run); var bump=function(v){ DM.p=Math.max(DM.p,v); };
+  if(e.type==='stage'){ var st=String(e.stage||''); DM.txt=stageWords(e);
+    if(/^intake/.test(st)) bump(8); else if(/^blind/.test(st)) bump(14); else if(/^round/.test(st)) bump(Math.min(78,52+12*((e.round||1)-1))); else if(/^sources/.test(st)) bump(80); else if(/^verdict/.test(st)) bump(88); }
+  else if(e.type==='answer'&&e.seat&&!DM.ans[e.seat]){ DM.ans[e.seat]=1; bump(14+36*Object.keys(DM.ans).length/Math.max(1,DM.n)); }
+  else if(e.type==='challenge'||e.type==='agree'||e.type==='move') bump(Math.min(DM.p+1.2,78));
+  dmPaint(); dmScroll(); }
+function dmFin(run){ if(DM.run!==run) dmStart(run); DM.p=100; dmPaint(); dmScroll(); clearTimeout(DM.off); DM.off=setTimeout(function(){ if(DM.run===run){ DM.run=null; dmPaint(); } },12000); }
+(function(){ var s0=start, e0=ev, f0=fin; start=function(run){ s0(run); try{ dmStart(run); }catch(x){} }; ev=function(e,run){ e0(e,run); try{ dmEv(e,run); }catch(x){} }; fin=function(run){ f0(run); try{ dmFin(run); }catch(x){} }; })();
 window.SW_V78={start:start, ev:ev, fin:fin, tier:function(){ var el=$('v8TierBar'); if(el) el.dataset.sig=''; tierRow(); }, say:function(t){ addMsg('o',t); }, user:function(t){ addMsg('u',t); }};
 var CONV_KEY='sw_oracle_conv_v1', CONV_SIG='';
 /* v7.23: the question, the chat and anything half-typed survive a reload, an app switch or a new version */
@@ -8005,6 +8027,23 @@ setTimeout(scan,1500);
 window.SW_SARAH={speak:speak, off:function(){ try{ localStorage.setItem('sw_sarah_voice','off'); }catch(x){} try{ ss.cancel(); }catch(e){} lips(false); }, on:function(){ try{ localStorage.removeItem('sw_sarah_voice'); }catch(x){} }};
 })();
 </script>
+<style id="sw-dm-css">
+#swDM{margin:8px 2px 4px;padding:10px 12px 9px;border-radius:14px;background:linear-gradient(180deg,#0f1b26,#0b141c);border:1px solid rgba(127,227,255,.16);box-shadow:0 0 18px rgba(47,224,122,.08);font:500 12px/1.35 -apple-system,system-ui,sans-serif;color:#cfe3f1}
+#swDM[hidden]{display:none!important}
+#swDM .dm-h{display:flex;align-items:center;gap:7px;font-size:12px}
+#swDM .dm-h i{width:8px;height:8px;border-radius:50%;background:#2fe07a;box-shadow:0 0 8px #2fe07a;animation:dmPulse 1.4s ease-in-out infinite}
+#swDM .dm-h b{color:#fff;font-weight:700}
+#swDM .dm-h em{margin-left:auto;font-style:normal;font-size:9.5px;letter-spacing:.08em;color:#7f93a3;border:1px solid rgba(127,147,163,.35);border-radius:6px;padding:1px 6px}
+#swDM .dm-t{margin-top:6px;font:700 15px/1.2 -apple-system,system-ui,sans-serif;color:#fff}
+#swDM .dm-s{color:#9fb3c2;font-size:12px;margin-top:1px}
+#swDM .dm-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden}
+#swDM .dm-bar span{display:block;height:100%;width:3%;border-radius:3px;background:linear-gradient(90deg,#2fe0d0,#ffcf5a,#b35cff);transition:width .6s ease}
+#swDM .dm-f{font-size:10.5px;color:#7f93a3}
+#swDM.done .dm-h i{animation:none;background:#ffcf5a;box-shadow:0 0 8px #ffcf5a}
+#swDM.err .dm-h i{animation:none;background:#ff5a6a;box-shadow:none}
+@keyframes dmPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#swDM .dm-h i{animation:none}#swDM .dm-bar span{transition:none}}
+</style>
 <style id="sw-kb-css">/* v7.31.1 (David: "Can we get rid of this", iPhone keyboard): while typing, the app shrinks to sit right on the keyboard (no dark strip) */
 html.sw-kb #swV78{padding-bottom:1px!important}
 html.sw-kb #swV78 .v8-cmp{margin-bottom:2px!important}
