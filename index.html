@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.25.3-sarah-voice-dec8';
+var VERSION='v7.26.0-mind-map-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6756,6 +6756,73 @@ function seatDot(x,y,col,i,dim,think,hot,key,mono){ var id='v8sd'+i, cy=y-4, r=h
   if(lg) o+='<clipPath id="'+id+'c"><circle cx="'+x+'" cy="'+cy+'" r="'+(r-2)+'"/></clipPath><image href="'+lg+'" x="'+(x-r+2)+'" y="'+(cy-r+2)+'" width="'+(2*r-4)+'" height="'+(2*r-4)+'" clip-path="url(#'+id+'c)" preserveAspectRatio="xMidYMid slice"/>';
   else o+='<text x="'+x+'" y="'+(cy+3)+'" text-anchor="middle" style="font:800 10px system-ui,-apple-system,sans-serif;fill:'+col+';stroke:none">'+esc(mono)+'</text>';
   return o+'</g>'; }
+/* v7.26.0 (David, Dec 8: "seats at the table connecting dots from who's doing what and sending what to who ... above the table suspending is a 3d holographic mind map ... it's taking shape"):
+   table = every seat linked by a faint web; live messages run as glowing beams with moving dots; thinking seats pulse.
+   above the table = a holographic 3D mind map projected up from the middle seat. The question is the core, each AI that speaks
+   grows a branch in its color, and every agree / challenge / change of mind grows a new idea node. Idle = a calm demo that builds and resets. */
+var MM={sig:'',nodes:[],br:{},seen:0,demoAt:0,fade:0,ev:[]};
+function mmHash(n){ n=Math.sin(n*12.9898)*43758.5453; return n-Math.floor(n); }
+function mmDir(i){ var g=Math.PI*(3-Math.sqrt(5)), y=.82-((i*.37)%1)*1.64, r=Math.sqrt(Math.max(0,1-y*y)), th=g*i*1.7+.6; return [Math.cos(th)*r, y, Math.sin(th)*r]; }
+function mmBranch(k,col,now){ if(MM.br[k]) return MM.br[k]; var i=Object.keys(MM.br).length, d=mmDir(i), nd={k:k,col:col,p:[d[0]*.58,d[1]*.58,d[2]*.58],par:0,born:now,kind:'seat',n:0,dir:d}; MM.nodes.push(nd); MM.br[k]=MM.nodes.length-1; return MM.br[k]; }
+function mmAdd(a,b,k,col,colB,now){ var bi=mmBranch(a,col,now), br=MM.nodes[bi], j=++br.n, s=MM.nodes.length+1, d=br.dir,
+    jx=(mmHash(s)-.5)*.9, jy=(mmHash(s*3)-.5)*1.1, jz=(mmHash(s*7)-.5)*.9, L=.32+.08*Math.min(j,4),
+    p=[br.p[0]+d[0]*L+jx*.3, br.p[1]+d[1]*L+jy*.3, br.p[2]+d[2]*L+jz*.3], m=Math.hypot(p[0],p[1],p[2]); if(m>1.02){ p=[p[0]/m*1.02,p[1]/m*1.02,p[2]/m*1.02]; }
+  var li=null; if(b&&b!==a){ li=mmBranch(b,colB||col,now); }
+  MM.nodes.push({k:a,col:HO_C[k]||col,p:p,par:bi,born:now,kind:k,link:li}); if(MM.nodes.length>46){ MM.nodes.splice(1,1); MM.br={}; MM.nodes.forEach(function(n,i){ if(n.kind==='seat') MM.br[n.k]=i; }); } }
+function mindPaint(g,now,L){ var run=curRun(), seats=seatList(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos={}, t=(now-HO.t0)/1000, live=running(run);
+  seats.forEach(function(x){ pos[x.s.key]={x:x.p.x,y:x.p.y,col:seatColor(x.s.key,x.i),k:x.s.key}; });
+  var keys=Object.keys(pos), sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
+  if(sig!==MM.sig){ MM.sig=sig; MM.nodes=[{k:'q',col:'#ffd98a',p:[0,0,0],par:-1,born:now,kind:'q'}]; MM.br={}; MM.ev=[]; MM.seen=live?now:0; MM.fade=0;
+    if(!live&&run&&V.hand.length){ V.hand.forEach(function(h){ if(h.k!=='ask'&&pos[h.a]) mmAdd(h.a,h.b,h.k,pos[h.a].col,pos[h.b]&&pos[h.b].col,now-5000); }); } }
+  /* real events from the table */
+  V.hand.forEach(function(h){ if(h.t>MM.seen){ MM.seen=h.t; if(h.k!=='ask'&&pos[h.a]){ mmAdd(h.a,h.b,h.k,pos[h.a].col,pos[h.b]&&pos[h.b].col,now); MM.ev.push({a:h.a,b:h.b,k:h.k,t:now}); } } });
+  if(live) keys.forEach(function(k){ if((V.think[k]||V.last===k)&&!MM.br[k]) mmBranch(k,pos[k].col,now); });
+  /* idle demo: a calm conversation that builds a map, then dissolves and starts over */
+  if(!live&&sig==='idle'&&keys.length>1){ if(MM.fade){ if(now-MM.fade>1600){ MM.nodes=MM.nodes.slice(0,1); MM.br={}; MM.fade=0; MM.demoAt=now; } }
+    else if(now-MM.demoAt>(MM.nodes.length<4?900:1700)){ MM.demoAt=now; var a=keys[Math.floor(mmHash(now)*keys.length)%keys.length], b=keys[(keys.indexOf(a)+1+Math.floor(mmHash(now+1)*(keys.length-1)))%keys.length], kinds=['agree','challenge','agree','move','idle'], kd=kinds[Math.floor(mmHash(now+2)*kinds.length)%kinds.length];
+      mmAdd(a,b,kd==='idle'?'agree':kd,pos[a].col,pos[b].col,now); MM.ev.push({a:a,b:b,k:kd,t:now}); if(MM.nodes.length>=30) MM.fade=now; } }
+  MM.ev=MM.ev.filter(function(e){ return now-e.t<5200; }).slice(-5);
+  var dim=MM.fade?Math.max(0,1-(now-MM.fade)/1500):1;
+  /* 1. the web on the table: faint links between every seat */
+  o.push('<defs><radialGradient id="v8mmCore"><stop offset="0" stop-color="#fff8e0"/><stop offset=".35" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ff9e2c" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="v8mmBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fe6ff" stop-opacity=".42"/><stop offset=".7" stop-color="#7fe6ff" stop-opacity=".08"/><stop offset="1" stop-color="#7fe6ff" stop-opacity="0"/></linearGradient>'+
+    '<radialGradient id="v8mmHalo"><stop offset="0" stop-color="#5fd8ff" stop-opacity=".16"/><stop offset="1" stop-color="#5fd8ff" stop-opacity="0"/></radialGradient></defs>');
+  for(var i=0;i<keys.length;i++) for(var j=i+1;j<keys.length;j++){ var A=pos[keys[i]], B=pos[keys[j]]; o.push('<line x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'" stroke="#7fdcff" stroke-width=".35" stroke-dasharray="1 3" opacity=".22"/>'); }
+  /* thinking seats pulse */
+  keys.forEach(function(k){ var p=pos[k], th=(live&&V.think[k])||(!live&&MM.ev.some(function(e){ return e.a===k&&now-e.t<1400; })); if(!th) return; var u=rm?.5:((now/900)%1);
+    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f2(9+u*10)+'" fill="none" stroke="'+p.col+'" stroke-width="1" opacity="'+f2(.7*(1-u))+'"/>'); });
+  /* 2. live messages: a glowing beam from sender to receiver with dots running along it */
+  MM.ev.forEach(function(e){ var a=pos[e.a], b=pos[e.b]; if(!a||!b||e.a===e.b) return; var age=now-e.t, fade=Math.max(0,1-age/5200), col=HO_C[e.k]||'#ffcf5c', mx=(a.x+b.x)/2, my=Math.min(a.y,b.y)-14-Math.abs(a.x-b.x)*.1, d='M'+a.x+' '+a.y+' Q'+f2(mx)+' '+f2(my)+' '+b.x+' '+b.y;
+    o.push('<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="3" opacity="'+f2(.16*fade)+'" filter="url(#v8glow)"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width=".9" opacity="'+f2(.75*fade)+'"/>');
+    var bz=function(u){ var v=1-u; return [v*v*a.x+2*v*u*mx+u*u*b.x, v*v*a.y+2*v*u*my+u*u*b.y]; };
+    for(var q=0;q<3;q++){ var u=rm?.5:(((age/1300)+q/3)%1), p=bz(u); o.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+(q?1.1:1.6)+'" fill="'+(q?col:'#fff')+'" opacity="'+f2(fade*(q?.6:.95))+'"/>'); }
+    if(age<900) o.push('<circle cx="'+b.x+'" cy="'+b.y+'" r="'+f2(8+age/60)+'" fill="none" stroke="'+col+'" stroke-width=".9" opacity="'+f2(1-age/900)+'"/>'); });
+  /* 3. the hologram: projector beam from the middle seat up to a rotating 3D mind map */
+  var base=pos.claude||{x:170,y:L.yF+(L.yN-L.yF)*.5}, R=Math.max(30,Math.min(78,L.yF*.8)), cx=170, cy=Math.max(R+14,L.yF-R*.12);
+  o.push('<ellipse cx="'+cx+'" cy="'+f2(cy)+'" rx="'+f2(R*1.5)+'" ry="'+f2(R*1.15)+'" fill="url(#v8mmHalo)"/>');
+  o.push('<path d="M'+f2(base.x-9)+' '+f2(base.y-6)+' L'+f2(cx-R*.95)+' '+f2(cy+R*.35)+' L'+f2(cx+R*.95)+' '+f2(cy+R*.35)+' L'+f2(base.x+9)+' '+f2(base.y-6)+' Z" fill="url(#v8mmBeam)" opacity="'+f2((.55+.15*Math.sin(t*3))*dim)+'"/>');
+  o.push('<ellipse cx="'+f2(base.x)+'" cy="'+f2(base.y-5)+'" rx="11" ry="3" fill="#bff4ff" opacity=".35"/>');
+  var ang=rm?.5:t*.28, tl=.32, ca=Math.cos(ang), sa=Math.sin(ang), ct=Math.cos(tl), st=Math.sin(tl);
+  var P=MM.nodes.map(function(n){ var x=n.p[0]*ca+n.p[2]*sa, z=-n.p[0]*sa+n.p[2]*ca, y=n.p[1]*ct-z*st, zz=n.p[1]*st+z*ct, k=1/(1-zz*.28); return {x:cx+R*x*k, y:cy-R*y*k, d:(zz+1)/2, k:k}; });
+  /* floor ring of the hologram */
+  o.push('<ellipse cx="'+cx+'" cy="'+f2(cy+R*.35)+'" rx="'+f2(R*.95)+'" ry="'+f2(R*.2)+'" fill="none" stroke="#7fe6ff" stroke-width=".6" stroke-dasharray="2 2.5" opacity="'+f2(.45*dim)+'"/>');
+  /* edges, back to front */
+  var E=[]; MM.nodes.forEach(function(n,i){ if(n.par<0||!P[n.par]) return; var grow=Math.min(1,(now-n.born)/650), a=P[n.par], b=P[i], bx=a.x+(b.x-a.x)*grow, by=a.y+(b.y-a.y)*grow, dd=(a.d+b.d)/2;
+    E.push([dd,'<line x1="'+f2(a.x)+'" y1="'+f2(a.y)+'" x2="'+f2(bx)+'" y2="'+f2(by)+'" stroke="'+n.col+'" stroke-width="'+f2(.4+.7*dd)+'" opacity="'+f2((.18+.6*dd)*dim)+'"/>']);
+    if(n.link!=null&&P[n.link]&&grow>=1){ var c=P[n.link]; E.push([dd,'<line x1="'+f2(b.x)+'" y1="'+f2(b.y)+'" x2="'+f2(c.x)+'" y2="'+f2(c.y)+'" stroke="'+n.col+'" stroke-width=".4" stroke-dasharray="1.2 2" opacity="'+f2((.12+.35*dd)*dim)+'"/>']); } });
+  E.sort(function(a,b){ return a[0]-b[0]; }); E.forEach(function(e){ o.push(e[1]); });
+  /* nodes, back to front */
+  var N=MM.nodes.map(function(n,i){ return [P[i].d,i]; }).sort(function(a,b){ return a[0]-b[0]; });
+  N.forEach(function(e){ var i=e[1], n=MM.nodes[i], p=P[i], grow=Math.min(1,Math.max(0,(now-n.born-300)/450)), pop=grow<1?1+.6*Math.sin(grow*Math.PI):1, d=p.d;
+    if(n.kind==='q'){ var pr=.5+.5*Math.sin(t*2.2); o.push('<circle cx="'+f2(p.x)+'" cy="'+f2(p.y)+'" r="'+f2(R*.36)+'" fill="url(#v8mmCore)" opacity="'+f2((.55+.25*pr)*Math.max(.35,dim))+'"/><circle cx="'+f2(p.x)+'" cy="'+f2(p.y)+'" r="'+f2(R*.12)+'" fill="#fff6dc" filter="url(#v8glow)"/>'); return; }
+    if(!grow) return; var r=(n.kind==='seat'?3.2:1.9)*(.6+.55*d)*pop*grow;
+    o.push('<circle cx="'+f2(p.x)+'" cy="'+f2(p.y)+'" r="'+f2(r*2.3)+'" fill="'+n.col+'" opacity="'+f2(.13*dim)+'"/><circle cx="'+f2(p.x)+'" cy="'+f2(p.y)+'" r="'+f2(r)+'" fill="'+(n.kind==='seat'?n.col:'#fff')+'" stroke="'+n.col+'" stroke-width=".7" opacity="'+f2((.35+.65*d)*dim)+'"/>'); });
+  /* scan lines + a rising shimmer so it reads as a hologram */
+  if(!rm){ var sy=cy-R+((t*22)%(R*1.5)); o.push('<line x1="'+f2(cx-R*.9)+'" y1="'+f2(sy)+'" x2="'+f2(cx+R*.9)+'" y2="'+f2(sy)+'" stroke="#bff4ff" stroke-width=".5" opacity="'+f2(.25*dim)+'"/>'); }
+  var ideas=Math.max(0,MM.nodes.length-1-Object.keys(MM.br).length), voices=Object.keys(MM.br).length;
+  o.push('<text x="'+cx+'" y="'+f2(Math.max(9,cy-R-4))+'" text-anchor="middle" style="font:600 6.4px system-ui,-apple-system,sans-serif;fill:#9fe9ff;letter-spacing:.06em;opacity:.85">'+(live?'MIND MAP · ':(sig==='idle'?'MIND MAP · ':'FINAL MAP · '))+voices+' AIs · '+ideas+' ideas</text>');
+  try{ tblAsk(o,now,L,seats,run,f2,rm); }catch(x){}
+  g.innerHTML=o.join(''); }
 function flatPaint(g,now,L){ var run=curRun(), seats=seatList(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos={};
   // v7.23: simple picture. No floating map and no lines to everyone: only the latest 'who answers whom' arrow, and Claude's question beam (tblAsk).
   seats.forEach(function(x){ pos[x.s.key]={x:x.p.x,y:x.p.y,col:seatColor(x.s.key,x.i)}; });
@@ -6825,7 +6892,7 @@ function holoPts(){ if(HO.pts) return HO.pts; var n=240,a=[],g=Math.PI*(3-Math.s
 function holoGeo(L){ var base=L.yb-33, R=Math.max(14,Math.min(26,(base-L.top*.35)*.21)), cy=Math.round(base-R*2.2), rx=Math.min(R*2.75,74); return {cx:170,cy:cy,R:R,base:base,rx:rx,ry:rx*.3,ry0:cy+R*.2}; }
 var HO_C={challenge:'#ff5d73',agree:'#3fe0d0',move:'#ffcf5c',idle:'#7fdcff',ask:'#9ff3ff'};
 function holoGo(){ if(HO.raf||holoRM()) return; var loop=function(){ HO.raf=requestAnimationFrame(loop); var now=Date.now(); if(now-HO.lastP<33||document.hidden||!V.on) return; var g=$('v8holo'); if(!g||!g.isConnected) return; HO.lastP=now; holoPaint(now); }; HO.raf=requestAnimationFrame(loop); }
-function holoPaint(now){ var g=$('v8holo'), L=V.L; if(!g||!L) return; if(true){ flatPaint(g,now,L); return; } var G=holoGeo(L), run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), rm=holoRM(), t=(now-HO.t0)/1000, f2=function(v){ return Math.round(v*10)/10; };
+function holoPaint(now){ var g=$('v8holo'), L=V.L; if(!g||!L) return; if(true){ mindPaint(g,now,L); return; } var G=holoGeo(L), run=curRun(), seats=seatList(run), n=Math.max(1,seats.length), rm=holoRM(), t=(now-HO.t0)/1000, f2=function(v){ return Math.round(v*10)/10; };
   V.hand.forEach(function(h){ if(h.t>HO.seen){ HO.seen=h.t; HO.flash=now; HO.fk=h.k; } });
   var live=V.hand.filter(function(h){ return now-h.t<9000; });
   if(!live.length&&!running(run)&&n>1&&now-HO.idleAt>2600){ HO.idleAt=now; var a=Math.floor(Math.random()*n), b=(a+1+Math.floor(Math.random()*(n-1)))%n; HO.idle.push({a:seats[a].s.key,b:seats[b].s.key,k:'idle',t:now}); if(HO.idle.length>3) HO.idle.shift(); HO.flash=now; HO.fk='idle'; }
