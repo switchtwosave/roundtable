@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.29.1-table-down-dec8';
+var VERSION='v7.30.0-clean-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6964,14 +6964,6 @@ function brSmooth(P){ var n=P.length, d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFix
   d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+' '+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+' '+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1); } return d+'Z'; }
 var BR_OUT=[[-.96,.12],[-.98,-.18],[-.86,-.44],[-.62,-.66],[-.3,-.79],[.06,-.82],[.4,-.74],[.68,-.56],[.9,-.3],[.99,-.02],[.94,.22],[.78,.36],[.56,.5],[.34,.56],[.16,.44],[-.06,.42],[-.34,.4],[-.62,.38],[-.84,.3]];
 function brIn(x,y){ var a=x/0.95, b=(y+0.16)/0.62; return a*a+b*b<0.82; }
-function brGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), sc=Math.min(bb.width/340,bb.height/L.VH); if(sc>0) fs=Math.max(1,Math.min(2.4,9.5/(10.5*sc))); }catch(x){} var H=L.VH, small=fs>=2;
-  var ls=Math.min(fs,1.35), labY=16+9*ls+(small?13:0), tRy=Math.max(18,Math.min(40,H*.12)), rB=Math.max(11,Math.min(19,tRy*.6)), trx=Math.min(152,170-rB-5), ty=H-tRy-rB*1.18-2;
-  var backTop=ty-tRy-rB*.85-4-H*.04, top=labY-1, h=Math.max(22,(backTop-top)/1.34), bh=Math.min(h*1.3,190), bw=Math.min(bh*1.5,236); bh=Math.min(bh,bw/1.5); h=bh/1.3;
-  var bcy=top+.82*h+Math.max(0,(backTop-top-1.34*h)*.45);
-  var pos={}; seats.forEach(function(x){ var k=x.s.key, ang=BR_SEAT[k]; if(ang==null) ang=(x.i*51.4)-90; var a=ang*Math.PI/180, sn=Math.sin(a), depth=(sn+1)/2, r=rB*(.82+.36*depth);
-    pos[k]={x:Math.round(170+Math.cos(a)*trx), y:Math.round(ty+sn*tRy), r:r, col:seatColor(k,x.i), d:depth, s:x.s, i:x.i}; });
-  var wx=small?[24,74,206,258]:[34,98,242,306];
-  return BR.g={fs:fs,ls:ls,small:small,H:H,labY:labY,trx:trx,tRy:tRy,ty:ty,bw:bw,bh:bh,bcx:170,bcy:bcy,pos:pos,keys:Object.keys(pos),wx:wx}; }
 /* the brain as one still, high-definition picture: lit folds, colour lobes, depth shading */
 function brArt(G){ var f=function(v){ return Math.round(v*10)/10; }, cx=G.bcx, cy=G.bcy, w=G.bw/2, h=G.bh/1.3, B=function(p){ return [cx+p[0]*w, cy+p[1]*h]; }, P=function(p){ return B(p).map(function(v){ return v.toFixed(1); }).join(' '); };
   var outline=brSmooth(BR_OUT.map(B)), x0=cx-w*1.3, y0=cy-h*1.22, W=w*2.6, Hh=h*2.3, s=[];
@@ -7006,48 +6998,6 @@ function brArt(G){ var f=function(v){ return Math.round(v*10)/10; }, cx=G.bcx, c
   s.push('<path d="'+outline+'" fill="url(#ed)"/><path d="'+outline+'" fill="url(#spc)"/></g>');
   s.push('<path d="'+outline+'" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="'+f(Math.max(.5,w/150))+'"/></svg>');
   return {x:x0,y:y0,w:W,h:Hh,href:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.join(''))}; }
-function brDraw(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ return Math.round(v*10)/10; }, now=Date.now(), o=[], w=G.bw/2;
-  var key=[G.bcx,f(G.bcy),f(G.bw),f(G.bh)].join(',');
-  if(!BR.art||BR.artKey!==key){ BR.art=brArt(G); BR.artKey=key; }
-  o.push('<defs>'+
-    '<filter id="brGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
-    '<filter id="brBig" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="'+f(Math.max(4,w*.09))+'"/></filter>'+
-    '<filter id="v8glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
-    '<linearGradient id="brBase" x1="0" y1="0" x2="1" y2="0"><stop offset=".05" stop-color="#ff3b5c"/><stop offset=".3" stop-color="#b35cff"/><stop offset=".5" stop-color="#ffd23f"/><stop offset=".72" stop-color="#3b9bff"/><stop offset=".95" stop-color="#2fe07a"/></linearGradient>'+
-    '<radialGradient id="brGlass" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#1b2b3b" stop-opacity=".95"/><stop offset=".7" stop-color="#0a1119" stop-opacity=".95"/><stop offset="1" stop-color="#03060a" stop-opacity=".98"/></radialGradient>'+
-    '<linearGradient id="brRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe9ff" stop-opacity=".25"/><stop offset=".6" stop-color="#cfefff" stop-opacity=".45"/><stop offset="1" stop-color="#ffffff" stop-opacity=".85"/></linearGradient>'+
-    '<clipPath id="brTClip"><ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx-3)+'" ry="'+f(G.tRy-2)+'"/></clipPath></defs>');
-  o.push('<rect x="-40" y="-40" width="420" height="'+(G.H+80)+'" fill="#000"/>');
-  /* the glass table: wider, low in the tile */
-  o.push('<ellipse cx="170" cy="'+f(G.ty+G.tRy*.55+4)+'" rx="'+f(G.trx*1.02)+'" ry="'+f(G.tRy*.7)+'" fill="#000" opacity=".9" filter="url(#brBig)"/>');
-  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="url(#brGlass)"/>');
-  o.push('<ellipse cx="170" cy="'+f(G.ty+2.4)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="none" stroke="#0c1620" stroke-width="3.4"/>');
-  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="none" stroke="url(#brRim)" stroke-width="1.2"/>');
-  o.push('<ellipse cx="170" cy="'+f(G.ty-G.tRy*.25)+'" rx="'+f(G.trx*.55)+'" ry="'+f(G.tRy*.28)+'" fill="#bfe8ff" opacity=".05"/>');
-  o.push('<ellipse cx="170" cy="'+f(G.ty-G.tRy*.1)+'" rx="'+f(w*.8)+'" ry="'+f(G.tRy*.45)+'" fill="url(#brBase)" opacity=".18" filter="url(#brBig)"/>');
-  var order=G.keys.slice().sort(function(a,b){ return G.pos[a].y-G.pos[b].y; });
-  o.push('<g clip-path="url(#brTClip)" opacity=".28">'); order.forEach(function(k){ var p=G.pos[k], lg=gemLogo(k), ry=p.y+p.r*1.15; if(p.d<.45) return; o.push('<g transform="translate(0 '+f(2*ry)+') scale(1 -1)"><circle cx="'+p.x+'" cy="'+f(p.y)+'" r="'+f(p.r)+'" fill="'+p.col+'" opacity=".35"/>'+(lg?'<image href="'+lg+'" x="'+f(p.x-p.r*.62)+'" y="'+f(p.y-p.r*.62)+'" width="'+f(p.r*1.24)+'" height="'+f(p.r*1.24)+'" opacity=".8"/>':'')+'</g>'); }); o.push('</g>');
-  /* the seats: bigger logos on a white disc so they read at a glance */
-  order.forEach(function(k){ var p=G.pos[k], dead=p.s.alive===false, th=!!V.think[k]&&running(run), hot=V.last===k&&now-V.lastAt<5000, lg=gemLogo(k), id='brS'+p.i, r=p.r;
-    var mono=(p.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2);
-    o.push('<g opacity="'+(dead?.35:1)+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*1.7)+'" fill="'+p.col+'" opacity="'+(hot?.34:.2)+'" filter="url(#brBig)"/>');
-    if(th) o.push('<circle class="v8-gemr" cx="'+p.x+'" cy="'+p.y+'" r="'+f(r+3.5)+'" fill="none" stroke="'+p.col+'" stroke-width="1.2" stroke-dasharray="3 3"/>');
-    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r)+'" fill="#f4f7fb" stroke="'+p.col+'" stroke-width="'+(hot?2.6:1.9)+'" filter="url(#v8glow)"/>');
-    if(lg) o.push('<clipPath id="'+id+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*.72)+'"/></clipPath><image href="'+lg+'" x="'+f(p.x-r*.72)+'" y="'+f(p.y-r*.72)+'" width="'+f(r*1.44)+'" height="'+f(r*1.44)+'" clip-path="url(#'+id+')" preserveAspectRatio="xMidYMid meet"/>');
-    else o.push('<text x="'+p.x+'" y="'+f(p.y+r*.35)+'" text-anchor="middle" style="font:800 '+f(r*.9)+'px system-ui,-apple-system,sans-serif;fill:'+p.col+';stroke:none">'+esc(mono)+'</text>');
-    o.push('</g>'); });
-  o.push('<g id="v8holo"></g>');
-  /* the brain (still picture) and its live layer */
-  o.push('<image href="'+BR.art.href+'" x="'+f(BR.art.x)+'" y="'+f(BR.art.y)+'" width="'+f(BR.art.w)+'" height="'+f(BR.art.h)+'" preserveAspectRatio="none"/>');
-  o.push('<g id="brDyn"></g>');
-  /* top row: two words left, two right, middle open */
-  var lf=Math.round(8.4*G.ls*10)/10, lmw=G.small?44:62;
-  [0,1,3,4].forEach(function(li){ var l=BR_L[li], x=G.wx[BR_SLOT[li]], tl=l.w.length>8?lmw:Math.min(lmw,l.w.length*lf*.72);
-    o.push('<text x="'+x+'" y="'+f(G.labY)+'" text-anchor="middle" textLength="'+f(tl)+'" lengthAdjust="spacingAndGlyphs" filter="url(#brGl)" style="font:800 '+lf+'px system-ui,-apple-system,sans-serif;fill:'+l.c+';stroke:none;letter-spacing:.08em;opacity:.62">'+l.w+'</text>'); });
-  o.push('<g id="brWord"></g>');
-  svg.innerHTML=o.join('');
-  var D=[], sd=101; while(D.length<30&&sd<900){ var x=(mmHash(sd++)-.5)*1.9, y=(mmHash(sd++)-.5)*1.3-.15; if(brIn(x,y)) D.push([x,y,mmHash(sd++)]); }
-  BR.dots=D; BR.links=[]; }
 /* one firing cluster of neurons: a bright core, branches lighting up one by one, then fading */
 function brCluster(q,G,li,seed,age,dur,big,f2){ var w=G.bw/2, h=G.bh/1.3, c=BR_L[li].c, ux=(li-2)*.36, uy=li===2?-.32:-.14, k=Math.max(0,1-age/dur), grow=Math.min(1,age/(dur*.3));
   if(k<=0) return; var cx=G.bcx+ux*w, cy=G.bcy+uy*h, rad=(big?.3:.17)*w, n=big?14:7, P=[];
@@ -7059,38 +7009,85 @@ function brCluster(q,G,li,seed,age,dur,big,f2){ var w=G.bw/2, h=G.bh/1.3, c=BR_L
     var nb=P[(i+1)%P.length]; if(nb&&i+1<grow*P.length){ var dx=nb[0]-p[0], dy=nb[1]-p[1]; if(dx*dx+dy*dy<rad*rad*.9) q.push('<line x1="'+f2(p[0])+'" y1="'+f2(p[1])+'" x2="'+f2(nb[0])+'" y2="'+f2(nb[1])+'" stroke="'+c+'" stroke-width=".7" opacity="'+f2(op*.7)+'"/>'); }
     q.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2((big?2.6:1.7)*(.7+.5*fl))+'" fill="'+c+'" opacity="'+f2(op*.55)+'"/><circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2((big?1.2:.8)*(.7+.5*fl))+'" fill="#fff" opacity="'+f2(op)+'"/>'); });
   q.push('<circle cx="'+f2(cx)+'" cy="'+f2(cy)+'" r="'+f2((big?3.4:2)*(1+.25*Math.sin(age/60)))+'" fill="#fff" opacity="'+f2(k)+'"/>'); return k; }
+/* v7.30.0 (David, Dec 8: "Clean simple", with his Gemini + ChatGPT pictures; closest to the ChatGPT one).
+   Top: MEMORY CREATIVITY REASONING LANGUAGE RESEARCH in one row, thin white capitals, each with a short glowing underline in its colour.
+   Middle: the brain floating above the table, one thin gold thread running down to Claude.
+   Table: dark glass oval, soft blue rim, nothing on its surface. 6 AIs around it in dark circles, logo + small name.
+   Claude alone in front, below the table, bigger, orange glow, name under it. Beams + word lights kept, but subtle. No status line. */
+var BR_SEAT2={perplexity:135,chatgpt:189,gemini:243,deepseek:297,meta:351,grok:45};
+function brGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), sc=Math.min(bb.width/340,bb.height/L.VH); if(sc>0) fs=Math.max(1,Math.min(2.4,9.5/(10.5*sc))); }catch(x){} var H=L.VH, small=fs>=2;
+  var ls=Math.min(fs,1.35), labY=14+8*ls+(small?27:0), nf=Math.round(6.2*ls*10)/10, tRy=Math.max(15,Math.min(32,H*.095)), rB=Math.max(9,Math.min(15,tRy*.5)), rC=rB*1.32;
+  var cY=H-nf-4-rC, ty=cY-rC-4-tRy, trx=Math.min(150,170-rB-8);
+  var backTop=ty-tRy*.89-rB-5-H*.03, top=labY+7, h=Math.max(20,(backTop-top)/1.34), bh=Math.min(h*1.3,170), bw=Math.min(bh*1.5,220); bh=Math.min(bh,bw/1.5); h=bh/1.3;
+  var bcy=top+.82*h+Math.max(0,(backTop-top-1.34*h)*.5);
+  var pos={}, others=seats.filter(function(x){ return x.s.key!=='claude'; }), step=270/Math.max(1,others.length-1);
+  others.forEach(function(x,j){ var k=x.s.key, ang=BR_SEAT2[k]; if(ang==null||others.length!==6) ang=135+j*step; var a=ang*Math.PI/180, sn=Math.sin(a), depth=(sn+1)/2;
+    pos[k]={x:Math.round(170+Math.cos(a)*trx), y:Math.round(ty+sn*tRy), r:rB*(.9+.2*depth), col:seatColor(k,x.i), d:depth, s:x.s, i:x.i}; });
+  seats.forEach(function(x){ if(x.s.key==='claude') pos.claude={x:170, y:Math.round(cY), r:rC, col:'#ff8a3d', d:1.2, s:x.s, i:x.i, front:true}; });
+  var wx=small?[30,96,170,244,306]:[38,104,170,236,302];
+  return BR.g={fs:fs,ls:ls,small:small,H:H,labY:labY,nf:nf,trx:trx,tRy:tRy,ty:ty,cY:cY,rC:rC,bw:bw,bh:bh,bcx:170,bcy:bcy,pos:pos,keys:Object.keys(pos),wx:wx}; }
+function brDraw(svg,L,run,seats){ var G=brGeo(L,seats,svg), f=function(v){ return Math.round(v*10)/10; }, now=Date.now(), o=[], w=G.bw/2, h=G.bh/1.3;
+  var key=[G.bcx,f(G.bcy),f(G.bw),f(G.bh)].join(',');
+  if(!BR.art||BR.artKey!==key){ BR.art=brArt(G); BR.artKey=key; }
+  o.push('<defs>'+
+    '<filter id="brBig" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="'+f(Math.max(4,w*.09))+'"/></filter>'+
+    '<filter id="v8glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+    '<radialGradient id="brGlass" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#16222e" stop-opacity=".96"/><stop offset=".75" stop-color="#090f16" stop-opacity=".97"/><stop offset="1" stop-color="#03060a"/></radialGradient>'+
+    '<linearGradient id="brGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd879" stop-opacity=".2"/><stop offset=".3" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ff9a3d"/></linearGradient></defs>');
+  o.push('<rect x="-40" y="-40" width="420" height="'+(G.H+80)+'" fill="#000"/>');
+  /* top row: thin white words, short coloured underline */
+  var lf=Math.round(7.2*G.ls*10)/10, lmw=G.small?48:56;
+  BR_L.forEach(function(l,i){ var x=G.wx[i], tl=Math.min(lmw,l.w.length*lf*.68), ul=Math.min(tl*.55,24);
+    o.push('<text x="'+x+'" y="'+f(G.labY)+'" text-anchor="middle" textLength="'+f(tl)+'" lengthAdjust="spacingAndGlyphs" style="font:500 '+lf+'px system-ui,-apple-system,sans-serif;fill:#e8edf3;stroke:none;letter-spacing:.14em">'+l.w+'</text>');
+    o.push('<rect x="'+f(x-ul/2-2)+'" y="'+f(G.labY+4*G.ls-2.2)+'" width="'+f(ul+4)+'" height="4.4" rx="2.2" fill="'+l.c+'" opacity=".35" filter="url(#v8glow)"/><rect x="'+f(x-ul/2)+'" y="'+f(G.labY+4*G.ls-.65)+'" width="'+f(ul)+'" height="1.3" rx=".65" fill="'+l.c+'"/>'); });
+  o.push('<g id="brWord"></g>');
+  /* the table: dark glass, soft blue rim, nothing on it */
+  o.push('<ellipse cx="170" cy="'+f(G.ty+G.tRy*.5+3)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy*.62)+'" fill="#000" opacity=".9" filter="url(#brBig)"/>');
+  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="url(#brGlass)"/>');
+  o.push('<ellipse cx="170" cy="'+f(G.ty)+'" rx="'+f(G.trx)+'" ry="'+f(G.tRy)+'" fill="none" stroke="#5fb8ff" stroke-opacity=".55" stroke-width="1.1" filter="url(#v8glow)"/>');
+  /* the gold thread: brain down to Claude */
+  var cl=G.pos.claude, thTop=G.bcy+.4*h;
+  if(cl) o.push('<rect x="168" y="'+f(thTop)+'" width="4" height="'+f(cl.y-cl.r-1-thTop)+'" fill="url(#brGold)" opacity=".28"/><rect x="169.5" y="'+f(thTop)+'" width="1" height="'+f(cl.y-cl.r-1-thTop)+'" fill="url(#brGold)"/>');
+  /* seats */
+  var order=G.keys.slice().sort(function(a,b){ return G.pos[a].y-G.pos[b].y; });
+  order.forEach(function(k){ var p=G.pos[k], dead=p.s.alive===false, th=!!V.think[k]&&running(run), hot=V.last===k&&now-V.lastAt<5000, lg=gemLogo(k), id='brS'+p.i, r=p.r;
+    var mono=(p.s.mono||seatName(run,k).slice(0,2)).toUpperCase().slice(0,2);
+    o.push('<g opacity="'+(dead?.35:1)+'">');
+    if(p.front) o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*1.9)+'" fill="#ff7a1f" opacity=".32" filter="url(#brBig)"/>');
+    else if(hot) o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*1.6)+'" fill="'+p.col+'" opacity=".22" filter="url(#brBig)"/>');
+    if(th) o.push('<circle class="v8-gemr" cx="'+p.x+'" cy="'+p.y+'" r="'+f(r+3)+'" fill="none" stroke="'+p.col+'" stroke-width="1" stroke-dasharray="3 3"/>');
+    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r)+'" fill="#0b1118" stroke="'+(p.front?'#ff9a4d':'#3d5266')+'" stroke-width="'+(p.front?1.6:1)+'"/>');
+    if(lg) o.push('<clipPath id="'+id+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+f(r*.62)+'"/></clipPath><image href="'+lg+'" x="'+f(p.x-r*.62)+'" y="'+f(p.y-r*.62)+'" width="'+f(r*1.24)+'" height="'+f(r*1.24)+'" clip-path="url(#'+id+')" preserveAspectRatio="xMidYMid meet"/>');
+    else o.push('<text x="'+p.x+'" y="'+f(p.y+r*.33)+'" text-anchor="middle" style="font:700 '+f(r*.8)+'px system-ui,-apple-system,sans-serif;fill:#e8edf3;stroke:none">'+esc(mono)+'</text>');
+    o.push('<text x="'+p.x+'" y="'+f(p.y+r+G.nf+1)+'" text-anchor="middle" style="font:500 '+(p.front?f(G.nf*1.1):G.nf)+'px system-ui,-apple-system,sans-serif;fill:#c9d3de;stroke:#000;stroke-width:2px;paint-order:stroke">'+esc(seatName(run,k))+'</text>');
+    o.push('</g>'); });
+  o.push('<g id="v8holo"></g>');
+  o.push('<image href="'+BR.art.href+'" x="'+f(BR.art.x)+'" y="'+f(BR.art.y)+'" width="'+f(BR.art.w)+'" height="'+f(BR.art.h)+'" preserveAspectRatio="none"/>');
+  o.push('<g id="brDyn"></g>');
+  svg.innerHTML=o.join(''); BR.dots=[]; BR.links=[]; }
 function brPaint(g,now,L){ var G=BR.g; if(!G) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], pos=G.pos, keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
   V.hand.forEach(function(h){ if(h.t>SP.seen){ SP.seen=h.t; if(pos[h.a]) SP.ev.push({a:h.a,b:h.b,k:h.k,t:now}); } });
   var demo=!live&&sig==='idle'&&keys.length>1;
-  if(demo&&now-SP.demoAt>2400){ SP.demoAt=now; var a=keys[Math.floor(mmHash(now%100003)*keys.length)%keys.length], b=keys[(keys.indexOf(a)+1+Math.floor(mmHash(now%100003+1)*(keys.length-1)))%keys.length], kinds=['challenge','agree','move','ask','recall'], kd=kinds[Math.floor(mmHash(now%100003+2)*kinds.length)%kinds.length]; if(kd==='move'||kd==='recall') b=a; SP.ev.push({a:a,b:b,k:kd,t:now}); }
-  SP.ev=SP.ev.filter(function(e){ return now-e.t<5200; }).slice(-2);
-  /* small background bursts while the AIs are working (and in the preview) */
-  SP.amb=(SP.amb||[]).filter(function(e){ return now-e.t<1500; });
-  if((live||demo)&&!rm&&now-(SP.ambAt||0)>(live?520:1100)){ SP.ambAt=now; var sd=now%99991; SP.amb.push({li:Math.floor(mmHash(sd)*5)%5,t:now,s:sd}); SP.amb=SP.amb.slice(-4); }
-  var w=G.bw/2, h=G.bh/1.3, hot={};
-  var lobe=function(li){ return [G.bcx+(li-2)*.36*w, G.bcy+(li===2?-.32:-.14)*h]; };
-  /* beams: from the seat that spoke up to its part of the brain */
-  SP.ev.forEach(function(e,ix){ var p=pos[e.a]; if(!p) return; var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t, newest=ix===SP.ev.length-1, fade=Math.max(0,Math.min(1,(5200-age)/1800))*(newest?1:.55), lc=BR_L[li].c;
-    hot[li]=Math.max(hot[li]||0,fade); var T=lobe(li), tx=T[0], tY=T[1], sx=p.x, sy=p.y-p.r-1, grow=Math.min(1,age/500), ex=sx+(tx-sx)*grow, ey=sy+(tY-sy)*grow, id='brB'+ix;
-    o.push('<defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="'+sx+'" y1="'+f2(sy)+'" x2="'+f2(tx)+'" y2="'+f2(tY)+'"><stop offset="0" stop-color="'+p.col+'"/><stop offset="1" stop-color="'+lc+'"/></linearGradient></defs>');
-    o.push('<line x1="'+sx+'" y1="'+f2(sy)+'" x2="'+f2(ex)+'" y2="'+f2(ey)+'" stroke="url(#'+id+')" stroke-width="5" opacity="'+f2(.25*fade)+'" filter="url(#v8glow)"/><line x1="'+sx+'" y1="'+f2(sy)+'" x2="'+f2(ex)+'" y2="'+f2(ey)+'" stroke="url(#'+id+')" stroke-width="1.6" stroke-linecap="round" opacity="'+f2(.95*fade)+'"/>');
-    if(!rm) for(var q=0;q<3;q++){ var u=((age/900)+q/3)%1; if(u>grow) continue; o.push('<circle cx="'+f2(sx+(tx-sx)*u)+'" cy="'+f2(sy+(tY-sy)*u)+'" r="'+(q?1.3:2)+'" fill="#fff" opacity="'+f2(fade*(q?.6:.95))+'"/>'); }
-    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f2(p.r+2+(rm?0:2*Math.sin(t*6)))+'" fill="none" stroke="'+p.col+'" stroke-width="1.4" opacity="'+f2(fade)+'"/>'); });
-  if(SP.lab) keys.forEach(function(k){ var p=pos[k]; o.push('<text x="'+p.x+'" y="'+f2(p.y+p.r+9)+'" text-anchor="middle" style="font:700 8px system-ui,-apple-system,sans-serif;fill:#fff;stroke:#000;stroke-width:2.4px;paint-order:stroke">'+esc(seatName(run,k))+'</text>'); });
+  if(demo&&now-SP.demoAt>3000){ SP.demoAt=now; var sd=now%100003, a=keys[Math.floor(mmHash(sd)*keys.length)%keys.length], kinds=['challenge','agree','move','ask','recall'], kd=kinds[Math.floor(mmHash(sd+2)*kinds.length)%kinds.length]; SP.ev.push({a:a,b:a,k:kd,t:now}); }
+  SP.ev=SP.ev.filter(function(e){ return now-e.t<4600; }).slice(-1);
+  var w=G.bw/2, h=G.bh/1.3, hot={}, lobe=function(li){ return [G.bcx+(li-2)*.36*w, G.bcy+(li===2?-.32:-.14)*h]; };
+  /* a soft beam from the seat that spoke up to its part of the brain */
+  SP.ev.forEach(function(e){ var p=pos[e.a]; if(!p) return; var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t, fade=Math.max(0,Math.min(1,(4600-age)/1600)), lc=BR_L[li].c;
+    hot[li]=fade; var T=lobe(li), sx=p.x, sy=p.y-p.r-1, grow=Math.min(1,age/600), ex=sx+(T[0]-sx)*grow, ey=sy+(T[1]-sy)*grow;
+    o.push('<line x1="'+sx+'" y1="'+f2(sy)+'" x2="'+f2(ex)+'" y2="'+f2(ey)+'" stroke="'+lc+'" stroke-width="1" stroke-linecap="round" opacity="'+f2(.6*fade)+'" filter="url(#v8glow)"/>');
+    if(!rm&&grow<1) o.push('<circle cx="'+f2(ex)+'" cy="'+f2(ey)+'" r="1.4" fill="#fff" opacity="'+f2(.8*fade)+'"/>');
+    o.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="'+f2(p.r+1.8)+'" fill="none" stroke="'+lc+'" stroke-width="1" opacity="'+f2(.8*fade)+'"/>'); });
+  /* a light travelling down the gold thread */
+  var cl=pos.claude; if(cl&&!rm){ var u=(t*.45)%1, y1=G.bcy+.4*h, y2=cl.y-cl.r-1; o.push('<circle cx="170" cy="'+f2(y1+(y2-y1)*u)+'" r="1.3" fill="#ffe2a0" opacity="'+f2(.85*Math.sin(Math.PI*u))+'"/>'); }
   g.innerHTML=o.join('');
-  /* inside the brain: faint neural sparkle, firing clusters, lobe glow */
-  var dyn=$('brDyn'); if(dyn&&BR.dots){ var q2=[], Bp=function(p){ return [G.bcx+p[0]*w, G.bcy+p[1]*h]; };
-    BR.dots.forEach(function(d){ var p=Bp(d), tw=rm?.5:.2+.5*Math.max(0,Math.sin(t*2.3+d[2]*12)); q2.push('<circle cx="'+f2(p[0])+'" cy="'+f2(p[1])+'" r="'+f2(.5+tw*.8)+'" fill="#fff" opacity="'+f2(tw*.7)+'"/>'); });
-    SP.amb.forEach(function(e){ var k=brCluster(q2,G,e.li,e.s,now-e.t,1500,false,f2); if(k) hot[e.li]=Math.max(hot[e.li]||0,.45*k); });
-    SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t-350; if(age>0) brCluster(q2,G,li,(e.t%99991)+li*7,age,4600,true,f2); });
-    dyn.innerHTML=q2.join(''); }
-  /* the matching word on top lights up in its colour */
-  var wd=$('brWord'); if(wd){ var q3=[], lf=Math.round(8.4*G.ls*10)/10, lmw=G.small?44:62;
-    Object.keys(hot).forEach(function(i){ var sl=BR_SLOT[i]; if(sl==null) return; var l=BR_L[i], x=G.wx[sl], it=Math.min(1,hot[i]), tl=l.w.length>8?lmw:Math.min(lmw,l.w.length*lf*.72);
-      q3.push('<ellipse cx="'+x+'" cy="'+f2(G.labY-3*G.ls)+'" rx="'+f2(tl*.62)+'" ry="'+f2(8*G.ls)+'" fill="'+l.c+'" opacity="'+f2(.42*it)+'" filter="url(#brBig)"/>');
-      q3.push('<text x="'+x+'" y="'+f2(G.labY)+'" text-anchor="middle" textLength="'+f2(tl)+'" lengthAdjust="spacingAndGlyphs" style="font:800 '+lf+'px system-ui,-apple-system,sans-serif;fill:#fff;stroke:'+l.c+';stroke-width:.6px;letter-spacing:.08em;opacity:'+f2(it)+'">'+l.w+'</text>'); });
+  var dyn=$('brDyn'); if(dyn){ var q2=[]; SP.ev.forEach(function(e){ var li=BR_K[e.k]; if(li==null) li=3; var age=now-e.t-500; if(age>0) brCluster(q2,G,li,(e.t%99991)+li*7,age,3800,false,f2); }); dyn.innerHTML=q2.join(''); }
+  /* the matching word lights up softly */
+  var wd=$('brWord'); if(wd){ var q3=[], lf=Math.round(7.2*G.ls*10)/10, lmw=G.small?48:56;
+    Object.keys(hot).forEach(function(i){ var l=BR_L[i], x=G.wx[i], it=Math.min(1,hot[i]), tl=Math.min(lmw,l.w.length*lf*.68), ul=Math.min(tl*.55,24)*(1+.5*it);
+      q3.push('<rect x="'+f2(x-ul/2-3)+'" y="'+f2(G.labY+4*G.ls-3)+'" width="'+f2(ul+6)+'" height="6" rx="3" fill="'+l.c+'" opacity="'+f2(.5*it)+'" filter="url(#v8glow)"/><rect x="'+f2(x-ul/2)+'" y="'+f2(G.labY+4*G.ls-1)+'" width="'+f2(ul)+'" height="2" rx="1" fill="'+l.c+'" opacity="'+f2(it)+'"/>');
+      q3.push('<text x="'+x+'" y="'+f2(G.labY)+'" text-anchor="middle" textLength="'+f2(tl)+'" lengthAdjust="spacingAndGlyphs" style="font:500 '+lf+'px system-ui,-apple-system,sans-serif;fill:'+l.c+';stroke:none;letter-spacing:.14em;opacity:'+f2(.85*it)+'">'+l.w+'</text>'); });
     wd.innerHTML=q3.join(''); } }
 function drawTable(){ var svg=$('v8Tbl'); if(!svg) return; var L=tblLayout(svg), run=curRun(), seats=seatList(run); V.L=L;
   if(BRAIN){ var nowB=Date.now(); V.hand=V.hand.filter(function(h){ return nowB-h.t<14000; }); brDraw(svg,L,run,seats); holoPaint(nowB); holoGo(); return; }
