@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.29.0-big-brain-dec8';
+var VERSION='v7.29.1-table-down-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6953,7 +6953,7 @@ document.addEventListener('click',function(e){ var s=e.target.closest&&e.target.
    lighting up the color above when its working and processing specific data").
    Top: MEMORY + CREATIVITY on the left, LANGUAGE + RESEARCH on the right, the middle left open for the brain (REASONING = the brain's gold centre).
    Middle: a bigger brain with a lit, folded 3D surface (built once as a still picture so the iPhone stays smooth).
-   Bottom: a wider dark glass table sitting low, with bigger glowing logos. When an AI works, a beam rises to its part of the brain,
+   Bottom: a wider dark glass table sitting low, with bigger glowing logos (v7.29.1, David: "Bring the table down": table flush with the bottom, wider gap under the brain). When an AI works, a beam rises to its part of the brain,
    a cluster of neurons fires there and the matching word on top lights up in that colour. Tap = names. */
 var BRAIN=true, BR={g:null,dots:null,links:null};
 var BR_L=[{w:'MEMORY',c:'#ff3b5c'},{w:'CREATIVITY',c:'#b35cff'},{w:'REASONING',c:'#ffd23f'},{w:'LANGUAGE',c:'#3b9bff'},{w:'RESEARCH',c:'#2fe07a'}];
@@ -6965,8 +6965,8 @@ function brSmooth(P){ var n=P.length, d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFix
 var BR_OUT=[[-.96,.12],[-.98,-.18],[-.86,-.44],[-.62,-.66],[-.3,-.79],[.06,-.82],[.4,-.74],[.68,-.56],[.9,-.3],[.99,-.02],[.94,.22],[.78,.36],[.56,.5],[.34,.56],[.16,.44],[-.06,.42],[-.34,.4],[-.62,.38],[-.84,.3]];
 function brIn(x,y){ var a=x/0.95, b=(y+0.16)/0.62; return a*a+b*b<0.82; }
 function brGeo(L,seats,svg){ var fs=1; try{ var bb=svg.getBoundingClientRect(), sc=Math.min(bb.width/340,bb.height/L.VH); if(sc>0) fs=Math.max(1,Math.min(2.4,9.5/(10.5*sc))); }catch(x){} var H=L.VH, small=fs>=2;
-  var ls=Math.min(fs,1.35), labY=16+9*ls+(small?13:0), tRy=Math.max(18,Math.min(40,H*.12)), rB=Math.max(11,Math.min(19,tRy*.6)), trx=Math.min(152,170-rB-5), ty=H-tRy-rB*1.18-4;
-  var backTop=ty-tRy-rB*.85-3, top=labY-1, h=Math.max(22,(backTop-top)/1.34), bh=Math.min(h*1.3,190), bw=Math.min(bh*1.5,236); bh=Math.min(bh,bw/1.5); h=bh/1.3;
+  var ls=Math.min(fs,1.35), labY=16+9*ls+(small?13:0), tRy=Math.max(18,Math.min(40,H*.12)), rB=Math.max(11,Math.min(19,tRy*.6)), trx=Math.min(152,170-rB-5), ty=H-tRy-rB*1.18-2;
+  var backTop=ty-tRy-rB*.85-4-H*.04, top=labY-1, h=Math.max(22,(backTop-top)/1.34), bh=Math.min(h*1.3,190), bw=Math.min(bh*1.5,236); bh=Math.min(bh,bw/1.5); h=bh/1.3;
   var bcy=top+.82*h+Math.max(0,(backTop-top-1.34*h)*.45);
   var pos={}; seats.forEach(function(x){ var k=x.s.key, ang=BR_SEAT[k]; if(ang==null) ang=(x.i*51.4)-90; var a=ang*Math.PI/180, sn=Math.sin(a), depth=(sn+1)/2, r=rB*(.82+.36*depth);
     pos[k]={x:Math.round(170+Math.cos(a)*trx), y:Math.round(ty+sn*tRy), r:r, col:seatColor(k,x.i), d:depth, s:x.s, i:x.i}; });
