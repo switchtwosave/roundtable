@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.27.0-split-table-map-dec8';
+var VERSION='v7.27.1-split-pane-fit-dec8';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -7552,6 +7552,10 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
 #swV78 .v8-sq.k-ch .v8-sqb>.v8-hb{display:flex;flex-direction:column;gap:4px}
 #swV78 .v8-sq.k-ch .v8-sqb>.v8-hb>*{flex:1 1 0;min-height:0}
 #swV78 .v8-sqb .v8-in{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+/* v7.27.1: the round table pane in Split / Video-only views must fill its pane (a later .v8-mon .v8-in rule made it overflow, which cut off the status line) */
+#swV78 .v8-mon .v8-tp>.v8-in,#swV78 .v8-tp>.v8-in{position:absolute;inset:0;height:auto;width:auto}
+#swV78 .v8-mon .v8-tp>.v8-in>svg{position:absolute;inset:0;width:100%;height:100%}
+#swV78 .v8-pb>.v8-tp{min-height:0;height:100%}
 #swV78 .v8-sqb .v8-in{background:#070c13}
 #swV78 .v8-sqb .v8-in svg#v8Tbl{position:absolute;inset:14px 2px 2px;width:calc(100% - 4px);height:calc(100% - 16px);display:block}
 #swV78 .v8-sqb .v8-scv{display:none!important}
