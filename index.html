@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.14-equal-boxes-dec11';
+var VERSION='v7.38.15-table-fit-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6991,7 +6991,7 @@ function person(x,y,col,mono,dim,think,hot){ var o='<g opacity="'+(dim?.35:1)+'"
     '<circle cx="'+x+'" cy="'+(y+3)+'" r="4.3" fill="#0b0f14" stroke="'+col+'" stroke-width="1"/><text x="'+x+'" y="'+(y+5.2)+'" text-anchor="middle" style="font-size:5.5px;stroke-width:0;fill:#fff">'+esc(mono)+'</text>';
   return o+'</g>'; }
 /* v7.17: a real tabletop seen in perspective. Far edge narrower than the near edge, a front lip and a soft shadow. Seats sit on the rim; the near side stays open toward you. */
-function tblLayout(svg){ var VH=205; try{ var b=svg.getBoundingClientRect(); if(b.width>40&&b.height>40) VH=Math.max(170,Math.min(V.tblFs?460:320,Math.round(340*b.height/b.width))); }catch(x){}
+function tblLayout(svg){ var VH=205; try{ var b=svg.getBoundingClientRect(); if(b.width>40&&b.height>40) VH=Math.max(150,Math.min(V.tblFs?900:700,Math.round(340*b.height/b.width))); /* v7.38.15 (David: "make the round table fit to size"): the drawing takes the box's own shape */ }catch(x){}
   if(svg.getAttribute('viewBox')!=='0 0 340 '+VH) svg.setAttribute('viewBox','0 0 340 '+VH);
   var T=13, PW=58, yF=Math.round(Math.max(60,VH*.34)), yN=VH-46, wF=92, wN=148, lip=7;
   var at=function(u,v){ var w=wF+(wN-wF)*v; return {x:170+u*w, y:yF+(yN-yF)*v, s:.82+.28*v}; };
@@ -7296,7 +7296,7 @@ function brDrawV735(svg,L,run,seats){ var VH=L.VH||(svg.viewBox&&svg.viewBox.bas
   var str=keys.map(function(k){ var s=PIC.seat[k], x0=s[2], y0=s[3], c=PIC.ctr; return {k:k, col:s[4], s:k==='claude'?[628,826,634,868,622,900,c[0],c[1]]:[x0,y0,x0,y0+140,c[0]+(x0-c[0])*.3,1045,c[0],c[1]]}; });
   BR.g={pic:true,keys:keys,str:str}; if(!BR.pn) BR.pn=picNodes();
   o.push('<rect x="-40" y="-40" width="420" height="'+(VH+80)+'" fill="#000"/>');
-  o.push('<svg x="0" y="0" width="340" height="'+VH+'" viewBox="'+PIC.vb+'" preserveAspectRatio="xMidYMax meet" overflow="visible">');
+  o.push('<svg x="0" y="0" width="340" height="'+VH+'" viewBox="'+PIC.vb+'" preserveAspectRatio="xMidYMid slice" overflow="visible">');
   o.push('<defs><filter id="pgB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><filter id="pgS" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
     '<clipPath id="pgBrain"><ellipse cx="628" cy="318" rx="312" ry="215"/></clipPath></defs>');
   o.push('<image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" image-rendering="optimizeQuality"/>');
@@ -7365,7 +7365,7 @@ function brDraw(svg,L,run,seats){ var VH=L.VH||340, o=[], keys=[], f=function(v)
   BR.g={pic:true,pf:true,keys:keys,paths:paths}; if(!BR.pn) BR.pn=picNodes();
   var cx=PF.cx, cy=PF.cy, rx=PF.rx, ry=PF.ry, th=PF.th, B=PF.brain;
   o.push('<rect x="-40" y="-40" width="420" height="'+(VH+80)+'" fill="#000"/>');
-  o.push('<svg x="0" y="0" width="340" height="'+VH+'" viewBox="0 0 '+PF.W+' '+PF.H+'" preserveAspectRatio="xMidYMax meet" overflow="visible">');
+  o.push('<svg x="0" y="0" width="340" height="'+VH+'" viewBox="0 0 '+PF.W+' '+PF.H+'" preserveAspectRatio="xMidYMid slice" overflow="visible">');
   o.push('<defs><filter id="pfG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
     '<filter id="pfB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>'+
     '<filter id="pgB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><filter id="pgS" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
