@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.19-free-voice-google-dec11';
+var VERSION='v7.38.20-google-on-top-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -8447,7 +8447,7 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 /* v7.38.14 (David: "make the squares the same size"): the two stacked boxes split the height 50/50 */
 #swV78 .v8-home .v8-hw>.v8-res,#swV78 .v8-home .v8-hw>.v8-hslot{flex:1 1 0!important;min-height:0}
 #swV78 .v8-gw{flex:1;min-height:0;width:100%;height:100%}
-#v8Gw{position:fixed;z-index:30;display:none;flex-direction:column;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(120,160,220,.25)}
+#v8Gw{position:fixed;z-index:57;display:none;flex-direction:column;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(120,160,220,.25)}
 #v8Gw .v8-gwbar{display:flex;gap:6px;padding:6px;background:#0f1726;align-items:center}
 #v8Gw .v8-gwbar input{flex:1;min-width:0;height:30px;border-radius:999px;border:1px solid #2d3d57;background:#16213a;color:#eaf2ff;padding:0 12px;font-size:14px}
 #v8Gw .v8-gwbar button{height:30px;border-radius:999px;border:0;background:#4285f4;color:#fff;font-weight:700;padding:0 12px;cursor:pointer}
