@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.17-jarvis-hands-dec11';
+var VERSION='v7.38.18-hazel-chat-watchlive-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3616,7 +3616,7 @@ async function hzClip(text){ if(HZ.cache[text]) return HZ.cache[text]; var k=hzK
     last='HTTP '+r.status; if(r.status===401){ try{ localStorage.removeItem('sw_el_key'); }catch(x){} HZ.asked=false; hzAsk(); throw new Error('ElevenLabs turned the key down'); } }
   throw new Error('ElevenLabs: '+last); }
 function hzNext(){ if(HZ.playing||!HZ.q.length) return; var t=HZ.q.shift(); if(hzMuted()){ HZ.q=[]; return; }
-  HZ.playing=hzClip(t).then(function(u){ return new Promise(function(res){ if(hzMuted()){ res(); return; } var a=new Audio(u); HZ.audio=a; a.onended=a.onerror=function(){ res(); }; var p=a.play(); if(p&&p.catch) p.catch(function(){ res(); }); }); })
+  HZ.playing=hzClip(t).then(function(u){ return new Promise(function(res){ if(hzMuted()){ res(); return; } var a=new Audio(u); HZ.audio=a; var lp=function(x){ try{ if(window.SW_LIPS) window.SW_LIPS.set(!!x); }catch(e){} }; a.onplaying=function(){ lp(true); }; a.onended=a.onerror=a.onpause=function(){ lp(false); res(); }; var p=a.play(); if(p&&p.catch) p.catch(function(){ res(); }); }); })
     .catch(function(e){ if(window.console) console.warn('hazel',e); }).then(function(){ HZ.playing=null; HZ.audio=null; hzNext(); }); }
 window.SW_SPEAK=function(text,who){ text=String(text||'').replace(/\s+/g,' ').trim().slice(0,900); if(!text||hzMuted()) return; if(!hzKey()){ hzAsk(); return; } HZ.q.push(text); if(HZ.q.length>6) HZ.q.splice(0,HZ.q.length-6); hzNext(); };
 window.SW_SPEAK_STOP=function(){ HZ.q=[]; try{ if(HZ.audio){ HZ.audio.pause(); } }catch(e){} };
@@ -6600,7 +6600,7 @@ function resultsHtml(run){ var out=[];
 function bigMedia(){ var mv=$('swMonV'), el=mv&&mv.lastElementChild, cr=$('swMonCr');
   if(el&&el.src) return {kind:el.tagName==='VIDEO'?'video':'image', src:el.src, cr:cr?cr.textContent:''};
   var rv=document.querySelector('#swReelGrid video'); if(rv&&rv.src) return {kind:'reel', src:rv.src, cr:'Your video'}; return null; }
-var SPLIT_N={finds:'Best finds',video:'Video',web:'Web',lean:'Leaning',charts:'Charts',table:'Round table',map:'Map',src:'Sources',media:'Video & social',social:'Table talk'};
+var SPLIT_N={finds:'Best finds',video:'Video',web:'Web',lean:'Leaning',charts:'Charts',table:'Round table',map:'Map',src:'Sources',media:'Video & social',social:'Table talk',live:'Watch live'};
 /* v7.38.2 (David, Dec 11): one list of choices in every box's own pill, in every layout */
 function homeBits(run,t){ var lead=t.keys[0], pc=lead?Math.round(t.c[lead]/t.n*100):0, col=lead?(lead==='U'?'#6b7890':OPT_C[optIndex(run,lead)%6]):'#7fe3ff';
   var chart='<div class="v8-chart"><div class="h"><span>'+esc(lead?cut(optLabel(run,lead),22):'Leaning')+'</span><b>'+(lead?pc+'%':'--')+'</b></div>'+chartSvg(V.spark,col)+'</div>';
@@ -6642,6 +6642,8 @@ function mediaHtml(){ var by={}; MEDIA_S.forEach(function(m){ by[m[0]]=0; }); va
     return /^https:\/\//.test(s.url)?'<a class="v8-mi" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer"><em class="v8-k k-'+k.c+'">'+esc(k.k)+'</em><span>'+esc(s.title||host)+'<small>'+esc(host)+'</small></span></a>':''; }).join('');
   return '<div class="v8-media"><div class="v8-mcs">'+chips+'</div>'+(feed?'<div class="v8-mf">'+feed+'</div>':'<div class="v8-me">Posts and videos the AIs check on X, YouTube, Instagram, Facebook and Reddit show up here as they find them. Tap one to open it.</div>')+'</div>'; }
 function paneHtml(tab,run,t){
+  /* v7.38.18 (David, Dec 11: "make the watch live one of the drop downs"): claude.ai won't show inside a box, so the box holds a big tap-to-open card */
+  if(tab==='live'){ var lq=run&&run.q?cut(run.q,90):''; return '<a class="v8-wl" href="https://claude.ai/artifact/BJxYE8dXZJkA765TNKMTLX" target="_blank" rel="noopener noreferrer"><span class="v8-wl-dot"></span><b>Watch the council live</b><span>'+(lq?'Now: '+esc(lq):'Private, just for you. Voices stay off.')+'</span><em>Tap to open &#8599;</em></a>'; }
   if(tab==='finds'||tab==='lean'){ var hb=homeBits(run,t); return tab==='lean'?hb.chart:'<div class="v8-hb n'+hb.tl.length+'">'+hb.tl.join('')+'</div>'; }
   if(tab==='map') return '<div class="v8-mm" title="Drag to spin"><canvas role="img" aria-label="Living 3D mind map of the council"></canvas></div>';
   if(tab==='src'){ var li=V.srcs.filter(function(x){ return x&&/^https:\/\//.test(x.url||''); }).slice(-8).reverse().map(function(x){ var h=''; try{ h=new URL(x.url).hostname.replace(/^www\./,''); }catch(e){} return '<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(cut(x.title||h,70))+'<i>'+esc(h)+'</i></a>'; }).join(''); return '<div class="v8-sqs v8-srcl">'+(li||'<div style="color:#8a9bb2">Sources show here as the AIs find them.</div>')+'</div>'; }
@@ -7931,7 +7933,7 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
     try{ if(typeof NAC!=='undefined'&&NAC&&NAC.state==='running') NAC.suspend(); }catch(x){} }
   function done(){ quiet(false); L.c=null; L.st='idle'; L.mode=''; clearInterval(L.lt); L.lt=0; LIPS.set(false); var el=b(); if(el) el.dataset.sp=''; paint(); }
   /* v7.38.17 (David, Dec 11: "you are acting as a jarvis there pulling up evrything showing explaining talking"): Hazel's hands. ElevenLabs client tools drive the app while she talks. */
-      var JV={round_table:'table',map:'map',sources:'src',charts:'charts',web:'web',leaning:'lean',best_finds:'finds',video_social:'media',table_talk:'social',video:'video'};
+      var JV={round_table:'table',map:'map',sources:'src',charts:'charts',web:'web',leaning:'lean',best_finds:'finds',video_social:'media',table_talk:'social',video:'video',watch_live:'live'};
       var U=function(){ return window.SW_UI||{}; }, jRe=function(){ try{ U().repaint(); }catch(x){} };
       var JT={
         ask_oracle:async function(p){ var q=String((p&&p.question)||'').trim(); if(!q) return 'No question was given.';
@@ -8314,7 +8316,9 @@ function clean(el){ var c=el.cloneNode(true); [].slice.call(c.querySelectorAll('
 function chunks(t){ if(t.length>900){ t=t.slice(0,900); var k=t.lastIndexOf('. '); if(k>300) t=t.slice(0,k+1); }
   var out=[], parts=t.match(/[^.!?]+[.!?]*\s*/g)||[t], cur='';
   parts.forEach(function(p){ if((cur+p).length>180&&cur){ out.push(cur.trim()); cur=p; } else cur+=p; }); if(cur.trim()) out.push(cur.trim()); return out; }
-function speak(text){ var g=++S.gen, list=chunks(text); if(!list.length) return; try{ ss.cancel(); }catch(e){}
+function speak(text){ /* v7.38.18 (David, Dec 11: "voice is still the same"): chat replies are read by Hazel now, never the browser voice */
+  if(window.SW_SPEAK){ ++S.gen; try{ ss.cancel(); }catch(e){} var t2=String(text||'').replace(/\s*\(\$?[\d.]+[^)]*key\)\s*$/,'').replace(/\s*\(cost not shown[^)]*\)\s*$/,'').replace(/^Claude:\s*/,''); if(t2) window.SW_SPEAK(t2,'host'); return; }
+  var g=++S.gen, list=chunks(text); if(!list.length) return; try{ ss.cancel(); }catch(e){}
   var v=pickVoice(), n=0;
   list.forEach(function(part,i){ var u=new SpeechSynthesisUtterance(part); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US'; u.rate=1; u.pitch=1.05;
     u.onstart=function(){ if(g===S.gen) lips(true); };
@@ -8411,6 +8415,13 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 #swV78 .v8-pk.on{background:#7fe3ff;color:#04121c;border-color:#7fe3ff}
 /* v7.38.14 (David: "make the squares the same size"): the two stacked boxes split the height 50/50 */
 #swV78 .v8-home .v8-hw>.v8-res,#swV78 .v8-home .v8-hw>.v8-hslot{flex:1 1 0!important;min-height:0}
+#swV78 .v8-wl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;color:#eaf2ff;border-radius:12px;padding:14px;background:radial-gradient(circle at 50% 35%,rgba(255,80,80,.22),rgba(10,16,30,.9) 70%);border:1px solid rgba(255,110,110,.35)}
+#swV78 .v8-wl b{font-size:clamp(15px,1.6vw,22px)}
+#swV78 .v8-wl span{color:#a9b8cc;font-size:13px;max-width:90%}
+#swV78 .v8-wl em{font-style:normal;font-weight:700;color:#fff;background:#e5484d;border-radius:999px;padding:6px 14px;font-size:13px}
+#swV78 .v8-wl:hover em{filter:brightness(1.15)}
+#swV78 .v8-wl-dot{width:12px;height:12px;border-radius:50%;background:#ff4d4f;box-shadow:0 0 0 0 rgba(255,77,79,.7);animation:v8wl 1.6s infinite}
+@keyframes v8wl{70%{box-shadow:0 0 0 12px rgba(255,77,79,0)}100%{box-shadow:0 0 0 0 rgba(255,77,79,0)}}
 @media (max-width:600px){ #swV78 .v8-hslot{flex-basis:48%} #swV78 .v8-sqp{height:22px;font-size:11px;padding:0 8px} #swV78 .v8-sqb,#swV78 .v8-hslot>.v8-sqb{padding-top:27px} }
 </style>
 </body>
