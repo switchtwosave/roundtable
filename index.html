@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.7-box-menus-toggle-dec11';
+var VERSION='v7.38.8-claude-answers-chat-side-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3587,6 +3587,17 @@ async function exchange(code){
 }
 function orOff(){ try{ return localStorage.getItem('sw_or')!=='on'; }catch(e){ return true; } } /* v7.38.4 (David, Dec 11: "Get rid of Open Router for now so it doesn't pop up anymore"): OpenRouter off by default; Advanced > "Use OpenRouter" turns it back on */
 function orOffNote(){ var t='OpenRouter is off for now, so the AI council is paused and nothing asks you to sign in. Turn it back on under Advanced: "Use OpenRouter".'; try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else if(typeof cbFlash==='function') cbFlash(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){} return t; }
+/* v7.38.8 (David: "i thought its going through claude"): OpenRouter off + Anthropic key saved = Claude answers in the chat on his key */
+var CLO={h:[],busy:false};
+async function claudeOnly(q){ if(CLO.busy) return; CLO.busy=true; var V8=window.SW_V78||{}; var show=function(w,t){ try{ if(w==='u'&&V8.user) V8.user(t); else if(V8.say) V8.say(t); else cbFlash(t); }catch(e){} };
+  try{ var a=$('swQ'); if(a) a.value=''; var b=$('v8Tx'); if(b){ b.value=''; b.dispatchEvent(new Event('input',{bubbles:true})); } }catch(e){}
+  show('u',q); show('o','Claude is thinking…');
+  try{ CLO.h.push({role:'user',content:q}); var msgs=[{role:'system',content:'You are Claude answering inside the Switch AI Oracle while the other council seats are paused. Answer clearly and briefly in plain words, answer first. Say when you are not sure.'}].concat(CLO.h.slice(-12));
+    var r=await E.makeCaller(function(){ return ''; },{})('anthropic/claude-fable-5.2',msgs,{max_tokens:1500});
+    if(!/Anthropic/.test(r.provider||'')) throw new Error('not answered by your Anthropic key');
+    CLO.h.push({role:'assistant',content:r.text}); show('o','Claude: '+(r.text||'(no answer)')+'  ('+(r.cost?'$'+r.cost.toFixed(4):'cost not shown')+', your Anthropic key)'); }
+  catch(e){ CLO.h.pop(); show('o','Claude could not answer just now: '+String((e&&e.message)||e).slice(0,140)+'. Check the key under Advanced.'); }
+  CLO.busy=false; }
 async function signIn(){
   if(state.key){ return; }
   if(orOff()){ orOffNote(); return; }
@@ -4693,6 +4704,7 @@ async function ask(){
   if(swBusy()){ swUnstick(); if(swBusy()){ swBusyNote(); return; } }
   var typed=cleanKey($('swKey').value); if(typed&&typed!==state.key) setKey(typed);
   if(state.key){ var ck=await checkKey(); if(!ck) return; }
+  if(!state.key&&orOff()&&E.antKey()) return claudeOnly(q);
   if(!state.key){ await signIn(); return; }
   try{ if(!REEL.audio) REEL.audio=new (window.AudioContext||window.webkitAudioContext)(); if(REEL.audio.state!=='running') REEL.audio.resume(); }catch(e){}
   if(QC.busy) return;
@@ -6336,6 +6348,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 /* v7.15: the stage on a computer. Big screen with 1/2/3 windows on the left, the round table under it, the chat on the right. */
 @media (min-width:601px){
   body.sw-v78 #swV78{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,31vw,500px);grid-template-rows:auto minmax(0,1fr) minmax(170px,36%);grid-template-areas:"st st" "mon cht" "tbl cht";gap:12px;padding:12px 16px 14px}
+  body.sw-v78.sw-chat-left #swV78{grid-template-columns:clamp(340px,31vw,500px) minmax(0,1fr);grid-template-areas:"st st" "cht mon" "cht tbl"}
   body.sw-v78 #swSimple,body.sw-v78 #swChatBar,body.sw-v78 #swDock,body.sw-v78 #swMon,body.sw-v78 #swChatLog,body.sw-v78 #swGuide,body.sw-v78 #swPops{display:none!important}
   body.sw-v78 #sw .modal{z-index:90}
   body.sw-v78 #swV78>.v8-steps{grid-area:st}
@@ -6665,6 +6678,12 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
 function pkOn(){ try{ return localStorage.getItem('sw_pk')==='on'; }catch(x){ return false; } }
 function pkPaint(){ var on=pkOn(); document.body.classList.toggle('sw-pk-off',!on); var b=document.getElementById('v8Pk'); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'Hide the box menus':'Show the box menus (pick what each box shows)'; } }
 function pkMount(){ if(document.getElementById('v8Pk')) return; var v=document.getElementById('v8View'); if(!v) return; var g=v.closest('[role="group"]')||v, b=document.createElement('button'); b.type='button'; b.id='v8Pk'; b.className='v8-pk'; b.setAttribute('aria-label','Show or hide the box menus'); b.innerHTML='&#9662;'; g.parentNode.insertBefore(b,g.nextSibling); pkPaint(); }
+/* v7.38.8 (David: "make a button that lets me put the chat box on the other side" / "so i type on my left"): the swap button moves the chat to the left or back; kept across reloads */
+function csLeft(){ try{ return localStorage.getItem('sw_chatside')==='left'; }catch(x){ return false; } }
+function csPaint(){ var l=csLeft(); document.body.classList.toggle('sw-chat-left',l); var b=document.getElementById('v8Cs'); if(b){ b.classList.toggle('on',l); b.title=l?'Move the chat back to the right':'Move the chat to the left'; b.setAttribute('aria-pressed',l?'true':'false'); } }
+function csMount(){ if(document.getElementById('v8Cs')) return; var p=document.getElementById('v8Pk'); if(!p) return; var b=document.createElement('button'); b.type='button'; b.id='v8Cs'; b.className='v8-pk'; b.setAttribute('aria-label','Move the chat to the other side'); b.innerHTML='&#8644;'; p.parentNode.insertBefore(b,p.nextSibling); csPaint(); }
+csPaint(); setInterval(csMount,600);
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Cs'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(csLeft()) localStorage.removeItem('sw_chatside'); else localStorage.setItem('sw_chatside','left'); }catch(x){} csPaint(); setTimeout(function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },150); },true);
 pkPaint(); setInterval(pkMount,600); setTimeout(pkMount,50);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Pk'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(pkOn()) localStorage.removeItem('sw_pk'); else localStorage.setItem('sw_pk','on'); }catch(x){} pkPaint(); try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); },true);
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
