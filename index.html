@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.10-key-in-chat-dec11';
+var VERSION='v7.38.11-key-check-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3593,7 +3593,7 @@ function needAntKey(q){ var t='One quick step: paste your Claude key in the box 
     var d=document.createElement('div'); d.id='v8KeyAsk'; d.className='v8-keyask';
     d.innerHTML='<input type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Claude key (starts with sk-ant-)" aria-label="Claude key"><button type="button">Save</button><small></small>';
     box.appendChild(d); var inp=d.querySelector('input'), btn=d.querySelector('button'), msg=d.querySelector('small');
-    var save=function(){ var v=String(inp.value||'').trim(); if(!/^sk-ant-/.test(v)){ msg.textContent='That does not look like a Claude key. It starts with sk-ant-.'; return; }
+    var save=function(){ var v=String(inp.value||'').trim(); if(!/^sk-ant-/.test(v)){ msg.textContent='That does not look like a Claude key. It starts with sk-ant-.'; return; } if(v.length<60||/\.\.\.|\u2026|\*/.test(v)){ msg.textContent='That is the short preview from the keys list, not the whole key. Click Create Key and copy the full key it shows (about 100 characters).'; return; }
       try{ sessionStorage.setItem('sw_ant_key',v); localStorage.setItem('sw_ant_key',v); }catch(x){} v=''; inp.value=''; try{ E.ANT.state=''; }catch(x){}
       d.remove(); if(q){ var tx=$('v8Tx')||$('swQ'); if(tx){ tx.value=q; tx.dispatchEvent(new Event('input',{bubbles:true})); } var sb=$('v8Send'); if(sb) sb.click(); } };
     btn.addEventListener('click',save); inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); save(); } });
@@ -3606,9 +3606,10 @@ async function claudeOnly(q){ if(CLO.busy) return; CLO.busy=true; var V8=window.
   show('u',q); show('o','Claude is thinking…');
   try{ CLO.h.push({role:'user',content:q}); var msgs=[{role:'system',content:'You are Claude answering inside the Switch AI Oracle while the other council seats are paused. Answer clearly and briefly in plain words, answer first. Say when you are not sure.'}].concat(CLO.h.slice(-12));
     var r=await E.makeCaller(function(){ return ''; },{})('anthropic/claude-fable-5.2',msgs,{max_tokens:1500});
-    if(!/Anthropic/.test(r.provider||'')) throw new Error('not answered by your Anthropic key');
+    if(!/Anthropic/.test(r.provider||'')){ var bad=E.ANT&&E.ANT.state==='bad'; throw new Error(bad?'BADKEY':'not answered by your Anthropic key'); }
     CLO.h.push({role:'assistant',content:r.text}); show('o','Claude: '+(r.text||'(no answer)')+'  ('+(r.cost?'$'+r.cost.toFixed(4):'cost not shown')+', your Anthropic key)'); }
-  catch(e){ CLO.h.pop(); show('o','Claude could not answer just now: '+String((e&&e.message)||e).slice(0,140)+'. Check the key under Advanced.'); }
+  catch(e){ CLO.h.pop(); if(String(e&&e.message)==='BADKEY'){ try{ sessionStorage.removeItem('sw_ant_key'); localStorage.removeItem('sw_ant_key'); E.ANT.state=''; }catch(x){} CLO.busy=false; show('o','Anthropic turned that key down, so it is cleared. Paste the full key (about 100 characters, from Create Key) and I will send your question again.'); needAntKey(q); return; }
+    show('o','Claude could not answer just now: '+String((e&&e.message)||e).slice(0,140)+'.'); }
   CLO.busy=false; }
 async function signIn(){
   if(state.key){ return; }
