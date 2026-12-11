@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.8-claude-answers-chat-side-dec11';
+var VERSION='v7.38.9-living-mindmap-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -2253,7 +2253,7 @@ function freePickList(models){
 var ANT={state:'', err:''};
 var ANT_API='https://api.anthropic.com/v1';
 var ANT_PRICES={'claude-fable-5-2':{i:8e-6,o:40e-6}};
-function antKey(){ try{ return (typeof sessionStorage!=='undefined'&&sessionStorage.getItem('sw_ant_key'))||''; }catch(e){ return ''; } }
+function antKey(){ try{ return (typeof sessionStorage!=='undefined'&&sessionStorage.getItem('sw_ant_key'))||(typeof localStorage!=='undefined'&&localStorage.getItem('sw_ant_key'))||''; }catch(e){ return ''; } }
 function antModelId(m){ return String(m||'').replace(/^anthropic\//,'').replace(/\./g,'-'); }
 function antUsable(model,o){ return !!antKey() && /^anthropic\//.test(String(model||'')) && !(o&&o.plugins) && ANT.state!=='blocked' && ANT.state!=='bad'; }
 function antHeaders(){ return {'x-api-key':antKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'}; }
@@ -3586,6 +3586,10 @@ async function exchange(code){
   try{ sessionStorage.removeItem(VER_STORE);}catch(e){} state.verifier=null; setKey(j.key); return true;
 }
 function orOff(){ try{ return localStorage.getItem('sw_or')!=='on'; }catch(e){ return true; } } /* v7.38.4 (David, Dec 11: "Get rid of Open Router for now so it doesn't pop up anymore"): OpenRouter off by default; Advanced > "Use OpenRouter" turns it back on */
+/* v7.38.9 (David: "i cant ask anything shouldnt it be going to claude"): no Claude key on this device yet = say so plainly and open the key box, instead of the OpenRouter note */
+function needAntKey(){ var t='To ask Claude, paste your Claude key once (Advanced, "Claude key", then Save). After that it stays on this device and every question goes to Claude.';
+  try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){}
+  try{ var st=$('swStages'); if(st&&!st.offsetParent){ var g=document.querySelector('[data-go="history"]'); if(g) g.click(); } setTimeout(function(){ var k=$('swAntKey'); if(k){ k.scrollIntoView({block:'center',behavior:'smooth'}); k.focus(); } },400); }catch(e){} }
 function orOffNote(){ var t='OpenRouter is off for now, so the AI council is paused and nothing asks you to sign in. Turn it back on under Advanced: "Use OpenRouter".'; try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else if(typeof cbFlash==='function') cbFlash(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){} return t; }
 /* v7.38.8 (David: "i thought its going through claude"): OpenRouter off + Anthropic key saved = Claude answers in the chat on his key */
 var CLO={h:[],busy:false};
@@ -4705,6 +4709,7 @@ async function ask(){
   var typed=cleanKey($('swKey').value); if(typed&&typed!==state.key) setKey(typed);
   if(state.key){ var ck=await checkKey(); if(!ck) return; }
   if(!state.key&&orOff()&&E.antKey()) return claudeOnly(q);
+  if(!state.key&&orOff()){ needAntKey(); return; }
   if(!state.key){ await signIn(); return; }
   try{ if(!REEL.audio) REEL.audio=new (window.AudioContext||window.webkitAudioContext)(); if(REEL.audio.state!=='running') REEL.audio.resume(); }catch(e){}
   if(QC.busy) return;
@@ -5158,8 +5163,8 @@ function simpleInit(){
       m.textContent=!E.antKey()?'Claude seat uses: OpenRouter.':st==='ok'?'Claude seat uses: your Anthropic key (billed by Anthropic).':st==='bad'?'Anthropic did not accept that key. The Claude seat uses OpenRouter.':st==='blocked'?'Key saved, but this page blocks direct calls to Anthropic, so the Claude seat still uses OpenRouter here. It works on the app\'s own web address.':'Checking the key…'; };
     $('swAntSave').addEventListener('click',function(){ var i=$('swAntKey'), v=(i.value||'').trim(); i.value='';
       if(!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(v)){ $('swAntMsg').textContent='That does not look like an Anthropic key (they start with sk-ant-). Nothing saved.'; return; }
-      try{ sessionStorage.setItem('sw_ant_key',v); }catch(x){} v=''; E.ANT.state=''; paintA(); E.antProbe().then(paintA); });
-    $('swAntClear').addEventListener('click',function(){ try{ sessionStorage.removeItem('sw_ant_key'); }catch(x){} $('swAntKey').value=''; E.ANT.state=''; paintA(); });
+      try{ sessionStorage.setItem('sw_ant_key',v); localStorage.setItem('sw_ant_key',v); }catch(x){} v=''; E.ANT.state=''; paintA(); E.antProbe().then(paintA); });
+    $('swAntClear').addEventListener('click',function(){ try{ sessionStorage.removeItem('sw_ant_key'); localStorage.removeItem('sw_ant_key'); }catch(x){} $('swAntKey').value=''; E.ANT.state=''; paintA(); });
     if(E.antKey()) E.antProbe().then(paintA); paintA(); }
 
   var orK=$('swAntSet'); if(orK&&!$('swOrSet')){ orK.insertAdjacentHTML('beforebegin','<label class="f" id="swOrSet" style="flex-direction:row;align-items:center;gap:8px"><input id="swOrOn" type="checkbox" style="width:auto;min-height:0"> Use OpenRouter for the other AIs (off for now: no sign-in pop-ups; the council waits until this is on and OpenRouter has credit)</label>');
@@ -6608,7 +6613,7 @@ function mediaHtml(){ var by={}; MEDIA_S.forEach(function(m){ by[m[0]]=0; }); va
   return '<div class="v8-media"><div class="v8-mcs">'+chips+'</div>'+(feed?'<div class="v8-mf">'+feed+'</div>':'<div class="v8-me">Posts and videos the AIs check on X, YouTube, Instagram, Facebook and Reddit show up here as they find them. Tap one to open it.</div>')+'</div>'; }
 function paneHtml(tab,run,t){
   if(tab==='finds'||tab==='lean'){ var hb=homeBits(run,t); return tab==='lean'?hb.chart:'<div class="v8-hb n'+hb.tl.length+'">'+hb.tl.join('')+'</div>'; }
-  if(tab==='map') return '<svg class="v8-mapc" viewBox="0 0 400 400" role="img" aria-label="Who said what"></svg>';
+  if(tab==='map') return '<div class="v8-mm" title="Drag to spin"><canvas role="img" aria-label="Living 3D mind map of the council"></canvas></div>';
   if(tab==='src'){ var li=V.srcs.filter(function(x){ return x&&/^https:\/\//.test(x.url||''); }).slice(-8).reverse().map(function(x){ var h=''; try{ h=new URL(x.url).hostname.replace(/^www\./,''); }catch(e){} return '<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(cut(x.title||h,70))+'<i>'+esc(h)+'</i></a>'; }).join(''); return '<div class="v8-sqs v8-srcl">'+(li||'<div style="color:#8a9bb2">Sources show here as the AIs find them.</div>')+'</div>'; }
   if(tab==='media') return mediaHtml();
   if(tab==='table') return '<div class="v8-tp"></div>';
@@ -6665,7 +6670,7 @@ function paintMonitor0(force){ var run=curRun(), body=$('v8Body'); if(!body) ret
     tblHome();
     body.innerHTML='<div class="v8-home g"><div class="v8-hp">'+expTile()+'</div>'+resBox(run,tl,chart,t)+''+
       sq('ch',tl.length>1||(yt||xx)?'':'',  '<div class="v8-hb n'+tl.length+'">'+tl.join('')+'</div>')+
-      sq('tbl','Table','')+sq('map','Map','<svg class="v8-mapc" viewBox="0 0 400 400" role="img" aria-label="Who said what"></svg>')+'</div>';
+      sq('tbl','Table','')+sq('map','Map','<div class="v8-mm" title="Drag to spin"><canvas role="img" aria-label="Living 3D mind map of the council"></canvas></div>')+'</div>';
     var th=body.querySelector('.v8-tp'); if(th) tblInto(th); mapCopy(true); return; }
   body.innerHTML='<div class="v8-home"><div class="v8-hp">'+expTile()+'</div><div class="v8-hw">'+resBox(run,tl,chart,t)+'<div class="v8-hslot">'+sqvPick('h1')+'<div class="v8-sqb">'+sqvInner(sqvGet('h1'),tl,chart,run,t)+'</div></div></div></div>'; var th1=body.querySelector('.v8-tp'); if(th1) tblInto(th1); mapCopy(true); }
 /* the who-said-what map, copied from the debate map into its square */
@@ -6674,6 +6679,82 @@ function mapCopy(force){ var cs=document.querySelectorAll('#swV78 .v8-mapc'), sr
   c.innerHTML=h?h.replace(/id="m([GR])"/g,'id="v8m$1"').replace(/url\(#m([GR])\)/g,'url(#v8m$1)'):'<g opacity=".35" stroke="#7fe3ff" stroke-width="6" fill="none"><circle cx="200" cy="200" r="34"/><circle cx="90" cy="110" r="22"/><circle cx="310" cy="110" r="22"/><circle cx="110" cy="310" r="22"/><circle cx="290" cy="310" r="22"/><path d="M174 184 108 124M226 184 292 124M180 222 126 292M220 222 274 292"/></g>'; } }
 setInterval(function(){ try{ mapCopy(false); }catch(x){} },700);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#swV78 .v8-sqz'); if(!b) return; e.stopPropagation(); var k=b.dataset.sq, nxt={'':'half',half:'full',full:''}; V.sq=V.sq||{}; var z=nxt[V.sq[k]||'']; Object.keys(V.sq).forEach(function(o){ if(o!==k&&z) V.sq[o]=''; }); V.sq[k]=z; V.monSig=''; try{ paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
+/* v7.38.9 (David, Dec 11: "the nicest visual mindmap being formed the dots line connectors the shaping and forming living 3d mind map"): the Map box is a living 3D mind map. The question sits in the middle, the seven AIs branch off it, and each AI's points grow off that AI. Lines draw themselves in, sparks travel along them, and the whole map slowly turns (drag to spin it). With no run yet it shows the council forming on its own. */
+var MMV={nodes:[],byId:{},sig:'',yaw:0.4,pitch:0.32,vy:0.0016,drag:null,raf:0,lp:0,t0:0,idle:0,stars:null};
+var MV_SEATS=[['claude','Claude'],['chatgpt','ChatGPT'],['perplexity','Perplexity'],['gemini','Gemini'],['grok','Grok'],['meta','Muse'],['deepseek','DeepSeek']];
+var MV_KC={claude:'#ff9a3c',chatgpt:'#3ee6a0',perplexity:'#3fd6e8',gemini:'#b48cff',grok:'#f2f6ff',meta:'#e05cff',deepseek:'#4d8dff'};
+function mvKc(k,i){ return MV_KC[k]||MV_COL[i%7]; }
+var MV_COL=['#ffc35c','#4da3ff','#ff5d73','#4fe3a1','#a98bff','#ff9a4d','#3fe0d0'];
+function mvNow(){ return performance.now(); }
+function mvAdd(id,parent,label,col,lvl,delay){ if(MMV.byId[id]){ var o=MMV.byId[id]; o.label=label; o.col=col; o.dead=0; return o; }
+  var p=parent?MMV.byId[parent]:null, j=function(){ return (Math.random()-0.5)*20; };
+  var n={id:id,parent:parent,label:label,col:col,lvl:lvl,born:mvNow()+(delay||0),dead:0,x:p?p.x+j():0,y:p?p.y+j():0,z:p?p.z+j():0,vx:0,vy:0,vz:0,tx:0,ty:0,tz:0,ph:Math.random()*6.28};
+  MMV.nodes.push(n); MMV.byId[id]=n; return n; }
+function mvLayout(){ var seats=MMV.nodes.filter(function(n){ return n.lvl===1&&!n.dead; }), k=seats.length||1;
+  seats.forEach(function(s,i){ var a=i/k*Math.PI*2, tilt=Math.sin(i*2.1)*0.55; s.tx=Math.cos(a)*150; s.tz=Math.sin(a)*150; s.ty=tilt*90;
+    var kids=MMV.nodes.filter(function(n){ return n.parent===s.id&&!n.dead; }), m=kids.length;
+    kids.forEach(function(c,j){ var len=Math.hypot(s.tx,s.ty,s.tz)||1, ux=s.tx/len, uy=s.ty/len, uz=s.tz/len, spread=(j-(m-1)/2)*0.62, up=((j%2)?1:-1)*0.35;
+      var px=-uz, pz=ux; c.tx=s.tx+ux*85+px*spread*70; c.ty=s.ty+uy*85+up*60; c.tz=s.tz+uz*85+pz*spread*70; }); }); }
+function mvRun(){ var r=window.SW_LAST_RUN; return r&&r.seats&&r.seats.length?r:null; }
+function mvBuild(){ var run=mvRun(), sig;
+  if(run){ var cl=Object.keys(run.registry||{}).filter(function(k){ var c=run.registry[k]; return c.owner&&c.owner!=='facts'; });
+    sig='r:'+run.q+':'+run.seats.length+':'+cl.length+':'+(run.events||[]).length; if(sig===MMV.sig) return; var fresh=MMV.sig.indexOf('r:'+run.q+':')!==0; MMV.sig=sig;
+    if(fresh){ MMV.nodes=[]; MMV.byId={}; }
+    var root=mvAdd('Q',null,String(run.q||'Your question').replace(/\s+/g,' ').slice(0,46),'#eaf6ff',0,0);
+    var st={}; (run.events||[]).forEach(function(e){ if(e.type==='answer'||e.type==='filed') st[e.seat]=e.stance; if(e.type==='move'&&!e.revoked) st[e.seat]=e.to; });
+    run.seats.forEach(function(s,i){ mvAdd('s:'+s.key,'Q',s.name+(st[s.key]?' · '+st[s.key]:''),mvKc(s.key,i),1,fresh?250+i*180:0); });
+    var per={}; cl.forEach(function(k){ var c=run.registry[k], n=per[c.owner]=(per[c.owner]||0)+1; if(n>4) return; var si=run.seats.findIndex(function(s){ return s.key===c.owner; });
+      mvAdd('c:'+k,'s:'+c.owner,String(c.text||'').replace(/\s+/g,' ').slice(0,34),(si<0?MV_COL[0]:mvKc(run.seats[si].key,si)),2,0); });
+  } else { if(MMV.sig==='idle') return; MMV.sig='idle'; MMV.nodes=[]; MMV.byId={}; MMV.idle=0;
+    mvAdd('Q',null,'Ask the council','#eaf6ff',0,0);
+    MV_SEATS.forEach(function(s,i){ mvAdd('s:'+s[0],'Q',s[1],mvKc(s[0],i),1,300+i*220); }); }
+  mvLayout(); }
+function mvIdleTick(t){ if(MMV.sig!=='idle') return; if(t-MMV.idle<1400) return; MMV.idle=t;
+  var live=MMV.nodes.filter(function(n){ return n.lvl===2&&!n.dead; });
+  if(live.length>=16){ live.sort(function(a,b){ return a.born-b.born; }); live[0].dead=t; }
+  var si=Math.floor(Math.random()*7), s=MV_SEATS[si], kids=MMV.nodes.filter(function(n){ return n.parent==='s:'+s[0]&&!n.dead; }).length;
+  if(kids<3) mvAdd('i:'+t,'s:'+s[0],'',mvKc(s[0],si),2,0);
+  MMV.nodes=MMV.nodes.filter(function(n){ if(n.dead&&t-n.dead>1200){ delete MMV.byId[n.id]; return false; } return true; }); mvLayout(); }
+function mvRgb(h){ var m=/^#(..)(..)(..)$/.exec(h)||[0,'88','88','88']; return [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]; }
+function mvA(h,a){ var c=mvRgb(h); return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a.toFixed(3)+')'; }
+function mvDraw(ts){ ts=performance.now(); MMV.raf=0; var boxes=document.querySelectorAll('#swV78 .v8-mm'); if(!boxes.length) return;
+  MMV.raf=requestAnimationFrame(mvDraw); if(document.hidden||ts-MMV.lp<30) return; MMV.lp=ts;
+  mvBuild(); mvIdleTick(ts);
+  if(!MMV.drag) MMV.yaw+=MMV.vy; var cy=Math.cos(MMV.yaw), sy=Math.sin(MMV.yaw), cp=Math.cos(MMV.pitch), sp=Math.sin(MMV.pitch);
+  MMV.nodes.forEach(function(n){ if(ts<n.born) return; var u=Math.min(1,(ts-n.born)/1300), e=1-Math.pow(1-u,3), par=n.parent?MMV.byId[n.parent]:null, px=par?par.x:0, py=par?par.y:0, pz=par?par.z:0;
+    if(n.sx==null||n.retarget!==n.tx+','+n.ty+','+n.tz){ n.retarget=n.tx+','+n.ty+','+n.tz; if(u>=1){ n.sx=n.x; n.sy=n.y; n.sz=n.z; n.born2=ts; } }
+    var w=Math.sin(ts/1500+n.ph)*4, w2=Math.cos(ts/1900+n.ph)*4;
+    if(u<1){ n.x=px+(n.tx-px)*e+w; n.y=py+(n.ty-py)*e+w2; n.z=pz+(n.tz-pz)*e; }
+    else { var v=n.born2?Math.min(1,(ts-n.born2)/900):1, f=1-Math.pow(1-v,3); n.x=(n.sx==null?n.tx:n.sx+(n.tx-n.sx)*f)+w; n.y=(n.sy==null?n.ty:n.sy+(n.ty-n.sy)*f)+w2; n.z=(n.sz==null?n.tz:n.sz+(n.tz-n.sz)*f); if(v>=1){ n.sx=n.tx; n.sy=n.ty; n.sz=n.tz; } } });
+  if(!MMV.stars){ MMV.stars=[]; for(var i=0;i<70;i++) MMV.stars.push({x:(Math.random()-0.5)*560,y:(Math.random()-0.5)*420,z:(Math.random()-0.5)*560,r:Math.random()*1.2+0.3}); }
+  for(var b=0;b<boxes.length;b++){ var box=boxes[b], cv=box.querySelector('canvas'); if(!cv) continue; var W=box.clientWidth, H=box.clientHeight; if(W<20||H<20) continue;
+    var dpr=Math.min(2,window.devicePixelRatio||1); if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+    var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+    var bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.7); bg.addColorStop(0,'rgba(40,90,140,.18)'); bg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+    var S=Math.min(W,H)/560, F=520;
+    var P=function(x,y,z){ var X=x*cy-z*sy, Z=x*sy+z*cy, Y=y*cp-Z*sp, Z2=y*sp+Z*cp; var s=F/Math.max(140,F+Z2); return {x:W/2+X*s*S*1.02, y:H/2+Y*s*S*1.02, s:s, z:Z2}; };
+    MMV.stars.forEach(function(st){ var p=P(st.x,st.y,st.z); if(!isFinite(p.x)||!isFinite(p.y)) return; var a=Math.max(0.05,Math.min(0.5,(p.s-0.5)*0.6)); g.fillStyle='rgba(160,210,255,'+a.toFixed(2)+')'; g.beginPath(); g.arc(p.x,p.y,st.r*p.s,0,6.283); g.fill(); });
+    var pr={}; MMV.nodes.forEach(function(n){ if(ts>=n.born) pr[n.id]=P(n.x,n.y,n.z); });
+    var life=function(n){ var a=Math.min(1,(ts-n.born)/700); if(n.dead) a*=Math.max(0,1-(ts-n.dead)/1200); return a; };
+    var edges=MMV.nodes.filter(function(n){ return n.parent&&pr[n.id]&&pr[n.parent]; }).sort(function(a,b){ return pr[b.id].z-pr[a.id].z; });
+    edges.forEach(function(n){ var a=pr[n.parent], c=pr[n.id], L=life(n), grow=Math.min(1,(ts-n.born)/900); var ex=a.x+(c.x-a.x)*grow, ey=a.y+(c.y-a.y)*grow;
+      var mx=(a.x+ex)/2+(ey-a.y)*0.12, my=(a.y+ey)/2-(ex-a.x)*0.12, dep=Math.max(0.25,Math.min(1,(c.s-0.6)*1.6));
+      var gr=g.createLinearGradient(a.x,a.y,ex,ey); gr.addColorStop(0,mvA(n.lvl===1?'#bfe6ff':MMV.byId[n.parent].col,0.55*L*dep)); gr.addColorStop(1,mvA(n.col,0.9*L*dep));
+      g.strokeStyle=gr; g.lineWidth=(n.lvl===1?2.4:1.4)*c.s; g.lineCap='round'; g.beginPath(); g.moveTo(a.x,a.y); g.quadraticCurveTo(mx,my,ex,ey); g.stroke();
+      if(grow>=1){ var u=((ts/1600)+n.ph)%1, q=1-u, sx=q*q*a.x+2*q*u*mx+u*u*ex, sy2=q*q*a.y+2*q*u*my+u*u*ey; var sg=g.createRadialGradient(sx,sy2,0,sx,sy2,6*c.s); sg.addColorStop(0,mvA('#ffffff',0.9*L*dep)); sg.addColorStop(1,mvA(n.col,0)); g.fillStyle=sg; g.beginPath(); g.arc(sx,sy2,6*c.s,0,6.283); g.fill(); } });
+    var ns=MMV.nodes.filter(function(n){ return pr[n.id]; }).sort(function(a,b){ return pr[b.id].z-pr[a.id].z; });
+    ns.forEach(function(n){ var p=pr[n.id], L=life(n), base=n.lvl===0?26:(n.lvl===1?13:6), pulse=1+Math.sin(ts/700+n.ph)*0.08, r=base*p.s*S*1.6*pulse*(0.4+0.6*Math.min(1,(ts-n.born)/500)), dep=Math.max(0.3,Math.min(1,(p.s-0.6)*1.8));
+      var halo=g.createRadialGradient(p.x,p.y,r*0.3,p.x,p.y,r*3); halo.addColorStop(0,mvA(n.col,0.35*L*dep)); halo.addColorStop(1,mvA(n.col,0)); g.fillStyle=halo; g.beginPath(); g.arc(p.x,p.y,r*3,0,6.283); g.fill();
+      var bodyG=g.createRadialGradient(p.x-r*0.35,p.y-r*0.4,r*0.1,p.x,p.y,r); bodyG.addColorStop(0,mvA('#ffffff',0.95*L)); bodyG.addColorStop(0.35,mvA(n.col,0.95*L)); bodyG.addColorStop(1,mvA(n.col,0.55*L*dep)); g.fillStyle=bodyG; g.beginPath(); g.arc(p.x,p.y,r,0,6.283); g.fill();
+      if(n.label&&L>0.2){ var fs=Math.max(9,(n.lvl===0?15:(n.lvl===1?12.5:10))*Math.min(1.25,p.s)*Math.max(0.8,S*1.1)); g.font=(n.lvl<2?'600 ':'')+fs.toFixed(1)+'px -apple-system,Helvetica,Arial,sans-serif'; g.textAlign='center'; g.textBaseline='top';
+        var ty=p.y+r+5, tw=g.measureText(n.label).width; g.fillStyle='rgba(6,14,24,'+(0.55*L*dep).toFixed(2)+')'; g.fillRect(p.x-tw/2-5,ty-2,tw+10,fs+5); g.fillStyle=mvA(n.lvl===2?'#cfe3f2':'#ffffff',L*Math.max(0.45,dep)); g.fillText(n.label,p.x,ty); } });
+  } }
+function mvKick(){ if(!document.querySelector('#swV78 .v8-mm')) return; if(!MMV.raf) MMV.raf=requestAnimationFrame(mvDraw); else if(performance.now()-MMV.lp>250){ cancelAnimationFrame(MMV.raf); MMV.raf=0; mvDraw(0); } }
+setInterval(mvKick,100);
+document.addEventListener('pointerdown',function(e){ var b=e.target.closest&&e.target.closest('#swV78 .v8-mm'); if(!b) return; MMV.drag={x:e.clientX,y:e.clientY,yaw:MMV.yaw,pitch:MMV.pitch}; try{ b.setPointerCapture(e.pointerId); }catch(x){} });
+document.addEventListener('pointermove',function(e){ if(!MMV.drag) return; MMV.yaw=MMV.drag.yaw+(e.clientX-MMV.drag.x)*0.008; MMV.pitch=Math.max(-1.2,Math.min(1.2,MMV.drag.pitch+(e.clientY-MMV.drag.y)*0.006)); });
+document.addEventListener('pointerup',function(){ MMV.drag=null; });
+
 /* v7.38.7 (David, Dec 11: "remove them all so the image can take up the entire tile, and put a little button on the very top next to web... when I press it, the drop-down box appears on all the boxes. And when I click it, it disappears"): box menus hidden by default; the small button next to Web shows/hides them */
 function pkOn(){ try{ return localStorage.getItem('sw_pk')==='on'; }catch(x){ return false; } }
 function pkPaint(){ var on=pkOn(); document.body.classList.toggle('sw-pk-off',!on); var b=document.getElementById('v8Pk'); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'Hide the box menus':'Show the box menus (pick what each box shows)'; } }
@@ -8005,6 +8086,7 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
 #swV78 .v8-sq .v8-sqb>.v8-hb{flex:1 1 auto!important;width:100%}
 #swV78 .v8-sq .v8-chart{width:100%;min-width:0}
 #swV78 .v8-sqb .v8-mapc{width:100%;height:100%;padding:12px 4px 4px;box-sizing:border-box}
+#swV78 .v8-mm{position:relative;width:100%;height:100%;min-height:180px;cursor:grab;touch-action:none;background:radial-gradient(ellipse at center,#0d1c2c 0%,#070d16 75%)}#swV78 .v8-mm:active{cursor:grabbing}#swV78 .v8-mm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #swV78 .v8-sqz{position:absolute;right:4px;top:4px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid rgba(127,227,255,.45);background:rgba(7,12,19,.85);color:#9fe8ff;font:700 14px/1 system-ui;display:grid;place-items:center;padding:0;cursor:pointer}
 @media (max-width:600px){ #swV78 .v8-home.g{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:5px} #swV78 .v8-sqz{width:24px;height:24px;font-size:13px} #swV78 .v8-sql{font-size:9.5px} }
 
