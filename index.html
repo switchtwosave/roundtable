@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.6-big-table-dec11';
+var VERSION='v7.38.7-box-menus-toggle-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6661,6 +6661,12 @@ function mapCopy(force){ var cs=document.querySelectorAll('#swV78 .v8-mapc'), sr
   c.innerHTML=h?h.replace(/id="m([GR])"/g,'id="v8m$1"').replace(/url\(#m([GR])\)/g,'url(#v8m$1)'):'<g opacity=".35" stroke="#7fe3ff" stroke-width="6" fill="none"><circle cx="200" cy="200" r="34"/><circle cx="90" cy="110" r="22"/><circle cx="310" cy="110" r="22"/><circle cx="110" cy="310" r="22"/><circle cx="290" cy="310" r="22"/><path d="M174 184 108 124M226 184 292 124M180 222 126 292M220 222 274 292"/></g>'; } }
 setInterval(function(){ try{ mapCopy(false); }catch(x){} },700);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#swV78 .v8-sqz'); if(!b) return; e.stopPropagation(); var k=b.dataset.sq, nxt={'':'half',half:'full',full:''}; V.sq=V.sq||{}; var z=nxt[V.sq[k]||'']; Object.keys(V.sq).forEach(function(o){ if(o!==k&&z) V.sq[o]=''; }); V.sq[k]=z; V.monSig=''; try{ paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
+/* v7.38.7 (David, Dec 11: "remove them all so the image can take up the entire tile, and put a little button on the very top next to web... when I press it, the drop-down box appears on all the boxes. And when I click it, it disappears"): box menus hidden by default; the small button next to Web shows/hides them */
+function pkOn(){ try{ return localStorage.getItem('sw_pk')==='on'; }catch(x){ return false; } }
+function pkPaint(){ var on=pkOn(); document.body.classList.toggle('sw-pk-off',!on); var b=document.getElementById('v8Pk'); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'Hide the box menus':'Show the box menus (pick what each box shows)'; } }
+function pkMount(){ if(document.getElementById('v8Pk')) return; var v=document.getElementById('v8View'); if(!v) return; var g=v.closest('[role="group"]')||v, b=document.createElement('button'); b.type='button'; b.id='v8Pk'; b.className='v8-pk'; b.setAttribute('aria-label','Show or hide the box menus'); b.innerHTML='&#9662;'; g.parentNode.insertBefore(b,g.nextSibling); pkPaint(); }
+pkPaint(); setInterval(pkMount,600); setTimeout(pkMount,50);
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Pk'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(pkOn()) localStorage.removeItem('sw_pk'); else localStorage.setItem('sw_pk','on'); }catch(x){} pkPaint(); try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); },true);
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
 function tblIconTap(){ if(homeSq()){ V.sq=V.sq||{}; var z=V.sq.tbl==='full'?'':'full'; Object.keys(V.sq).forEach(function(o){ V.sq[o]=''; }); V.sq.tbl=z; V.monSig=''; try{ paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); return; } var b=$('v8TblT'); if(b) b.click(); }
 /* ---------- OpenRouter balance, live ---------- */
@@ -8234,6 +8240,10 @@ html.sw-kb #swVerTag{display:none!important}</style>
 #swV78 .v8-sqs{overflow:auto;-webkit-overflow-scrolling:touch;font-size:12px}
 #swV78 .v8-srcl a{display:block;color:#dfe8f5;text-decoration:none;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.07)}
 #swV78 .v8-srcl a i{display:block;font-style:normal;color:#7f93ad;font-size:10.5px}
+body.sw-pk-off #swV78 .v8-sqp,body.sw-pk-off #swV78 .v8-ps{display:none!important}
+body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk-off #swV78 .v8-res,body.sw-pk-off #swV78 .v8-solo{padding-top:0!important}
+#swV78 .v8-pk{order:2;flex:none;align-self:center;width:28px;height:28px;margin-left:4px;border-radius:999px;border:1px solid rgba(127,227,255,.45);background:#0b1522;color:#bff1ff;font:800 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+#swV78 .v8-pk.on{background:#7fe3ff;color:#04121c;border-color:#7fe3ff}
 @media (max-width:600px){ #swV78 .v8-hslot{flex-basis:48%} #swV78 .v8-sqp{height:22px;font-size:11px;padding:0 8px} #swV78 .v8-sqb,#swV78 .v8-hslot>.v8-sqb{padding-top:27px} }
 </style>
 </body>
