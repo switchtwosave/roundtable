@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.18-hazel-chat-watchlive-dec11';
+var VERSION='v7.38.19-free-voice-google-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3618,8 +3618,25 @@ async function hzClip(text){ if(HZ.cache[text]) return HZ.cache[text]; var k=hzK
 function hzNext(){ if(HZ.playing||!HZ.q.length) return; var t=HZ.q.shift(); if(hzMuted()){ HZ.q=[]; return; }
   HZ.playing=hzClip(t).then(function(u){ return new Promise(function(res){ if(hzMuted()){ res(); return; } var a=new Audio(u); HZ.audio=a; var lp=function(x){ try{ if(window.SW_LIPS) window.SW_LIPS.set(!!x); }catch(e){} }; a.onplaying=function(){ lp(true); }; a.onended=a.onerror=a.onpause=function(){ lp(false); res(); }; var p=a.play(); if(p&&p.catch) p.catch(function(){ res(); }); }); })
     .catch(function(e){ if(window.console) console.warn('hazel',e); }).then(function(){ HZ.playing=null; HZ.audio=null; hzNext(); }); }
-window.SW_SPEAK=function(text,who){ text=String(text||'').replace(/\s+/g,' ').trim().slice(0,900); if(!text||hzMuted()) return; if(!hzKey()){ hzAsk(); return; } HZ.q.push(text); if(HZ.q.length>6) HZ.q.splice(0,HZ.q.length-6); hzNext(); };
-window.SW_SPEAK_STOP=function(){ HZ.q=[]; try{ if(HZ.audio){ HZ.audio.pause(); } }catch(e){} };
+/* v7.38.19 (David, Dec 11: "cant i do it for free... no credits" -> "do it"): narration and chat replies use Kokoro, a free open voice that runs on the device (WebGPU). No key, no credits. Devices without WebGPU fall back to their best built-in voice. ElevenLabs stays only for Live. */
+var KK={tts:null,p:null,q:[],busy:false,gen:0,audio:null,bad:false};
+function kkLips(x){ try{ if(window.SW_LIPS) window.SW_LIPS.set(!!x); }catch(e){} }
+function kkSplit(t){ var parts=String(t).match(/[^.!?]+[.!?]*\s*/g)||[t], out=[], cur=''; parts.forEach(function(p){ if((cur+p).length>220&&cur){ out.push(cur.trim()); cur=p; } else cur+=p; }); if(cur.trim()) out.push(cur.trim()); return out; }
+async function kkLoad(){ if(KK.tts) return KK.tts; if(KK.bad) throw new Error('no free voice'); if(!KK.p) KK.p=(async function(){ var ok=false; try{ ok=!!(navigator.gpu&&await navigator.gpu.requestAdapter()); }catch(e){} if(!ok) throw new Error('no WebGPU');
+    var m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js'); KK.tts=await m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'fp16',device:'webgpu'}); return KK.tts; })();
+  try{ return await KK.p; }catch(e){ KK.bad=true; KK.p=null; throw e; } }
+function kkClip(tts,t){ return tts.generate(t,{voice:'af_heart'}).then(function(a){ return URL.createObjectURL(a.toBlob()); }); }
+function kkPlay(u,g){ return new Promise(function(res){ if(g!==KK.gen||hzMuted()){ res(); return; } var a=new Audio(u); KK.audio=a; a.onplaying=function(){ kkLips(true); }; a.onended=a.onerror=a.onpause=function(){ kkLips(false); try{ URL.revokeObjectURL(u); }catch(x){} res(); }; var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ res(); }); }); }
+function kkDevice(list,g){ var ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance) return; var vs=(ss.getVoices()||[]).filter(function(v){ return /^en/i.test(v.lang||''); }), want=[/Premium/,/Enhanced/,/Ava/,/Zoe/,/Samantha/,/Google US English/,/Aria|Jenny/];
+  var v=null; for(var i=0;i<want.length&&!v;i++){ for(var j=0;j<vs.length;j++){ if(want[i].test(vs[j].name)){ v=vs[j]; break; } } }
+  list.forEach(function(t){ var u=new SpeechSynthesisUtterance(t); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US'; u.onstart=function(){ if(g===KK.gen) kkLips(true); }; u.onend=u.onerror=function(){ if(!ss.speaking) kkLips(false); }; try{ ss.speak(u); }catch(e){} }); }
+async function kkPump(){ if(KK.busy) return; KK.busy=true; var g=KK.gen;
+  try{ var tts; try{ tts=await kkLoad(); }catch(e){ var all=KK.q.splice(0); if(g===KK.gen&&!hzMuted()) kkDevice(all,g); return; }
+    var next=null; while(g===KK.gen&&(next||KK.q.length)){ if(hzMuted()){ KK.q=[]; break; } var cur=next||kkClip(tts,KK.q.shift()); var u=await cur.catch(function(e){ if(window.console) console.warn('voice',e); return null; }); next=KK.q.length?kkClip(tts,KK.q.shift()):null; if(u) await kkPlay(u,g); } }
+  finally{ KK.busy=false; if(g!==KK.gen&&KK.q.length) kkPump(); } }
+window.SW_SPEAK=function(text,who){ text=String(text||'').replace(/\s+/g,' ').trim().slice(0,900); if(!text||hzMuted()) return; KK.q=KK.q.concat(kkSplit(text)); if(KK.q.length>12) KK.q.splice(0,KK.q.length-12); kkPump(); };
+window.SW_SPEAK_STOP=function(){ KK.gen++; KK.q=[]; try{ if(KK.audio) KK.audio.pause(); }catch(e){} try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} kkLips(false); };
+window.SW_KK=KK;
 /* v7.38.8 (David: "i thought its going through claude"): OpenRouter off + Anthropic key saved = Claude answers in the chat on his key */
 var CLO={h:[],busy:false};
 async function claudeOnly(q){ if(CLO.busy) return; CLO.busy=true; var V8=window.SW_V78||{}; var show=function(w,t){ try{ if(w==='u'&&V8.user) V8.user(t); else if(V8.say) V8.say(t); else cbFlash(t); }catch(e){} };
@@ -6591,7 +6608,8 @@ function expTile(){ var has=!!(($('swStgExp')&&$('swStgExp').classList.contains(
 function chartSvg(arr,col){ arr=arr.length?arr:[.3,.35,.32,.4,.38,.45]; var w=100,h=34, mx=Math.max.apply(null,arr.concat([.01])), mn=Math.min.apply(null,arr.concat([0])); var p=arr.map(function(v,i){ return [(i/(arr.length-1||1))*w, h-3-((v-mn)/((mx-mn)||1))*(h-8)]; });
   var d=p.map(function(q,i){ return (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1); }).join(' '); var l=p[p.length-1];
   return '<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+' L100 34 L0 34Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="'+l[0]+'" cy="'+l[1]+'" r="2.4" fill="#fff" stroke="'+col+'" stroke-width="1.2"/></svg>'; }
-function resultsHtml(run){ var out=[];
+function resultsHtml(run){ return '<div class="v8-gw"></div>'; }
+function resultsHtmlOld(run){ var out=[];
   if(V.srcs.length){ V.srcs.slice(0,8).forEach(function(s,i){ var sk=srcKind(s.url); out.push('<button type="button" class="v8-r'+(i?'':' top')+(sk.yt?' yt':'')+'" data-url="'+esc(s.url)+'">'+(sk.yt?'<img class="v8-yt" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/'+sk.yt+'/mqdefault.jpg">':'')+'<b><i style="--c:'+s.c+'"></i>'+(sk.k?'<em class="v8-k k-'+sk.c+'">'+sk.k+'</em>':'')+esc(s.title)+'</b><small>'+esc(s.sub)+'</small></button>'); }); return out.join(''); }
   if(running(run)) return '<div class="v8-r empty">The AIs are reading. Sources they check show up here.</div>';
   var tries=[].slice.call(document.querySelectorAll('#swTries .try'));
@@ -6805,6 +6823,19 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Cs'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(csLeft()) localStorage.removeItem('sw_chatside'); else localStorage.setItem('sw_chatside','left'); }catch(x){} csPaint(); setTimeout(function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },150); },true);
 pkPaint(); setInterval(pkMount,600); setTimeout(pkMount,50);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Pk'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(pkOn()) localStorage.removeItem('sw_pk'); else localStorage.setItem('sw_pk','on'); }catch(x){} pkPaint(); try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); },true);
+
+/* v7.38.19 (David, Dec 11: "make web the google web browser"): the Web box is a live Google window. It floats over the box so redraws never reload it; it searches the current question. */
+var GW={node:null,fr:null,inp:null,auto:''};
+function gwGo(q){ if(!GW.fr) return; q=String(q||'').trim(); GW.fr.src=q?'https://www.google.com/search?igu=1&q='+encodeURIComponent(q):'https://www.google.com/webhp?igu=1'; if(GW.inp&&q) GW.inp.value=q; }
+function gwBuild(){ var d=document.createElement('div'); d.id='v8Gw'; d.innerHTML='<form class="v8-gwbar"><input type="search" placeholder="Search Google" aria-label="Search Google"><button type="submit">Search</button><a target="_blank" rel="noopener noreferrer" title="Open in a new tab">&#8599;</a></form><iframe title="Google" referrerpolicy="no-referrer-when-downgrade"></iframe>';
+  GW.node=d; GW.fr=d.querySelector('iframe'); GW.inp=d.querySelector('input'); var a=d.querySelector('a');
+  d.querySelector('form').addEventListener('submit',function(e){ e.preventDefault(); gwGo(GW.inp.value); });
+  a.addEventListener('click',function(){ a.href='https://www.google.com/search?q='+encodeURIComponent(GW.inp.value||''); });
+  document.body.appendChild(d); gwGo(''); }
+function gwTick(){ var h=null, hs=document.querySelectorAll('#swV78 .v8-gw'); for(var i=0;i<hs.length;i++){ var r0=hs[i].getBoundingClientRect(); if(r0.width>40&&r0.height>40){ h=hs[i]; break; } }
+  if(!h){ if(GW.node) GW.node.style.display='none'; return; } if(!GW.node) gwBuild(); var r=h.getBoundingClientRect(), st=GW.node.style; st.display='flex'; st.left=r.left+'px'; st.top=r.top+'px'; st.width=r.width+'px'; st.height=r.height+'px';
+  var run=curRun(), q=run&&(run.originalQ||run.q)||''; if(q&&q!==GW.auto){ GW.auto=q; gwGo(q); } }
+setInterval(gwTick,250); window.addEventListener('resize',gwTick); window.addEventListener('scroll',gwTick,true);
 /* v7.38.17: bridge so Hazel's Live tools can drive the boxes */
 window.SW_UI={sqvSet:sqvSet,sqvGet:sqvGet,SPLIT_N:SPLIT_N,csPaint:csPaint,hpPaint:hpPaint,pkPaint:pkPaint,csLeft:csLeft,hpRight:hpRight,pkOn:pkOn,msgs:function(){ return V.msgs||[]; },repaint:function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); }};
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
@@ -8415,6 +8446,15 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 #swV78 .v8-pk.on{background:#7fe3ff;color:#04121c;border-color:#7fe3ff}
 /* v7.38.14 (David: "make the squares the same size"): the two stacked boxes split the height 50/50 */
 #swV78 .v8-home .v8-hw>.v8-res,#swV78 .v8-home .v8-hw>.v8-hslot{flex:1 1 0!important;min-height:0}
+#swV78 .v8-gw{flex:1;min-height:0;width:100%;height:100%}
+#v8Gw{position:fixed;z-index:30;display:none;flex-direction:column;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(120,160,220,.25)}
+#v8Gw .v8-gwbar{display:flex;gap:6px;padding:6px;background:#0f1726;align-items:center}
+#v8Gw .v8-gwbar input{flex:1;min-width:0;height:30px;border-radius:999px;border:1px solid #2d3d57;background:#16213a;color:#eaf2ff;padding:0 12px;font-size:14px}
+#v8Gw .v8-gwbar button{height:30px;border-radius:999px;border:0;background:#4285f4;color:#fff;font-weight:700;padding:0 12px;cursor:pointer}
+#v8Gw .v8-gwbar a{color:#9fc1ff;text-decoration:none;font-size:18px;padding:0 6px}
+#v8Gw iframe{flex:1;border:0;width:100%;background:#fff}
+/* v7.38.19 (David, Dec 11: "get rid of this ill figure out how i want to use this"): Paid / Free switch hidden for now */
+#swV78 .v8-seg[aria-label="Paid or free"],#v8TierSeg{display:none!important}
 #swV78 .v8-wl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;color:#eaf2ff;border-radius:12px;padding:14px;background:radial-gradient(circle at 50% 35%,rgba(255,80,80,.22),rgba(10,16,30,.9) 70%);border:1px solid rgba(255,110,110,.35)}
 #swV78 .v8-wl b{font-size:clamp(15px,1.6vw,22px)}
 #swV78 .v8-wl span{color:#a9b8cc;font-size:13px;max-width:90%}
