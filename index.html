@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.3-live-fix-dec11';
+var VERSION='v7.38.4-openrouter-off-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3585,8 +3585,11 @@ async function exchange(code){
   if(!r.ok||!j.key) throw new Error((j.error&&j.error.message)||'Sign in did not finish. Try again.');
   try{ sessionStorage.removeItem(VER_STORE);}catch(e){} state.verifier=null; setKey(j.key); return true;
 }
+function orOff(){ try{ return localStorage.getItem('sw_or')!=='on'; }catch(e){ return true; } } /* v7.38.4 (David, Dec 11: "Get rid of Open Router for now so it doesn't pop up anymore"): OpenRouter off by default; Advanced > "Use OpenRouter" turns it back on */
+function orOffNote(){ var t='OpenRouter is off for now, so the AI council is paused and nothing asks you to sign in. Turn it back on under Advanced: "Use OpenRouter".'; try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else if(typeof cbFlash==='function') cbFlash(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){} return t; }
 async function signIn(){
   if(state.key){ return; }
+  if(orOff()){ orOffNote(); return; }
   if(canRedirect()){ location.href=await authUrl(false); return; }
   var u=await authUrl(true); window.open(u,'_blank','noopener'); $('swModal').classList.add('on'); $('swCode').focus();
 }
@@ -5147,6 +5150,9 @@ function simpleInit(){
     $('swAntClear').addEventListener('click',function(){ try{ sessionStorage.removeItem('sw_ant_key'); }catch(x){} $('swAntKey').value=''; E.ANT.state=''; paintA(); });
     if(E.antKey()) E.antProbe().then(paintA); paintA(); }
 
+  var orK=$('swAntSet'); if(orK&&!$('swOrSet')){ orK.insertAdjacentHTML('beforebegin','<label class="f" id="swOrSet" style="flex-direction:row;align-items:center;gap:8px"><input id="swOrOn" type="checkbox" style="width:auto;min-height:0"> Use OpenRouter for the other AIs (off for now: no sign-in pop-ups; the council waits until this is on and OpenRouter has credit)</label>');
+    var oc=$('swOrOn'); oc.checked=!orOff(); oc.addEventListener('change',function(){ try{ if(oc.checked) localStorage.setItem('sw_or','on'); else localStorage.removeItem('sw_or'); }catch(e){} document.body.classList.toggle('sw-or-off',orOff()); }); }
+  try{ document.body.classList.toggle('sw-or-off',orOff()); }catch(e){}
   var gaK=$('swAntSet'); if(gaK&&!$('swGemSet')){ gaK.insertAdjacentHTML('afterend','<div class="f" id="swGemSet"><span>Gemini seat: free key from Google AI Studio (optional)</span><div style="display:flex;gap:6px;margin-top:4px"><input id="swGemKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your AI Studio key" aria-label="Gemini key" style="flex:1"><button type="button" class="btn" id="swGemSave">Save</button><button type="button" class="btn" id="swGemClear">Clear</button></div><small id="swGemMsg"></small><small style="display:block;opacity:.75">Kept in this browser tab only and never shown again. With it, the Gemini seat sits as Gemini 4 Hydrogen, Google\'s free model, which is lighter than the paid Carbon. If Google\'s free limit runs out, it keeps going on OpenRouter by itself. On the free tier Google may use what you send to improve its products, so leave it empty for private questions. The Money, Legal, Health and Science councils keep their paid Gemini.</small></div>');
     var gemSave=function(){ var pr=(typeof PZ!=='undefined'&&PZ.prices)||E.PRESET_PRICES, c=pr[E.GEM_FROM]||[4,20], one=(E.presetCost([{key:'gemini',name:'Gemini',model:E.GEM_FROM}],pr).seats[0]||{cost:(15000*c[0]+6000*c[1])/1e6}).cost; return one; };
     var paintG=function(){ var m=$('swGemMsg'); if(!m) return; var st=E.GEM.state, sv=gemSave();
@@ -7746,6 +7752,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #swV78 .v8-live[data-sp="1"] i{animation-duration:.5s}
 @keyframes v8lp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion:reduce){#swV78 .v8-live i{animation:none!important}}
+body.sw-or-off #v8Conn,body.sw-or-off #swSign{display:none!important}
 </style>
 <script id="sw-v721-live">
 /* v7.21: live voice chat with the Oracle host (ElevenLabs agent: Claude Sonnet 5.5 brain, Sarah voice).
