@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.12-key-check-dec11';
+var VERSION='v7.38.13-presenter-right-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6773,6 +6773,12 @@ function csLeft(){ try{ return localStorage.getItem('sw_chatside')==='left'; }ca
 function csPaint(){ var l=csLeft(); document.body.classList.toggle('sw-chat-left',l); var b=document.getElementById('v8Cs'); if(b){ b.classList.toggle('on',l); b.title=l?'Move the chat back to the right':'Move the chat to the left'; b.setAttribute('aria-pressed',l?'true':'false'); } }
 function csMount(){ if(document.getElementById('v8Cs')) return; var p=document.getElementById('v8Pk'); if(!p) return; var b=document.createElement('button'); b.type='button'; b.id='v8Cs'; b.className='v8-pk'; b.setAttribute('aria-label','Move the chat to the other side'); b.innerHTML='&#8644;'; p.parentNode.insertBefore(b,p.nextSibling); csPaint(); }
 csPaint(); setInterval(csMount,600);
+/* v7.38.13 (David: "make the girl on the right and the two on the left" + "make it an option"): the presenter-side button flips Sarah right or left; starts on the right */
+function hpRight(){ try{ return localStorage.getItem('sw_hpside')!=='left'; }catch(x){ return true; } }
+function hpPaint(){ var r=hpRight(); document.body.classList.toggle('sw-hp-right',r); var b=document.getElementById('v8Hp'); if(b){ b.classList.toggle('on',r); b.title=r?'Move the presenter to the left':'Move the presenter to the right'; b.setAttribute('aria-pressed',r?'true':'false'); } }
+function hpMount(){ if(document.getElementById('v8Hp')) return; var p=document.getElementById('v8Cs'); if(!p) return; var b=document.createElement('button'); b.type='button'; b.id='v8Hp'; b.className='v8-pk'; b.setAttribute('aria-label','Move the presenter to the other side'); b.innerHTML='&#9707;'; p.parentNode.insertBefore(b,p.nextSibling); hpPaint(); }
+hpPaint(); setInterval(hpMount,600);
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Hp'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(hpRight()) localStorage.setItem('sw_hpside','left'); else localStorage.removeItem('sw_hpside'); }catch(x){} hpPaint(); setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },150); },true);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Cs'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(csLeft()) localStorage.removeItem('sw_chatside'); else localStorage.setItem('sw_chatside','left'); }catch(x){} csPaint(); setTimeout(function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },150); },true);
 pkPaint(); setInterval(pkMount,600); setTimeout(pkMount,50);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Pk'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(pkOn()) localStorage.removeItem('sw_pk'); else localStorage.setItem('sw_pk','on'); }catch(x){} pkPaint(); try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); },true);
@@ -7794,6 +7800,8 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 
 <style id="sw-v724">
 #swV78 .v8-home{flex:1;min-width:0;min-height:0;display:flex;gap:6px}
+/* v7.38.13 (David: "make the girl on the right and the two on the left") */
+body.sw-hp-right #swV78 .v8-home:not(.g){flex-direction:row-reverse}
 #swV78 .v8-home .v8-hp{flex:0 0 40%;min-width:0;display:flex}
 #swV78 .v8-home .v8-hp .v8-exp{flex:1;min-height:0}
 #swV78 .v8-home .v8-hw{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
