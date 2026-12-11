@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.4-openrouter-off-dec11';
+var VERSION='v7.38.5-results-picker-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6567,13 +6567,15 @@ function tblInto(host){ var s=tblSec(), n=TBLH.node||(s&&s.querySelector('.v8-in
 function guided(){ var r=curRun(); return running(r)||(typeof pickMode==='function'?pickMode()==='table':false)||(function(){ try{ return localStorage.getItem('sw_pick')==='table'; }catch(x){ return false; } })(); }
 /* v7.38.1 (David, Dec 11: "I want to be able to put different tabs in those squares"): every square under Sarah gets a picker; the choice is kept across reloads */
 var SQV_OPTS=Object.keys(SPLIT_N).map(function(k){ return [k,SPLIT_N[k]]; }), SQV_ALIAS={auto:'finds',tbl:'table',talk:'social'};
-var SQV_DEF={h1:'finds',ch:'finds',tbl:'table',map:'map'};
+var SQV_DEF={h1:'finds',ch:'finds',tbl:'table',map:'map',res:'web'};
+/* v7.38.5 (David, Dec 11: "i want to be able to put the round table here" / "as an option give this a drop down"): the results box gets the same picker; Web = the results list as before */
+function resBox(run,tl,chart,t){ var k=sqvGet('res'); return '<div class="v8-res'+(k!=='web'?' v8-resx':'')+'" id="v8Res">'+sqvPick('res')+(k==='web'?resultsHtml(run):'<div class="v8-sqb">'+sqvInner(k,tl,chart,run,t)+'</div>')+'</div>'; }
 function sqvAll(){ try{ var o=JSON.parse(localStorage.getItem('sw_sqv')||'{}'); return o&&typeof o==='object'?o:{}; }catch(x){ return {}; } }
 function sqvGet(slot){ var v=sqvAll()[slot]; v=SQV_ALIAS[v]||v; return SQV_OPTS.some(function(o){ return o[0]===v; })?v:SQV_DEF[slot]||'auto'; }
 function sqvSet(slot,v){ var o=sqvAll(); o[slot]=v; try{ localStorage.setItem('sw_sqv',JSON.stringify(o)); }catch(x){} }
 function sqvPick(slot){ var cur=sqvGet(slot); return '<label class="v8-sqp"><span>'+esc((SQV_OPTS.filter(function(o){ return o[0]===cur; })[0]||SQV_OPTS[0])[1])+' &#9662;</span><select data-slot="'+slot+'" aria-label="Choose what this square shows">'+SQV_OPTS.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'; }
 function sqvInner(kind,tl,chart,run,t){ if(kind==='finds') return '<div class="v8-hb n'+tl.length+'">'+tl.join('')+'</div>'; if(kind==='lean') return chart; return '<div class="v8-sqf'+(kind==='src'||kind==='social'||kind==='media'||kind==='charts'?' v8-sqs':'')+'">'+paneHtml(kind,run,t)+'</div>'; }
-function sqvWantsTbl(){ if(V.big||(V.lay||0)!==0) return false; var o=homeSq()?['ch','tbl','map']:['h1']; return o.some(function(k){ return sqvGet(k)==='table'; }); }
+function sqvWantsTbl(){ if(V.big||(V.lay||0)!==0) return false; var o=homeSq()?['res','ch','tbl','map']:['res','h1']; return o.some(function(k){ return sqvGet(k)==='table'; }); }
 function homeSq(){ return !V.big&&(V.lay||0)===0&&['video','charts','media','social','table'].indexOf(V.tab)<0&&guided(); }
 function tblWanted(){ if(homeSq()) return sqvWantsTbl(); if(sqvWantsTbl()) return true; if(V.lay===1) return V.tab==='table'; if(V.lay>=2) return [V.spA||'video',V.spB||'charts',V.lay>=3?(V.spC||'web'):'',V.lay===4?(V.spD||'media'):''].indexOf('table')>=0; return false; }
 var VIEW_N={0:'Web',1:'Video',2:'Split',3:'Split',4:'4 tiles'};
@@ -6648,11 +6650,11 @@ function paintMonitor0(force){ var run=curRun(), body=$('v8Body'); if(!body) ret
     V.sq=V.sq||{}; var SZ=function(k){ return V.sq[k]||''; }, nxt={'':'half',half:'full',full:''};
     var sq=function(k,lab,inner){ var z=SZ(k); inner=sqvInner(sqvGet(k),tl,chart,run,t); return '<div class="v8-sq k-'+k+'"><div class="v8-sqi'+(z?' '+z:'')+'">'+sqvPick(k)+'<div class="v8-sqb">'+inner+'</div><button type="button" class="v8-sqz" data-sq="'+k+'" aria-label="'+(z==='full'?'Back to a square':(z==='half'?'Full size':'Half size'))+'" title="'+(z==='full'?'Back to a square':(z==='half'?'Full size':'Half size'))+'">'+(z==='full'?'&#x2199;':'&#x2197;')+'</button></div></div>'; };
     tblHome();
-    body.innerHTML='<div class="v8-home g"><div class="v8-hp">'+expTile()+'</div><div class="v8-res" id="v8Res">'+resultsHtml(run)+'</div>'+
+    body.innerHTML='<div class="v8-home g"><div class="v8-hp">'+expTile()+'</div>'+resBox(run,tl,chart,t)+''+
       sq('ch',tl.length>1||(yt||xx)?'':'',  '<div class="v8-hb n'+tl.length+'">'+tl.join('')+'</div>')+
       sq('tbl','Table','')+sq('map','Map','<svg class="v8-mapc" viewBox="0 0 400 400" role="img" aria-label="Who said what"></svg>')+'</div>';
     var th=body.querySelector('.v8-tp'); if(th) tblInto(th); mapCopy(true); return; }
-  body.innerHTML='<div class="v8-home"><div class="v8-hp">'+expTile()+'</div><div class="v8-hw"><div class="v8-res" id="v8Res">'+resultsHtml(run)+'</div><div class="v8-hslot">'+sqvPick('h1')+'<div class="v8-sqb">'+sqvInner(sqvGet('h1'),tl,chart,run,t)+'</div></div></div></div>'; var th1=body.querySelector('.v8-tp'); if(th1) tblInto(th1); mapCopy(true); }
+  body.innerHTML='<div class="v8-home"><div class="v8-hp">'+expTile()+'</div><div class="v8-hw">'+resBox(run,tl,chart,t)+'<div class="v8-hslot">'+sqvPick('h1')+'<div class="v8-sqb">'+sqvInner(sqvGet('h1'),tl,chart,run,t)+'</div></div></div></div>'; var th1=body.querySelector('.v8-tp'); if(th1) tblInto(th1); mapCopy(true); }
 /* the who-said-what map, copied from the debate map into its square */
 var MAPC={sig:''};
 function mapCopy(force){ var cs=document.querySelectorAll('#swV78 .v8-mapc'), src=document.getElementById('swMap'); if(!cs.length||!src) return; var h=src.innerHTML; if(!force&&h===MAPC.sig&&cs[0].childNodes.length) return; MAPC.sig=h; for(var ci=0;ci<cs.length;ci++){ var c=cs[ci];
@@ -8211,6 +8213,9 @@ html.sw-kb #swVerTag{display:none!important}</style>
 })();</script>
 <style id="sw-v7381-sqpick">
 #swV78 .v8-sqp{position:absolute;left:5px;top:4px;z-index:4;display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;border:1px solid rgba(127,227,255,.55);background:rgba(7,12,19,.88);color:#bff1ff;font:700 11.5px/1 system-ui,-apple-system,sans-serif;cursor:pointer;max-width:calc(100% - 40px)}
+#swV78 .v8-res{position:relative;padding-top:30px}
+#swV78 .v8-res>.v8-sqp{top:4px;left:5px}
+#swV78 .v8-resx>.v8-sqb{height:100%;overflow:auto}
 #swV78 .v8-sqp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #swV78 .v8-sqp select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 #swV78 .v8-sql{display:none!important}
