@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.9-living-mindmap-dec11';
+var VERSION='v7.38.10-key-in-chat-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3587,9 +3587,17 @@ async function exchange(code){
 }
 function orOff(){ try{ return localStorage.getItem('sw_or')!=='on'; }catch(e){ return true; } } /* v7.38.4 (David, Dec 11: "Get rid of Open Router for now so it doesn't pop up anymore"): OpenRouter off by default; Advanced > "Use OpenRouter" turns it back on */
 /* v7.38.9 (David: "i cant ask anything shouldnt it be going to claude"): no Claude key on this device yet = say so plainly and open the key box, instead of the OpenRouter note */
-function needAntKey(){ var t='To ask Claude, paste your Claude key once (Advanced, "Claude key", then Save). After that it stays on this device and every question goes to Claude.';
+function needAntKey(q){ var t='One quick step: paste your Claude key in the box below and tap Save. It stays on this device, and your question goes straight to Claude.';
   try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){}
-  try{ var st=$('swStages'); if(st&&!st.offsetParent){ var g=document.querySelector('[data-go="history"]'); if(g) g.click(); } setTimeout(function(){ var k=$('swAntKey'); if(k){ k.scrollIntoView({block:'center',behavior:'smooth'}); k.focus(); } },400); }catch(e){} }
+  setTimeout(function(){ try{ var box=$('v8Msgs'); if(!box) return; var old=document.getElementById('v8KeyAsk'); if(old) old.remove();
+    var d=document.createElement('div'); d.id='v8KeyAsk'; d.className='v8-keyask';
+    d.innerHTML='<input type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Claude key (starts with sk-ant-)" aria-label="Claude key"><button type="button">Save</button><small></small>';
+    box.appendChild(d); var inp=d.querySelector('input'), btn=d.querySelector('button'), msg=d.querySelector('small');
+    var save=function(){ var v=String(inp.value||'').trim(); if(!/^sk-ant-/.test(v)){ msg.textContent='That does not look like a Claude key. It starts with sk-ant-.'; return; }
+      try{ sessionStorage.setItem('sw_ant_key',v); localStorage.setItem('sw_ant_key',v); }catch(x){} v=''; inp.value=''; try{ E.ANT.state=''; }catch(x){}
+      d.remove(); if(q){ var tx=$('v8Tx')||$('swQ'); if(tx){ tx.value=q; tx.dispatchEvent(new Event('input',{bubbles:true})); } var sb=$('v8Send'); if(sb) sb.click(); } };
+    btn.addEventListener('click',save); inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); save(); } });
+    var l=$('v8Log'); if(l) l.scrollTop=l.scrollHeight; inp.focus(); }catch(e){} },120); }
 function orOffNote(){ var t='OpenRouter is off for now, so the AI council is paused and nothing asks you to sign in. Turn it back on under Advanced: "Use OpenRouter".'; try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else if(typeof cbFlash==='function') cbFlash(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){} return t; }
 /* v7.38.8 (David: "i thought its going through claude"): OpenRouter off + Anthropic key saved = Claude answers in the chat on his key */
 var CLO={h:[],busy:false};
@@ -4709,7 +4717,7 @@ async function ask(){
   var typed=cleanKey($('swKey').value); if(typed&&typed!==state.key) setKey(typed);
   if(state.key){ var ck=await checkKey(); if(!ck) return; }
   if(!state.key&&orOff()&&E.antKey()) return claudeOnly(q);
-  if(!state.key&&orOff()){ needAntKey(); return; }
+  if(!state.key&&orOff()){ needAntKey(q); return; }
   if(!state.key){ await signIn(); return; }
   try{ if(!REEL.audio) REEL.audio=new (window.AudioContext||window.webkitAudioContext)(); if(REEL.audio.state!=='running') REEL.audio.resume(); }catch(e){}
   if(QC.busy) return;
@@ -8086,6 +8094,7 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
 #swV78 .v8-sq .v8-sqb>.v8-hb{flex:1 1 auto!important;width:100%}
 #swV78 .v8-sq .v8-chart{width:100%;min-width:0}
 #swV78 .v8-sqb .v8-mapc{width:100%;height:100%;padding:12px 4px 4px;box-sizing:border-box}
+#swV78 .v8-keyask{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;padding:10px;border:1px solid #2b4a63;border-radius:14px;background:#0d1a27}#swV78 .v8-keyask input{flex:1 1 200px;min-width:0;background:#06101a;color:#eaf6ff;border:1px solid #33556f;border-radius:10px;padding:10px 12px;font-size:15px}#swV78 .v8-keyask button{background:#7fe3ff;color:#04121c;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}#swV78 .v8-keyask small{flex-basis:100%;color:#ff9a8a;font-size:12px}#swV78 .v8-keyask small:empty{display:none}
 #swV78 .v8-mm{position:relative;width:100%;height:100%;min-height:180px;cursor:grab;touch-action:none;background:radial-gradient(ellipse at center,#0d1c2c 0%,#070d16 75%)}#swV78 .v8-mm:active{cursor:grabbing}#swV78 .v8-mm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #swV78 .v8-sqz{position:absolute;right:4px;top:4px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid rgba(127,227,255,.45);background:rgba(7,12,19,.85);color:#9fe8ff;font:700 14px/1 system-ui;display:grid;place-items:center;padding:0;cursor:pointer}
 @media (max-width:600px){ #swV78 .v8-home.g{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:5px} #swV78 .v8-sqz{width:24px;height:24px;font-size:13px} #swV78 .v8-sql{font-size:9.5px} }
