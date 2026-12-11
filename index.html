@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.5-results-picker-dec11';
+var VERSION='v7.38.6-big-table-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -8215,7 +8215,10 @@ html.sw-kb #swVerTag{display:none!important}</style>
 #swV78 .v8-sqp{position:absolute;left:5px;top:4px;z-index:4;display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;border:1px solid rgba(127,227,255,.55);background:rgba(7,12,19,.88);color:#bff1ff;font:700 11.5px/1 system-ui,-apple-system,sans-serif;cursor:pointer;max-width:calc(100% - 40px)}
 #swV78 .v8-res{position:relative;padding-top:30px}
 #swV78 .v8-res>.v8-sqp{top:4px;left:5px}
-#swV78 .v8-resx>.v8-sqb{height:100%;overflow:auto}
+#swV78 .v8-resx>.v8-sqb{height:100%;display:flex;flex-direction:column;overflow:hidden}
+/* v7.38.6 (David: "make the round table sized correctly in that box nice and big") */
+#swV78 .v8-resx .v8-sqf{flex:1 1 auto;height:auto;display:flex;flex-direction:column;min-height:0}
+#swV78 .v8-resx .v8-tp{flex:1 1 auto;height:auto!important;min-height:0}
 #swV78 .v8-sqp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #swV78 .v8-sqp select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 #swV78 .v8-sql{display:none!important}
