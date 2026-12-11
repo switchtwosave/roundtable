@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.15-table-fit-dec11';
+var VERSION='v7.38.16-hazel-everywhere-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3599,6 +3599,27 @@ function needAntKey(q){ var t='One quick step: paste your Claude key in the box 
     btn.addEventListener('click',save); inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); save(); } });
     var l=$('v8Log'); if(l) l.scrollTop=l.scrollHeight; inp.focus(); }catch(e){} },120); }
 function orOffNote(){ var t='OpenRouter is off for now, so the AI council is paused and nothing asks you to sign in. Turn it back on under Advanced: "Use OpenRouter".'; try{ if(window.SW_V78_SAY&&document.body.classList.contains('sw-v78')) window.SW_V78_SAY(t); else if(typeof cbFlash==='function') cbFlash(t); else { var n=$('swNote'); if(n) n.textContent=t; } }catch(e){} return t; }
+
+/* v7.38.16 (David: "Yes, Hazel everywhere"): every line the app reads out loud is spoken by Hazel (ElevenLabs) on David's own ElevenLabs key, never the robot voice. Key pasted once per device in the chat; lines play in order; repeats come from memory (no extra credits). */
+var HZ={id:'YyqkX0AHv8W5D1vxG9lR', q:[], playing:null, cache:{}, asked:false, models:['eleven_v4','eleven_multilingual_v2']};
+function hzKey(){ try{ return localStorage.getItem('sw_el_key')||''; }catch(e){ return ''; } }
+function hzMuted(){ try{ if(typeof GUIDE!=='undefined'&&GUIDE.muted) return true; }catch(e){} try{ if(typeof guideVoiceOn==='function'&&!guideVoiceOn()) return true; }catch(e){} return !!window.SW_LIVE; }
+function hzAsk(){ if(HZ.asked) return; HZ.asked=true;
+  try{ window.SW_V78_SAY&&window.SW_V78_SAY('To hear Hazel read things out loud, paste your ElevenLabs key once in the box below and tap Save. It stays on this device.'); }catch(e){}
+  setTimeout(function(){ try{ var box=document.getElementById('v8Msgs'); if(!box||document.getElementById('v8ElAsk')) return; var d=document.createElement('div'); d.id='v8ElAsk'; d.className='v8-keyask';
+    d.innerHTML='<input type="password" autocomplete="off" spellcheck="false" placeholder="Paste your ElevenLabs key" aria-label="ElevenLabs key"><button type="button">Save</button><small></small>'; box.appendChild(d);
+    var inp=d.querySelector('input'), msg=d.querySelector('small'), save=function(){ var v=String(inp.value||'').trim(); if(v.length<20||/\.\.\.|…|\*/.test(v)){ msg.textContent='That looks like a short preview, not the whole key. Copy the full key from ElevenLabs.'; return; } try{ localStorage.setItem('sw_el_key',v); }catch(x){} v=''; inp.value=''; d.remove(); try{ window.SW_V78_SAY&&window.SW_V78_SAY('Saved. Hazel will read things out loud from now on.'); }catch(x){} };
+    d.querySelector('button').addEventListener('click',save); inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); save(); } }); var l=document.getElementById('v8Log'); if(l) l.scrollTop=l.scrollHeight; }catch(e){} },150); }
+async function hzClip(text){ if(HZ.cache[text]) return HZ.cache[text]; var k=hzKey(), last='';
+  for(var i=0;i<HZ.models.length;i++){ var r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+HZ.id+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':k,'content-type':'application/json','accept':'audio/mpeg'},body:JSON.stringify({text:text,model_id:HZ.models[i]})});
+    if(r.ok){ var u=URL.createObjectURL(await r.blob()); HZ.cache[text]=u; return u; }
+    last='HTTP '+r.status; if(r.status===401){ try{ localStorage.removeItem('sw_el_key'); }catch(x){} HZ.asked=false; hzAsk(); throw new Error('ElevenLabs turned the key down'); } }
+  throw new Error('ElevenLabs: '+last); }
+function hzNext(){ if(HZ.playing||!HZ.q.length) return; var t=HZ.q.shift(); if(hzMuted()){ HZ.q=[]; return; }
+  HZ.playing=hzClip(t).then(function(u){ return new Promise(function(res){ if(hzMuted()){ res(); return; } var a=new Audio(u); HZ.audio=a; a.onended=a.onerror=function(){ res(); }; var p=a.play(); if(p&&p.catch) p.catch(function(){ res(); }); }); })
+    .catch(function(e){ if(window.console) console.warn('hazel',e); }).then(function(){ HZ.playing=null; HZ.audio=null; hzNext(); }); }
+window.SW_SPEAK=function(text,who){ text=String(text||'').replace(/\s+/g,' ').trim().slice(0,900); if(!text||hzMuted()) return; if(!hzKey()){ hzAsk(); return; } HZ.q.push(text); if(HZ.q.length>6) HZ.q.splice(0,HZ.q.length-6); hzNext(); };
+window.SW_SPEAK_STOP=function(){ HZ.q=[]; try{ if(HZ.audio){ HZ.audio.pause(); } }catch(e){} };
 /* v7.38.8 (David: "i thought its going through claude"): OpenRouter off + Anthropic key saved = Claude answers in the chat on his key */
 var CLO={h:[],busy:false};
 async function claudeOnly(q){ if(CLO.busy) return; CLO.busy=true; var V8=window.SW_V78||{}; var show=function(w,t){ try{ if(w==='u'&&V8.user) V8.user(t); else if(V8.say) V8.say(t); else cbFlash(t); }catch(e){} };
@@ -4112,7 +4133,7 @@ function vxSpeak(text, who, done){
   t=setTimeout(end, Math.max(4000, String(text).length*95)+3000);
   try{ if(ss.paused) ss.resume(); ss.speak(u); }catch(e){ end(); } }
 function liveMute(m){ GUIDE.muted=!!m; var a=$('swGMute'), b=$('swSmMute'); if(a) a.textContent=GUIDE.muted?'Unmute':'Mute'; if(b) b.textContent=GUIDE.muted?'Unmute the narrator':'Mute the narrator';
-  if(GUIDE.muted){ try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} try{ if(GUIDE.audio) GUIDE.audio.stop(); }catch(e){} } }
+  if(GUIDE.muted){ try{ if(window.SW_SPEAK_STOP) window.SW_SPEAK_STOP(); }catch(e){} try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} try{ if(GUIDE.audio) GUIDE.audio.stop(); }catch(e){} } }
 function liveSkip(){ LIVE.introQ=[]; MIND.introMode=false; GUIDE.q=GUIDE.q.filter(function(x){ return x.prio>=2; }); try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} if(VX.cur) VX.cur.end(); }
 var LIVE={run:null, introQ:[], facts:[], fi:0, pi:0, tick:0, srcN:0, talk:0, endAt:0};
 var SEAT_ROLE={claude:'careful reasoning, and it checks its own logic', chatgpt:'broad general knowledge across almost every field', gemini:'Google\'s knowledge and long documents', perplexity:'live web search, so it brings sources from today', grok:'real-time posts on X and what people are saying right now', deepseek:'math and step-by-step logic', meta:'what everyday people are talking about on social media'};
