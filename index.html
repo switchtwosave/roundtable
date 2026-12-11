@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.20-google-on-top-dec11';
+var VERSION='v7.38.21-live-desk-box-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6659,9 +6659,31 @@ function mediaHtml(){ var by={}; MEDIA_S.forEach(function(m){ by[m[0]]=0; }); va
   var feed=items.slice(0,14).map(function(s){ var k=srcKind(s.url), host=''; try{ host=new URL(s.url).hostname.replace(/^www\./,''); }catch(x){}
     return /^https:\/\//.test(s.url)?'<a class="v8-mi" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer"><em class="v8-k k-'+k.c+'">'+esc(k.k)+'</em><span>'+esc(s.title||host)+'<small>'+esc(host)+'</small></span></a>':''; }).join('');
   return '<div class="v8-media"><div class="v8-mcs">'+chips+'</div>'+(feed?'<div class="v8-mf">'+feed+'</div>':'<div class="v8-me">Posts and videos the AIs check on X, YouTube, Instagram, Facebook and Reddit show up here as they find them. Tap one to open it.</div>')+'</div>'; }
+
+/* v7.38.21 (David, Dec 11: "cant it show it in the box whats happening live?"): the Watch live box is a live desk for the Oracle's own run. It redraws itself every second. */
+function wlName(k){ if(k==='meta') return 'Muse'; var L=(typeof E_SEATS_LIST==='function'?E_SEATS_LIST():[])||[]; for(var i=0;i<L.length;i++){ if(L[i]&&L[i].key===k) return L[i].name; } return k?k.charAt(0).toUpperCase()+k.slice(1):''; }
+function wlLine(run,e){ var n=wlName(e.seat), lab=function(k){ try{ return cut(optLabel(run,k),40); }catch(x){ return k||''; } }, tx=function(v){ return cut(String(v||''),140); };
+  switch(e.type){
+    case 'thinking': return n+' is thinking'+(e.round>1?' (round '+e.round+')':'')+'…';
+    case 'answer': return n+' answered: '+lab(e.stance)+(e.confidence?' ('+Math.round(e.confidence*(e.confidence<=1?100:1))+'% sure)':'');
+    case 'say': return n+': '+tx(e.text);
+    case 'move': return n+' changed its mind: '+lab(e.from)+' → '+lab(e.to)+(e.reason?'. '+tx(e.reason):'');
+    case 'counter': return n+' pushes back on '+lab(e.against);
+    case 'devil': return n+' argues the other side: '+tx(e.text);
+    case 'absent': return n+' sat this one out';
+    case 'stage': return '— '+String(e.stage||'').replace(/_/g,' ')+(e.round?' (round '+e.round+')':'')+' —';
+    case 'verdict': return 'Verdict: '+tx(e.verdict&&e.verdict.answer||'reached');
+    case 'error': return 'Problem: '+tx(e.message||e.text);
+  } return ''; }
+function wlHtml(){ var run=curRun(), ev=(run&&run.events)||[], live=running(run);
+  if(!run||!ev.length) return '<div class="v8-wl0"><span class="v8-wl-dot off"></span><b>Nothing running right now</b><span>Ask the council a question and you will see it here live: who is thinking, who answered what, who changed their mind, and the verdict.</span><a href="https://claude.ai/artifact/BJxYE8dXZJkA765TNKMTLX" target="_blank" rel="noopener noreferrer">HQ council desk &#8599;</a></div>';
+  var lines=[], now=''; for(var i=ev.length-1;i>=0&&lines.length<7;i--){ var l=wlLine(run,ev[i]); if(!l) continue; if(!now&&ev[i].seat) now=wlName(ev[i].seat); lines.push('<li class="t-'+esc(ev[i].type)+'">'+esc(l)+'</li>'); }
+  return '<div class="v8-wlh"><span class="v8-wl-dot'+(live?'':' off')+'"></span><b>'+(live?'LIVE':'DONE')+'</b><span class="v8-wlq">'+esc(cut(run.originalQ||run.q||'',110))+'</span></div>'+
+    (live&&now?'<div class="v8-wln">Now: <b>'+esc(now)+'</b>'+(run.stage?' · '+esc(String(run.stage).replace(/_/g,' ')):'')+'</div>':'')+'<ul class="v8-wll">'+lines.join('')+'</ul>'; }
+setInterval(function(){ var bs=document.querySelectorAll('#swV78 .v8-wlbox'); if(!bs.length) return; var h=wlHtml(); bs.forEach(function(b){ if(b.dataset.h!==h){ b.dataset.h=h; b.innerHTML=h; } }); },1000);
 function paneHtml(tab,run,t){
   /* v7.38.18 (David, Dec 11: "make the watch live one of the drop downs"): claude.ai won't show inside a box, so the box holds a big tap-to-open card */
-  if(tab==='live'){ var lq=run&&run.q?cut(run.q,90):''; return '<a class="v8-wl" href="https://claude.ai/artifact/BJxYE8dXZJkA765TNKMTLX" target="_blank" rel="noopener noreferrer"><span class="v8-wl-dot"></span><b>Watch the council live</b><span>'+(lq?'Now: '+esc(lq):'Private, just for you. Voices stay off.')+'</span><em>Tap to open &#8599;</em></a>'; }
+  if(tab==='live') return '<div class="v8-wlbox">'+wlHtml()+'</div>';
   if(tab==='finds'||tab==='lean'){ var hb=homeBits(run,t); return tab==='lean'?hb.chart:'<div class="v8-hb n'+hb.tl.length+'">'+hb.tl.join('')+'</div>'; }
   if(tab==='map') return '<div class="v8-mm" title="Drag to spin"><canvas role="img" aria-label="Living 3D mind map of the council"></canvas></div>';
   if(tab==='src'){ var li=V.srcs.filter(function(x){ return x&&/^https:\/\//.test(x.url||''); }).slice(-8).reverse().map(function(x){ var h=''; try{ h=new URL(x.url).hostname.replace(/^www\./,''); }catch(e){} return '<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(cut(x.title||h,70))+'<i>'+esc(h)+'</i></a>'; }).join(''); return '<div class="v8-sqs v8-srcl">'+(li||'<div style="color:#8a9bb2">Sources show here as the AIs find them.</div>')+'</div>'; }
@@ -8455,6 +8477,19 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 #v8Gw iframe{flex:1;border:0;width:100%;background:#fff}
 /* v7.38.19 (David, Dec 11: "get rid of this ill figure out how i want to use this"): Paid / Free switch hidden for now */
 #swV78 .v8-seg[aria-label="Paid or free"],#v8TierSeg{display:none!important}
+#swV78 .v8-wlbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 0%,rgba(255,80,80,.14),rgba(10,16,30,.92) 70%);border:1px solid rgba(255,110,110,.3);color:#eaf2ff}
+#swV78 .v8-wlh{display:flex;align-items:center;gap:8px;min-width:0}
+#swV78 .v8-wlh b{font-size:12px;letter-spacing:.08em;color:#fff;background:#e5484d;border-radius:5px;padding:2px 7px}
+#swV78 .v8-wlq{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#swV78 .v8-wln{font-size:13px;color:#ffd7d7}
+#swV78 .v8-wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;overflow:hidden;font-size:13px;line-height:1.35}
+#swV78 .v8-wll li{color:#c4d0e0;border-left:2px solid #2d3d57;padding-left:8px}
+#swV78 .v8-wll li:first-child{color:#fff;border-color:#e5484d}
+#swV78 .v8-wll li.t-move{border-color:#ffb347} #swV78 .v8-wll li.t-verdict{border-color:#3ee6a0;color:#d9ffe9} #swV78 .v8-wll li.t-stage{border:0;color:#7f8ea5;font-size:12px}
+#swV78 .v8-wl0{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+#swV78 .v8-wl0 span:not(.v8-wl-dot){color:#a9b8cc;font-size:13px;max-width:92%}
+#swV78 .v8-wl0 a{color:#ffb0b0;font-size:12px;text-decoration:none}
+#swV78 .v8-wl-dot.off{background:#6b7890;animation:none;box-shadow:none}
 #swV78 .v8-wl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;color:#eaf2ff;border-radius:12px;padding:14px;background:radial-gradient(circle at 50% 35%,rgba(255,80,80,.22),rgba(10,16,30,.9) 70%);border:1px solid rgba(255,110,110,.35)}
 #swV78 .v8-wl b{font-size:clamp(15px,1.6vw,22px)}
 #swV78 .v8-wl span{color:#a9b8cc;font-size:13px;max-width:90%}
