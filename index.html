@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.16-hazel-everywhere-dec11';
+var VERSION='v7.38.17-jarvis-hands-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3628,9 +3628,9 @@ async function claudeOnly(q){ if(CLO.busy) return; CLO.busy=true; var V8=window.
   try{ CLO.h.push({role:'user',content:q}); var msgs=[{role:'system',content:'You are Claude answering inside the Switch AI Oracle while the other council seats are paused. Answer clearly and briefly in plain words, answer first. Say when you are not sure.'}].concat(CLO.h.slice(-12));
     var r=await E.makeCaller(function(){ return ''; },{})('anthropic/claude-fable-5.2',msgs,{max_tokens:1500});
     if(!/Anthropic/.test(r.provider||'')){ var bad=E.ANT&&E.ANT.state==='bad'; throw new Error(bad?'BADKEY':'not answered by your Anthropic key'); }
-    CLO.h.push({role:'assistant',content:r.text}); show('o','Claude: '+(r.text||'(no answer)')+'  ('+(r.cost?'$'+r.cost.toFixed(4):'cost not shown')+', your Anthropic key)'); }
-  catch(e){ CLO.h.pop(); if(String(e&&e.message)==='BADKEY'){ try{ sessionStorage.removeItem('sw_ant_key'); localStorage.removeItem('sw_ant_key'); E.ANT.state=''; }catch(x){} CLO.busy=false; show('o','Anthropic turned that key down, so it is cleared. Paste the full key (about 100 characters, from Create Key) and I will send your question again.'); needAntKey(q); return; }
-    show('o','Claude could not answer just now: '+String((e&&e.message)||e).slice(0,140)+'.'); }
+    CLO.h.push({role:'assistant',content:r.text}); window.SW_CLO_LAST={n:((window.SW_CLO_LAST||{}).n||0)+1,text:r.text||''}; show('o','Claude: '+(r.text||'(no answer)')+'  ('+(r.cost?'$'+r.cost.toFixed(4):'cost not shown')+', your Anthropic key)'); }
+  catch(e){ CLO.h.pop(); if(String(e&&e.message)==='BADKEY'){ try{ sessionStorage.removeItem('sw_ant_key'); localStorage.removeItem('sw_ant_key'); E.ANT.state=''; }catch(x){} CLO.busy=false; window.SW_CLO_LAST={n:((window.SW_CLO_LAST||{}).n||0)+1,err:'Anthropic turned the Claude key down. Dave needs to paste the full key in the box in the chat.'}; show('o','Anthropic turned that key down, so it is cleared. Paste the full key (about 100 characters, from Create Key) and I will send your question again.'); needAntKey(q); return; }
+    show('o','Claude could not answer just now: '+String((e&&e.message)||e).slice(0,140)+'.'); window.SW_CLO_LAST={n:((window.SW_CLO_LAST||{}).n||0)+1,err:'Claude could not answer: '+String((e&&e.message)||e).slice(0,140)}; }
   CLO.busy=false; }
 async function signIn(){
   if(state.key){ return; }
@@ -6803,6 +6803,8 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Cs'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(csLeft()) localStorage.removeItem('sw_chatside'); else localStorage.setItem('sw_chatside','left'); }catch(x){} csPaint(); setTimeout(function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },150); },true);
 pkPaint(); setInterval(pkMount,600); setTimeout(pkMount,50);
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#v8Pk'); if(!b) return; e.preventDefault(); e.stopPropagation(); try{ if(pkOn()) localStorage.removeItem('sw_pk'); else localStorage.setItem('sw_pk','on'); }catch(x){} pkPaint(); try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); },true);
+/* v7.38.17: bridge so Hazel's Live tools can drive the boxes */
+window.SW_UI={sqvSet:sqvSet,sqvGet:sqvGet,SPLIT_N:SPLIT_N,csPaint:csPaint,hpPaint:hpPaint,pkPaint:pkPaint,csLeft:csLeft,hpRight:hpRight,pkOn:pkOn,msgs:function(){ return V.msgs||[]; },repaint:function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); }};
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
 function tblIconTap(){ if(homeSq()){ V.sq=V.sq||{}; var z=V.sq.tbl==='full'?'':'full'; Object.keys(V.sq).forEach(function(o){ V.sq[o]=''; }); V.sq.tbl=z; V.monSig=''; try{ paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); return; } var b=$('v8TblT'); if(b) b.click(); }
 /* ---------- OpenRouter balance, live ---------- */
@@ -7928,12 +7930,35 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
     try{ if(typeof FEEL!=='undefined'&&FEEL.ac&&FEEL.ac.state==='running') FEEL.ac.suspend(); }catch(x){}
     try{ if(typeof NAC!=='undefined'&&NAC&&NAC.state==='running') NAC.suspend(); }catch(x){} }
   function done(){ quiet(false); L.c=null; L.st='idle'; L.mode=''; clearInterval(L.lt); L.lt=0; LIPS.set(false); var el=b(); if(el) el.dataset.sp=''; paint(); }
+  /* v7.38.17 (David, Dec 11: "you are acting as a jarvis there pulling up evrything showing explaining talking"): Hazel's hands. ElevenLabs client tools drive the app while she talks. */
+      var JV={round_table:'table',map:'map',sources:'src',charts:'charts',web:'web',leaning:'lean',best_finds:'finds',video_social:'media',table_talk:'social',video:'video'};
+      var U=function(){ return window.SW_UI||{}; }, jRe=function(){ try{ U().repaint(); }catch(x){} };
+      var JT={
+        ask_oracle:async function(p){ var q=String((p&&p.question)||'').trim(); if(!q) return 'No question was given.';
+          var tx=document.getElementById('v8Tx'), sb=document.getElementById('v8Send'); if(!tx||!sb) return 'The Oracle chat box is not on screen right now.';
+          var n0=(window.SW_CLO_LAST||{}).n||0; tx.value=q; tx.dispatchEvent(new Event('input',{bubbles:true})); sb.disabled=false; sb.click();
+          var t0=Date.now(); while(Date.now()-t0<80000){ await new Promise(function(r){ setTimeout(r,400); }); var L2=window.SW_CLO_LAST||{};
+            if((L2.n||0)>n0) return L2.err?('Problem: '+L2.err):('Answer from the Oracle (Claude): '+String(L2.text||'').slice(0,4000));
+            if(document.getElementById('v8KeyAsk')) return 'Problem: the Oracle needs Dave\'s Claude key first. A box to paste it is now in the chat.';
+            var rn=window.SW_LAST_RUN; if(rn&&rn.q===q&&rn.final) return 'The full council finished. Leaning: '+String(rn.final.answer||rn.final.text||'see the screen').slice(0,1500); }
+          return 'The question is running; the answer will appear in the chat on screen.'; },
+        show_on_screen:async function(p){ var k=JV[(p&&p.what)||'']; if(!k) return 'Unknown view.'; if(!U().sqvSet) return 'The screen is not ready yet.'; var slot=(p&&p.box)==='bottom'?'h1':'res'; U().sqvSet(slot,k); jRe(); return 'Now showing '+U().SPLIT_N[k]+' in the '+(slot==='h1'?'bottom':'top')+' box.'; },
+        change_layout:async function(p){ var a=(p&&p.action)||'', st=function(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(x){} };
+          if(a==='chat_left'||a==='chat_right'){ st('sw_chatside',a==='chat_left'?'left':null); try{ U().csPaint(); }catch(x){} jRe(); return 'Chat is on the '+(a==='chat_left'?'left':'right')+'.'; }
+          if(a==='presenter_left'||a==='presenter_right'){ st('sw_hpside',a==='presenter_left'?'left':null); try{ U().hpPaint(); }catch(x){} jRe(); return 'Presenter is on the '+(a==='presenter_left'?'left':'right')+'.'; }
+          if(a==='show_menus'||a==='hide_menus'){ st('sw_pk',a==='show_menus'?'on':null); try{ U().pkPaint(); }catch(x){} jRe(); return 'Box menus '+(a==='show_menus'?'shown':'hidden')+'.'; }
+          if(a==='history'||a==='home'){ var nb=document.querySelector('#swNav [data-go="'+(a==='home'?'ask':'history')+'"]'); if(nb){ nb.click(); return a==='home'?'Back home.':'History is open.'; } return 'That section is not available right now.'; }
+          return 'Unknown layout change.'; },
+        read_screen:async function(){ var u=U(); if(!u.sqvGet) return 'The screen is not ready yet.'; var rv=function(k){ var v=u.sqvGet(k); return u.SPLIT_N[v]||v; }, ms=u.msgs().slice(-6).map(function(m){ return (m.who==='u'?'Dave: ':'Oracle: ')+String(m.text||'').slice(0,300); });
+          var rn=window.SW_LAST_RUN; return JSON.stringify({version:(window.SwitchEngine||{}).VERSION||'', top_box:rv('res'), bottom_box:rv('h1'), chat_side:u.csLeft()?'left':'right', presenter_side:u.hpRight()?'right':'left', box_menus:u.pkOn()?'shown':'hidden', last_question:rn&&rn.q||'', recent_chat:ms}); }
+      };
+      window.SW_JT=JT;
   async function start(){ L.st='conn'; paint(); quiet(true);
     try{ var s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(function(t){ t.stop(); }); }
     catch(x){ done(); say('I need your microphone for a live chat. Allow it in your browser and tap Live again.'); return; }
     try{ var mod=await import('https://esm.sh/@elevenlabs/client@1.39.2'); var C=mod.Conversation||(mod.default&&mod.default.Conversation);
       try{ LIPS.el().load(); }catch(x){}
-      var mk=function(kind){ var g=++L.gen; return { agentId:AG, connectionType:kind,
+      var mk=function(kind){ var g=++L.gen; return { agentId:AG, connectionType:kind, clientTools:JT,
         onConnect:function(){ if(g!==L.gen) return; L.st='live'; paint(); },
         onDisconnect:function(){ if(g!==L.gen) return; if(L.st!=='idle') say('Live chat ended.'); done(); },
         onError:function(e){ if(window.console) console.warn('live',kind,e); },
