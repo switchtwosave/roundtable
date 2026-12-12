@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.25-brain-forms-by-seat-dec11';
+var VERSION='v7.38.26-real-lipsync-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3630,9 +3630,9 @@ async function kkLoad(){ if(KK.tts) return KK.tts; if(KK.bad) throw new Error('n
   try{ return await KK.p; }catch(e){ KK.bad=true; KK.p=null; throw e; } }
 function kkClip(tts,it){ return tts.generate(it.t,{voice:kkVoice(it.who)}).then(function(a){ var x=a.audio||[], sr=a.sampling_rate||24000, n=Math.max(1,Math.round(sr*0.02)), env=[], v=[];
     for(var i=0;i<x.length;i+=n){ var s2=0, e=Math.min(x.length,i+n); for(var j=i;j<e;j++) s2+=x[j]*x[j]; var r=Math.sqrt(s2/Math.max(1,e-i)); env.push(r); if(r>0.005) v.push(r); }
-    v.sort(function(p,q){ return p-q; }); var p90=v.length?v[Math.floor(v.length*0.9)]:0.1; return {u:URL.createObjectURL(a.toBlob()), env:env, thr:Math.max(0.012,p90*0.22), it:it}; }); }
+    v.sort(function(p,q){ return p-q; }); var p90=v.length?v[Math.floor(v.length*0.9)]:0.1; return {u:URL.createObjectURL(a.toBlob()), env:env, thr:Math.max(0.012,p90*0.22), pk:Math.max(0.02,p90), it:it}; }); }
 function kkPlay(c,g){ var u=c.u, lips=c.it.who==='host'; return new Promise(function(res){ if(g!==KK.gen||hzMuted()){ res(); return; } var a=new Audio(u), last=-1e9, live=true; KK.audio=a;
-    var tick=function(){ if(!live) return; var i=Math.floor(a.currentTime/0.02), lv=c.env[i]||0, now=performance.now(); if(lv>c.thr) last=now; try{ if(lips) LIPS.gate(now-last<80); }catch(x){} setTimeout(tick,20); };
+    var tick=function(){ if(!live) return; var i=Math.floor(a.currentTime/0.02), lv=c.env[i]||0, now=performance.now(); if(lv>c.thr) last=now; try{ if(lips) LIPS.level(lv>c.thr*0.6?Math.min(1,Math.sqrt(lv/c.pk)*0.95):0); }catch(x){} setTimeout(tick,20); };
     a.onplaying=function(){ if(lips){ kkLips(true); tick(); } }; a.onended=a.onerror=a.onpause=function(){ live=false; if(lips) kkLips(false); try{ URL.revokeObjectURL(u); }catch(x){} res(); };
     var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ live=false; res(); }); }); }
 function kkDone(it){ try{ if(it&&it.last&&it.res) it.res(); }catch(e){} }
@@ -7409,9 +7409,7 @@ function brDrawV735(svg,L,run,seats){ var VH=L.VH||(svg.viewBox&&svg.viewBox.bas
   o.push('<image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" image-rendering="optimizeQuality"/>');
   o.push('<g id="brSway"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality"/></g>');
   o.push('<g id="v8holo" style="mix-blend-mode:screen"></g><g id="brDyn" style="mix-blend-mode:screen"></g>');
-  /* v7.38.24 (David, Dec 11: "can we made the brain 3d and rotating"): the flat brain is covered and a live 3D particle brain spins in its place */
-  o.push('<defs><filter id="br3F" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs><ellipse cx="628" cy="312" rx="330" ry="236" fill="#000" filter="url(#br3F)"/><ellipse cx="628" cy="312" rx="305" ry="212" fill="#000"/>');
-  o.push('<foreignObject x="268" y="62" width="720" height="500"><canvas class="v8-br3" width="720" height="500" style="width:100%;height:100%;display:block" aria-hidden="true"></canvas></foreignObject>');
+  /* v7.38.26: 3D brain removed at David's ask */
   o.push('</svg>');
   svg.innerHTML=o.join(''); }
 
@@ -7577,9 +7575,8 @@ function brDraw(svg,L,run,seats){ var VH=L.VH||340, o=[], keys=[], f=function(v)
   /* his real brain, with the stem dropping into the hub */
   var vb=B.vb, bh=B.w*vb[3]/vb[2];
   o.push('<svg x="'+B.x+'" y="'+B.y+'" width="'+B.w+'" height="'+f(bh)+'" viewBox="'+vb.join(' ')+'" overflow="visible">');
-  o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality" opacity="0"/></g>');
-  /* v7.38.24: the flat brain is hidden and a live 3D particle brain spins in its place */
-  o.push('<foreignObject x="318" y="96" width="620" height="470"><canvas class="v8-br3" width="620" height="470" style="width:100%;height:100%;display:block" aria-hidden="true"></canvas></foreignObject>');
+  o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality"/></g>');
+  /* v7.38.26 (David: "put the old brain back"): the 3D brain is off; his picture's brain is back */
   o.push('<g id="brDyn" style="mix-blend-mode:screen"></g></svg>');
   o.push('</svg>');
   svg.innerHTML=o.join(''); }
@@ -8056,17 +8053,32 @@ body.sw-or-off #v8Conn,body.sw-or-off #swSign{display:none!important}
    crackle = websocket mode plays each 24 kHz chunk the moment it lands, with no jitter buffer (late chunk = gap = click; per-chunk resampling clicks too).
    WebRTC mode gets a real jitter buffer and packet-loss concealment. Lips = her talking clip fades in, muted and looping, while her voice is actually sounding. */
 /* v7.38.24 (David, Dec 11: "its not lip syncing good its way off"): the talking clip now shows only while her voice is actually loud (checked every 20-40 ms), so the mouth opens on words and closes in the gaps */
-var LIPS=window.SW_LIPS={v:null,on:false,off:0,q:false,
-  gate:function(open){ var q=!open; if(q===LIPS.q) return; LIPS.q=q; var t=document.getElementById('v8Exp'); if(t) t.classList.toggle('lip-q',q); },
-  el:function(){ var v=LIPS.v; if(!v){ v=document.createElement('video'); v.className='v8-lips'; v.muted=true; v.defaultMuted=true; v.setAttribute('muted',''); v.loop=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.setAttribute('aria-hidden','true'); v.src='host-talk.mp4?v=7142'; LIPS.v=v; } return v; },
-  place:function(){ var t=document.getElementById('v8Exp'), v=LIPS.el(); if(t&&v.parentNode!==t){ var img=t.querySelector('img.v8-host'); if(img&&img.nextSibling) t.insertBefore(v,img.nextSibling); else t.appendChild(v); } if(t){ t.classList.toggle('lip-on',LIPS.on); var img2=t.querySelector('img.v8-host'); if(img2){ try{ v.style.transform=getComputedStyle(img2).transform; }catch(x){} } } },
-  set:function(on){ on=!!on; LIPS.place(); if(on===LIPS.on) return; LIPS.on=on; var v=LIPS.el(), t=document.getElementById('v8Exp'); if(t) t.classList.toggle('lip-on',on); clearTimeout(LIPS.off);
-    if(on){ try{ if(v.readyState>=1&&v.duration&&v.currentTime<0.05) v.currentTime=Math.random()*Math.max(0,v.duration-2); var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(x){} }
-    else LIPS.off=setTimeout(function(){ if(!LIPS.on) try{ v.pause(); }catch(x){} },300); } };
-setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); },150);
+/* v7.38.26 (David, Dec 11: "its not good lipsync"): the looping talk video is gone. Her mouth is drawn on her own photo and opens exactly as loud as the voice is, frame by frame, so every word and pause lines up. */
+var MOUTH={cx:323,y:163,x0:284,w:76,h:46,mask:null,J:null,
+  init:function(){ if(MOUTH.mask) return; var m=document.createElement('canvas'); m.width=MOUTH.w; m.height=MOUTH.h; var g=m.getContext('2d'), r=MOUTH.w/2; g.save(); g.translate(r,0); g.scale(1,MOUTH.h/r); var gr=g.createRadialGradient(0,0,0,0,0,r); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.62,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(-r,0,2*r,r); g.restore(); MOUTH.mask=m; var j=document.createElement('canvas'); j.width=MOUTH.w; j.height=MOUTH.h; MOUTH.J=j; },
+  draw:function(g,img,o){ MOUTH.init(); g.clearRect(0,0,640,360); g.drawImage(img,0,0,640,360); if(o<0.02) return; var d=o*6.5, cx=MOUTH.cx, y=MOUTH.y;
+    var hw=20+o*1.5, my=y+0.5+d*0.45, hh=0.6+d*0.55;
+    g.save(); try{ g.filter='blur(0.5px)'; }catch(x){} g.beginPath(); g.moveTo(cx-hw,y+0.8); g.quadraticCurveTo(cx-hw*0.55,my-hh*1.15,cx,my-hh); g.quadraticCurveTo(cx+hw*0.55,my-hh*1.15,cx+hw,y+0.8); g.quadraticCurveTo(cx+hw*0.55,my+hh*1.2,cx,my+hh); g.quadraticCurveTo(cx-hw*0.55,my+hh*1.2,cx-hw,y+0.8); g.closePath(); g.fillStyle='rgb(62,18,24)'; g.fill(); g.clip(); try{ g.filter='none'; }catch(x){}
+    if(o>0.25){ g.fillStyle='rgba(232,226,220,'+Math.min(0.85,(o-0.25)*1.5).toFixed(2)+')'; g.beginPath(); g.ellipse(cx,my-hh+0.3,hw*0.62,Math.max(0.4,hh*0.42),0,0,6.2832); g.fill(); }
+    g.restore();
+    var J=MOUTH.J, jg=J.getContext('2d'); jg.globalCompositeOperation='source-over'; jg.clearRect(0,0,MOUTH.w,MOUTH.h); jg.drawImage(img,MOUTH.x0,y,MOUTH.w,MOUTH.h,0,0,MOUTH.w,MOUTH.h); jg.globalCompositeOperation='destination-in'; jg.drawImage(MOUTH.mask,0,0);
+    g.drawImage(J,MOUTH.x0,y+d); } };
+var LIPS=window.SW_LIPS={v:null,on:false,q:false,lv:0,o:0,lvAt:0,raf:0,
+  level:function(x){ LIPS.lv=Math.max(0,Math.min(1,+x||0)); LIPS.lvAt=performance.now(); LIPS.kick(); },
+  gate:function(open){ if(!open&&performance.now()-LIPS.lvAt>200) LIPS.lv=0; },
+  el:function(){ if(!LIPS.v){ var c=document.createElement('canvas'); c.className='v8-lips'; c.width=640; c.height=360; c.setAttribute('aria-hidden','true'); LIPS.v=c; } return LIPS.v; },
+  place:function(){ var t=document.getElementById('v8Exp'), v=LIPS.el(); if(!t) return; if(v.parentNode!==t){ var img=t.querySelector('img.v8-host'); if(img&&img.nextSibling) t.insertBefore(v,img.nextSibling); else t.appendChild(v); } var img2=t.querySelector('img.v8-host'); if(img2){ try{ v.style.transform=getComputedStyle(img2).transform; }catch(x){} } },
+  set:function(on){ on=!!on; LIPS.on=on; if(!on) LIPS.lv=0; var t=document.getElementById('v8Exp'); if(t) t.classList.toggle('lip-on',on); LIPS.kick(); },
+  kick:function(){ if(!LIPS.raf) LIPS.raf=requestAnimationFrame(LIPS.frame); },
+  frame:function(){ LIPS.raf=0; var now=performance.now(), tg=LIPS.lv;
+    if(LIPS.on&&now-LIPS.lvAt>250){ var s0=now/1000; tg=Math.max(0,0.4+0.4*Math.sin(s0*10.5)*Math.sin(s0*3.3+1)); } /* no sound level from this voice: gentle syllables */
+    if(!LIPS.on) tg=0; LIPS.o+=(tg-LIPS.o)*(tg>LIPS.o?0.6:0.4);
+    var t=document.getElementById('v8Exp'), img=t&&t.querySelector('img.v8-host'), c=LIPS.el();
+    if(img&&img.complete&&img.naturalWidth){ LIPS.place(); try{ MOUTH.draw(c.getContext('2d'),img,LIPS.o); }catch(x){} c.style.opacity=LIPS.o>0.02?'1':'0'; } else c.style.opacity='0';
+    if(LIPS.on||LIPS.o>0.02) LIPS.kick(); } };
 (function(){ var AG='agent_2201m990ppdvftvaentjzrxmv603', L={c:null,st:'idle',gen:0,mode:'',volSeen:false,voiceAt:0,lt:0};
   function lipTick(){ var v=0; try{ v=L.c&&L.c.getOutputVolume?(+L.c.getOutputVolume()||0):0; }catch(x){} if(v>0.03){ L.volSeen=true; L.voiceAt=Date.now(); }
-    var sp=L.st==='live'&&L.mode==='speaking'; LIPS.set(sp&&(!L.volSeen||Date.now()-L.voiceAt<600)); LIPS.gate(sp&&(!L.volSeen||Date.now()-L.voiceAt<90)); }
+    var sp=L.st==='live'&&L.mode==='speaking'; LIPS.set(sp&&(!L.volSeen||Date.now()-L.voiceAt<600)); LIPS.gate(sp&&(!L.volSeen||Date.now()-L.voiceAt<90)); if(sp&&L.volSeen) LIPS.level(v>0.02?Math.min(1,Math.sqrt(v)*1.5):0); }
   function b(){ return document.getElementById('v8Live'); }
   function say(t){ try{ window.SW_V78&&window.SW_V78.say(t); }catch(x){} }
   function me(t){ try{ window.SW_V78&&window.SW_V78.user&&window.SW_V78.user(t); }catch(x){} }
@@ -8334,9 +8346,7 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
 #swV78 .v8-cmp .v8-send:disabled{background:#3a3a3c!important;color:#8e8e93!important}
 
 /* v7.25.1: Sarah's lips. Her talking clip sits over the photo and fades in only while her voice is sounding */
-#swV78 .v8-exp video.v8-lips{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform-origin:50% 35%;opacity:0;transition:opacity .18s ease;pointer-events:none}
-#swV78 .v8-exp.lip-on video.v8-lips{opacity:1;transition:opacity .05s linear}
-#swV78 .v8-exp.lip-on.lip-q video.v8-lips{opacity:0}
+#swV78 .v8-exp canvas.v8-lips{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform-origin:50% 35%;opacity:0;pointer-events:none}
 </style>
 <script id="sw-v710">
 /* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
