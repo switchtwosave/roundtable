@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.24-lipsync-3dbrain-voices-dec11';
+var VERSION='v7.38.25-brain-forms-by-seat-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6541,7 +6541,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
        '<button type="button" class="v8-conn" id="v8Conn" aria-label="Connect the AIs (OpenRouter)" title="Connect the AIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 7V3h-2v4h-4V3H8v4H7a1 1 0 0 0-1 1v4a6 6 0 0 0 5 5.9V22h2v-4.1a6 6 0 0 0 5-5.9V8a1 1 0 0 0-1-1z"/></svg></button>'+
        '<button type="button" class="v8-tbi" id="v8TblI" aria-label="Show or hide the table" title="Table" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="3.5" cy="10" r="1.8" fill="currentColor"/><circle cx="20.5" cy="10" r="1.8" fill="currentColor"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/><circle cx="19" cy="19" r="1.8" fill="currentColor"/></svg></button>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Type your question here…" aria-label="Type your question here"></textarea>'+
-       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-gpt" id="v8Gpt" aria-label="Ask my ChatGPT" title="Ask my ChatGPT (opens your own ChatGPT with this question)">GPT</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
+       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-gpt" id="v8Gpt" aria-label="Ask the Round table" title="Ask the Round table: all 7 AIs through OpenRouter">Table</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
   $('v8TblI').addEventListener('click',function(e){ e.stopPropagation(); tblIconTap(); });
@@ -6877,10 +6877,16 @@ function gwTick(){ var h=null, hs=document.querySelectorAll('#swV78 .v8-gw'); fo
 setInterval(gwTick,250); window.addEventListener('resize',gwTick); window.addEventListener('scroll',gwTick,true);
 
 /* v7.38.23 (David, Dec 11: "log into my chat gpt account ... from the oracle" -> "Yes, add it"): the Oracle can't use a ChatGPT login, so this opens his own signed-in ChatGPT with the question filled in. Free on his plan; the answer stays in that tab. */
+/* v7.38.25 (David, Dec 11: "make chat gpt the council button or roundtable that uses open router"): this button sends the question to the full Round table (7 AIs) through OpenRouter */
 document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#v8Gpt'); if(!b) return; e.preventDefault();
   var tx=document.getElementById('v8Tx'), q=tx&&tx.value.trim(); if(!q){ var ms=V.msgs||[]; for(var i=ms.length-1;i>=0;i--){ if(ms[i].who==='u'){ q=String(ms[i].text||'').trim(); break; } } }
-  if(!q){ addMsg('o','Type your question first, then tap GPT to ask your own ChatGPT.'); return; }
-  window.open('https://chatgpt.com/?q='+encodeURIComponent(q.slice(0,4000)),'_blank','noopener'); addMsg('o','Opened your ChatGPT with: "'+cut(q,120)+'". Its answer shows in that tab.'); },true);
+  if(!q){ addMsg('o','Type your question first, then tap Table to send it to the Round table.'); return; }
+  var S=window.SW||{}; try{ localStorage.setItem('sw_or','on'); }catch(x){}
+  try{ if(S.QC) S.QC.toRT=true; window.SW_TIER&&window.SW_TIER.set(0,7); if(S.pickSet) S.pickSet('table'); }catch(x){}
+  var sq=document.getElementById('swQ'), go=document.getElementById('swGo'); if(!sq||!go){ addMsg('o','The Round table is not ready yet. Try again in a moment.'); return; }
+  sq.value=q; try{ sq.dispatchEvent(new Event('input',{bubbles:true})); }catch(x){}
+  if(tx){ tx.value=''; tx.dispatchEvent(new Event('input')); } V.hq=q; addMsg('o','Sending to the Round table (7 AIs on OpenRouter): "'+cut(q,120)+'"');
+  go.click(); },true);
 /* v7.38.17: bridge so Hazel's Live tools can drive the boxes */
 window.SW_UI={sqvSet:sqvSet,sqvGet:sqvGet,SPLIT_N:SPLIT_N,csPaint:csPaint,hpPaint:hpPaint,pkPaint:pkPaint,csLeft:csLeft,hpRight:hpRight,pkOn:pkOn,msgs:function(){ return V.msgs||[]; },repaint:function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); }};
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
@@ -7417,25 +7423,54 @@ function br3Build(){ var P=[], sd=7, rnd=function(){ sd=(sd*16807)%2147483647; r
     var wr=1+0.07*Math.sin(dx*11+dz*7)*Math.sin(dy*13+dz*5)+0.04*Math.sin(dz*23+dy*9);
     var x=dx*0.78*wr, y=dy*0.62*wr, z=dz*1.0*wr; if(y<-0.25) y=-0.25+(y+0.25)*0.55; if(Math.abs(x)<0.06) x+=x<0?-0.05:0.05; x+=x<0?-0.03:0.03;
     if(y<-0.05&&Math.abs(z)<0.55&&rnd()<0.25){ y-=0.12; x*=1.08; }
-    P.push({x:x,y:y-0.05,z:z,c:col(x,y,z),s:0.6+rnd()*1.1,ph:rnd()*6.28}); }
-  for(var k=0;k<160;k++){ var a=rnd()*Math.PI*2, r=Math.sqrt(rnd()); P.push({x:Math.cos(a)*r*0.42,y:-0.42-rnd()*0.16,z:0.78+Math.sin(a)*r*0.22,c:[120,140,200],s:0.5+rnd()*0.7,ph:rnd()*6.28}); }
+    var sr=1.5+rnd()*1.2; P.push({x:x,y:y-0.05,z:z,c:col(x,y,z),s:0.6+rnd()*1.1,ph:rnd()*6.28,sx:dx*sr,sy:dy*sr*0.8,sz:dz*sr}); }
+  for(var k=0;k<160;k++){ var a=rnd()*Math.PI*2, r=Math.sqrt(rnd()); var cx0=Math.cos(a)*r*0.42, cz0=0.78+Math.sin(a)*r*0.22, sr2=1.6+rnd(); P.push({x:cx0,y:-0.42-rnd()*0.16,z:cz0,c:[120,140,200],s:0.5+rnd()*0.7,ph:rnd()*6.28,sx:cx0*sr2,sy:-0.9-rnd()*0.5,sz:cz0*sr2}); }
   var E=[]; for(var i2=0;i2<P.length;i2+=2){ var best=-1, bd=1e9; for(var j=0;j<P.length;j+=3){ if(j===i2) continue; var d=(P[i2].x-P[j].x)*(P[i2].x-P[j].x)+(P[i2].y-P[j].y)*(P[i2].y-P[j].y)+(P[i2].z-P[j].z)*(P[i2].z-P[j].z); if(d<bd&&d>0.002){ bd=d; best=j; } } if(best>=0&&bd<0.05) E.push([i2,best,rnd()]); }
   BR3.P=P; BR3.E=E; BR3.lab=[['MEMORY',-0.35,-0.15,-0.75,'#ff6b78'],['CREATIVITY',-0.4,0.42,-0.4,'#c890ff'],['REASONING',0.05,0.6,0.05,'#ffb45a'],['LANGUAGE',0.45,0.25,0.55,'#6fb0ff'],['RESEARCH',0.4,-0.12,0.7,'#5ef09a']]; }
 function br3Draw(){ var cs=document.querySelectorAll('#swV78 canvas.v8-br3'); if(!cs.length) return; if(!BR3.P) br3Build();
+  /* v7.38.25 (David: "i want to see it take form and shape as the models are working and processing and with who", "i want to be able to move the live brain"):
+     each AI owns a slice of the brain in its own color; its dots fly in while it works and lock in when it is done; hand-offs streak between slices; drag to turn it */
   var now=performance.now(), t=(now-BR3.t0)/1000, rm=false; try{ rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(x){}
-  var yaw=rm?0.6:t*0.42, tilt=0.18+Math.sin(t*0.3)*0.05, cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
-  var busy=false; try{ busy=running(curRun())||!!(window.SW_LIPS&&window.SW_LIPS.on); }catch(x){} var glow=busy?1.35:1;
+  if(!BR3.drag){ BR3.vy=(BR3.vy||0)*0.95; BR3.dy=(BR3.dy||0)+BR3.vy; }
+  var yaw=(rm?0.6:t*0.42)+(BR3.dy||0), tilt=0.18+Math.sin(t*0.3)*0.05+(BR3.dt||0), cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
+  var run=null, live=false, seats=[]; try{ run=curRun(); live=running(run); seats=(run&&run.seats&&run.seats.length?run.seats:idleSeats()).slice(0,7); }catch(x){}
+  var talk=false; try{ talk=!!(window.SW_LIPS&&window.SW_LIPS.on); }catch(x){} var glow=(live||talk)?1.3:1;
+  var keys=seats.map(function(s){ return s.key; }), sig=keys.join(',');
+  if(BR3.sig!==sig){ BR3.sig=sig; BR3.f=BR3.f||{}; }
+  var n=Math.max(1,keys.length), runSig=live?('r|'+((run&&run.q)||'')):'idle';
+  if(BR3.runSig!==runSig){ BR3.runSig=runSig; if(live){ keys.forEach(function(k){ BR3.f[k]=0; }); BR3.hs=Date.now(); } }
+  var colOf=function(k){ try{ if(PIC.seat[k]) return PIC.seat[k][4]; }catch(x){} return '#8fb4ff'; }, rgb=function(h){ h=String(h).replace('#',''); if(h.length===3) h=h.replace(/(.)/g,'$1$1'); var v=parseInt(h,16)||0x8fb4ff; return [v>>16&255,v>>8&255,v&255]; };
+  var tgt={}, stt={}; seats.forEach(function(s){ var k=s.key, st0=String(s.status||''), f;
+    if(!live){ f=1; st0='idle'; } else if(st0==='done'||s.answer||s.text){ f=1; st0='done'; } else if(st0==='error'||st0==='failed'){ f=0.25; st0='error'; } else { f=0.62+0.08*Math.sin(t*1.7+k.length); st0='work'; }
+    tgt[k]=f; stt[k]=st0; var c=BR3.f[k]; if(c==null) c=live?0:1; BR3.f[k]=c+(f-c)*(f>c?0.025:0.06); });
+  var secOf=function(p){ var a=(Math.atan2(p.z,p.x)+Math.PI)/(2*Math.PI); return Math.min(n-1,Math.floor(a*n)); };
+  var ev=[]; try{ var nowD=Date.now(); (V.hand||[]).forEach(function(h){ if(nowD-h.t<2600&&keys.indexOf(h.a)>=0&&keys.indexOf(h.b)>=0&&h.a!==h.b) ev.push({a:keys.indexOf(h.a),b:keys.indexOf(h.b),u:(nowD-h.t)/2600,k:h.a}); }); }catch(x){}
   cs.forEach(function(cv){ var W=cv.width, H=cv.height, g=cv.getContext('2d'); if(!g) return; g.clearRect(0,0,W,H); g.globalCompositeOperation='lighter';
+    if(!cv.__drag){ cv.__drag=1; cv.style.touchAction='none'; cv.style.cursor='grab'; var fo=cv.parentNode; if(fo&&fo.style) fo.style.pointerEvents='auto'; cv.style.pointerEvents='auto';
+      cv.addEventListener('pointerdown',function(e){ BR3.drag={x:e.clientX,y:e.clientY,dy:BR3.dy||0,dt:BR3.dt||0,lx:e.clientX,lt:performance.now()}; BR3.vy=0; cv.style.cursor='grabbing'; try{ cv.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); e.stopPropagation(); });
+      cv.addEventListener('pointermove',function(e){ var d=BR3.drag; if(!d) return; var nw=performance.now(); BR3.dy=d.dy+(e.clientX-d.x)*0.012; BR3.dt=Math.max(-0.9,Math.min(0.9,d.dt+(e.clientY-d.y)*0.008)); BR3.vy=(e.clientX-d.lx)*0.012*Math.min(1,16/Math.max(1,nw-d.lt)); d.lx=e.clientX; d.lt=nw; e.stopPropagation(); });
+      var up=function(e){ if(BR3.drag){ BR3.drag=null; cv.style.cursor='grab'; } }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+      cv.addEventListener('dblclick',function(e){ BR3.dy=0; BR3.dt=0; BR3.vy=0; e.stopPropagation(); }); cv.addEventListener('click',function(e){ e.stopPropagation(); }); }
     var S=Math.min(W*0.46,H*0.62), ox=W/2, oy=H*0.47, pr=function(p){ var x=p.x*cy+p.z*sy, z=-p.x*sy+p.z*cy, y=p.y*ct-z*st, z2=p.y*st+z*ct, f=3/(3+z2); return [ox+x*S*f, oy-y*S*f, z2, f]; };
-    var Q=BR3.P.map(pr);
-    BR3.E.forEach(function(e){ var a=Q[e[0]], b=Q[e[1]], c=BR3.P[e[0]].c, al=(0.10+0.12*(1-(a[2]+1)/2))*glow; g.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al.toFixed(3)+')'; g.lineWidth=1; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke();
-      var ph=(t*0.6+e[2])%1; if(e[2]<0.18){ var x=a[0]+(b[0]-a[0])*ph, y=a[1]+(b[1]-a[1])*ph; g.fillStyle='rgba(255,255,255,'+(0.5*glow).toFixed(2)+')'; g.beginPath(); g.arc(x,y,1.6,0,6.283); g.fill(); } });
-    for(var i=0;i<Q.length;i++){ var q=Q[i], p=BR3.P[i], front=1-(q[2]+1.2)/2.4, tw=0.75+0.25*Math.sin(t*2.2+p.ph), r=p.s*q[3]*(1.6+front*1.4), al=Math.max(0.12,Math.min(1,(0.35+front*0.75)*tw*glow));
-      g.fillStyle='rgba('+p.c[0]+','+p.c[1]+','+p.c[2]+','+(al*0.22).toFixed(3)+')'; g.beginPath(); g.arc(q[0],q[1],r*3.2,0,6.283); g.fill();
-      g.fillStyle='rgba('+Math.min(255,p.c[0]+60)+','+Math.min(255,p.c[1]+60)+','+Math.min(255,p.c[2]+60)+','+al.toFixed(3)+')'; g.beginPath(); g.arc(q[0],q[1],r,0,6.283); g.fill(); }
-    g.globalCompositeOperation='source-over'; g.textAlign='center'; g.font='700 '+Math.round(H*0.042)+'px system-ui,-apple-system,sans-serif';
-    BR3.lab.forEach(function(l){ var q=pr({x:l[1],y:l[2],z:l[3]}), vis=Math.max(0,Math.min(1,(-q[2]+0.15)*2.2)); if(vis<0.05) return; g.globalAlpha=vis; g.shadowColor=l[4]; g.shadowBlur=12; g.fillStyle='#fff'; g.fillText(l[0],q[0],q[1]); g.shadowBlur=0; g.globalAlpha=1; });
-    var sx=ox, syy=oy+S*0.62; g.globalCompositeOperation='lighter'; var gr=g.createLinearGradient(sx,syy-20,sx,H); gr.addColorStop(0,'rgba(255,170,60,0.0)'); gr.addColorStop(1,'rgba(255,170,60,0.55)'); g.strokeStyle=gr; g.lineWidth=5; g.beginPath(); g.moveTo(sx,syy-10); g.bezierCurveTo(sx-8,syy+20,sx+8,H-30,sx,H); g.stroke(); g.globalCompositeOperation='source-over'; }); }
+    var pos=BR3.P.map(function(p){ var k=keys[secOf(p)], f=BR3.f[k]; if(f==null) f=1; var e=f<0?0:f>1?1:f, e2=e*e*(3-2*e), wob=(1-e2)*0.25, sx=p.sx+Math.sin(t*0.9+p.ph)*wob, syy=p.sy+Math.cos(t*0.7+p.ph)*wob, sz=p.sz+Math.sin(t*0.5+p.ph*2)*wob;
+      return {x:sx+(p.x-sx)*e2, y:syy+(p.y-syy)*e2, z:sz+(p.z-sz)*e2, e:e2, k:k}; });
+    var Q=pos.map(pr), C={}; keys.forEach(function(k){ C[k]=rgb(colOf(k)); });
+    BR3.E.forEach(function(e){ var pa=pos[e[0]], pb=pos[e[1]]; if(pa.k!==pb.k||pa.e<0.85) return; var a=Q[e[0]], b=Q[e[1]], c=C[pa.k]||BR3.P[e[0]].c, al=(0.10+0.12*(1-(a[2]+1)/2))*glow*pa.e; g.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al.toFixed(3)+')'; g.lineWidth=1; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke();
+      var ph=(t*0.6+e[2])%1; if(e[2]<0.14){ var x=a[0]+(b[0]-a[0])*ph, y=a[1]+(b[1]-a[1])*ph; g.fillStyle='rgba(255,255,255,'+(0.45*glow).toFixed(2)+')'; g.beginPath(); g.arc(x,y,1.5,0,6.283); g.fill(); } });
+    for(var i=0;i<Q.length;i++){ var q=Q[i], p=BR3.P[i], c=C[pos[i].k]||p.c, ee=pos[i].e, front=1-(q[2]+1.2)/2.4, tw=0.75+0.25*Math.sin(t*2.2+p.ph), r=p.s*q[3]*(1.6+front*1.4), al=Math.max(0.1,Math.min(1,(0.35+front*0.75)*tw*glow))*(0.35+0.65*ee);
+      if(q[0]<-20||q[0]>W+20||q[1]<-20||q[1]>H+20) continue;
+      g.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(al*0.22).toFixed(3)+')'; g.beginPath(); g.arc(q[0],q[1],r*3.2,0,6.283); g.fill();
+      g.fillStyle='rgba('+Math.min(255,c[0]+70)+','+Math.min(255,c[1]+70)+','+Math.min(255,c[2]+70)+','+al.toFixed(3)+')'; g.beginPath(); g.arc(q[0],q[1],r,0,6.283); g.fill(); }
+    /* hand-offs: a comet from one AI's slice to another's */
+    var cen=function(j){ var a=(j+0.5)/n*2*Math.PI-Math.PI; return pr({x:Math.cos(a)*0.62,y:0.12,z:Math.sin(a)*0.8}); };
+    ev.forEach(function(v){ var A=cen(v.a), B=cen(v.b), u=v.u, c=C[keys[v.a]]||[255,255,255], mx=(A[0]+B[0])/2, my=Math.min(A[1],B[1])-S*0.35, bz=function(s){ var m=1-s; return [m*m*A[0]+2*m*s*mx+s*s*B[0], m*m*A[1]+2*m*s*my+s*s*B[1]]; };
+      for(var j=0;j<10;j++){ var s2=Math.max(0,u-j*0.025), P2=bz(s2), al2=(1-j/10)*(1-u*0.6); g.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(al2*0.8).toFixed(3)+')'; g.beginPath(); g.arc(P2[0],P2[1],(5-j*0.4)*S/280,0,6.283); g.fill(); } });
+    g.globalCompositeOperation='source-over'; g.textAlign='center';
+    var fs=Math.round(H*0.075); keys.forEach(function(k,j){ var q=cen(j), vis=Math.max(0,Math.min(1,(-q[2]+0.25)*2)); if(vis<0.05) return; var nm=(seats[j]&&seats[j].name)||k; try{ if(PF.name&&PF.name[k]) nm=PF.name[k]; }catch(x){} var s0=stt[k], sub=live?(s0==='done'?'done':s0==='error'?'no answer':'thinking...'):'';
+      g.globalAlpha=vis; g.shadowColor=colOf(k); g.shadowBlur=12; g.fillStyle='#fff'; g.font='700 '+fs+'px system-ui,-apple-system,sans-serif'; g.fillText(nm,q[0],q[1]);
+      if(sub){ g.font='600 '+Math.round(fs*0.7)+'px system-ui,-apple-system,sans-serif'; g.fillStyle=s0==='done'?'#9ff5c8':s0==='error'?'#ffb0b0':'#ffe09a'; g.fillText(sub,q[0],q[1]+fs*0.95); }
+      g.shadowBlur=0; g.globalAlpha=1; });
+    var sx=ox, syy2=oy+S*0.62; g.globalCompositeOperation='lighter'; var gr=g.createLinearGradient(sx,syy2-20,sx,H); gr.addColorStop(0,'rgba(255,170,60,0.0)'); gr.addColorStop(1,'rgba(255,170,60,0.55)'); g.strokeStyle=gr; g.lineWidth=5; g.beginPath(); g.moveTo(sx,syy2-10); g.bezierCurveTo(sx-8,syy2+20,sx+8,H-30,sx,H); g.stroke(); g.globalCompositeOperation='source-over'; }); }
 (function br3Loop(){ var go=function(){ try{ br3Draw(); }catch(e){} }; var last=0, raf=function(){ last=performance.now(); go(); requestAnimationFrame(raf); }; requestAnimationFrame(raf); setInterval(function(){ if(performance.now()-last>200) go(); },120); })();
 function brPaintV735(g,now,L){ var G=BR.g; if(!G||!G.pic) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
@@ -8505,6 +8540,7 @@ html.sw-kb #swVerTag{display:none!important}</style>
 #swV78 .v8-res>.v8-sqp{top:4px;left:5px}
 #swV78 .v8-resx>.v8-sqb{height:100%;display:flex;flex-direction:column;overflow:hidden}
 /* v7.38.6 (David: "make the round table sized correctly in that box nice and big") */
+#swV78 .v8-sqf>.v8-tp{height:100%;min-height:120px}
 #swV78 .v8-resx .v8-sqf{flex:1 1 auto;height:auto;display:flex;flex-direction:column;min-height:0}
 #swV78 .v8-resx .v8-tp{flex:1 1 auto;height:auto!important;min-height:0}
 #swV78 .v8-sqp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
