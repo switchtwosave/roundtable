@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.22-clean-voice-chat-live-dec11';
+var VERSION='v7.38.23-ask-my-chatgpt-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6529,7 +6529,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
        '<button type="button" class="v8-conn" id="v8Conn" aria-label="Connect the AIs (OpenRouter)" title="Connect the AIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 7V3h-2v4h-4V3H8v4H7a1 1 0 0 0-1 1v4a6 6 0 0 0 5 5.9V22h2v-4.1a6 6 0 0 0 5-5.9V8a1 1 0 0 0-1-1z"/></svg></button>'+
        '<button type="button" class="v8-tbi" id="v8TblI" aria-label="Show or hide the table" title="Table" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="3.5" cy="10" r="1.8" fill="currentColor"/><circle cx="20.5" cy="10" r="1.8" fill="currentColor"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/><circle cx="19" cy="19" r="1.8" fill="currentColor"/></svg></button>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Type your question here…" aria-label="Type your question here"></textarea>'+
-       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
+       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-gpt" id="v8Gpt" aria-label="Ask my ChatGPT" title="Ask my ChatGPT (opens your own ChatGPT with this question)">GPT</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
   $('v8TblI').addEventListener('click',function(e){ e.stopPropagation(); tblIconTap(); });
@@ -6863,6 +6863,12 @@ function gwTick(){ var h=null, hs=document.querySelectorAll('#swV78 .v8-gw'); fo
   if(!h){ if(GW.node) GW.node.style.display='none'; return; } if(!GW.node) gwBuild(); var r=h.getBoundingClientRect(), st=GW.node.style; st.display='flex'; st.left=r.left+'px'; st.top=r.top+'px'; st.width=r.width+'px'; st.height=r.height+'px';
   var run=curRun(), q=run&&(run.originalQ||run.q)||''; if(q&&q!==GW.auto){ GW.auto=q; gwGo(q); } }
 setInterval(gwTick,250); window.addEventListener('resize',gwTick); window.addEventListener('scroll',gwTick,true);
+
+/* v7.38.23 (David, Dec 11: "log into my chat gpt account ... from the oracle" -> "Yes, add it"): the Oracle can't use a ChatGPT login, so this opens his own signed-in ChatGPT with the question filled in. Free on his plan; the answer stays in that tab. */
+document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#v8Gpt'); if(!b) return; e.preventDefault();
+  var tx=document.getElementById('v8Tx'), q=tx&&tx.value.trim(); if(!q){ var ms=V.msgs||[]; for(var i=ms.length-1;i>=0;i--){ if(ms[i].who==='u'){ q=String(ms[i].text||'').trim(); break; } } }
+  if(!q){ addMsg('o','Type your question first, then tap GPT to ask your own ChatGPT.'); return; }
+  window.open('https://chatgpt.com/?q='+encodeURIComponent(q.slice(0,4000)),'_blank','noopener'); addMsg('o','Opened your ChatGPT with: "'+cut(q,120)+'". Its answer shows in that tab.'); },true);
 /* v7.38.17: bridge so Hazel's Live tools can drive the boxes */
 window.SW_UI={sqvSet:sqvSet,sqvGet:sqvGet,SPLIT_N:SPLIT_N,csPaint:csPaint,hpPaint:hpPaint,pkPaint:pkPaint,csLeft:csLeft,hpRight:hpRight,pkOn:pkOn,msgs:function(){ return V.msgs||[]; },repaint:function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); }};
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
@@ -8482,6 +8488,8 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 #v8Gw iframe{flex:1;border:0;width:100%;background:#fff}
 /* v7.38.19 (David, Dec 11: "get rid of this ill figure out how i want to use this"): Paid / Free switch hidden for now */
 #swV78 .v8-seg[aria-label="Paid or free"],#v8TierSeg{display:none!important}
+#swV78 .v8-gpt{align-self:flex-end;margin-bottom:3px;flex:none;height:48px;min-width:48px;padding:0 10px;border-radius:24px;border:1px solid rgba(62,230,160,.5);background:#0d2a22;color:#9ff5d0;font:800 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
+#swV78 .v8-gpt:hover{background:#12392d}
 #swV78 .v8-wlbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 0%,rgba(255,80,80,.14),rgba(10,16,30,.92) 70%);border:1px solid rgba(255,110,110,.3);color:#eaf2ff}
 #swV78 .v8-wlh{display:flex;align-items:center;gap:8px;min-width:0}
 #swV78 .v8-wlh b{font-size:12px;letter-spacing:.08em;color:#fff;background:#e5484d;border-radius:5px;padding:2px 7px}
