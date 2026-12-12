@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.26-real-lipsync-dec11';
+var VERSION='v7.38.27-table-panel-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6541,7 +6541,7 @@ function build(){ if($('swV78')) return; var sw=$('sw'); if(!sw) return;
        '<button type="button" class="v8-conn" id="v8Conn" aria-label="Connect the AIs (OpenRouter)" title="Connect the AIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 7V3h-2v4h-4V3H8v4H7a1 1 0 0 0-1 1v4a6 6 0 0 0 5 5.9V22h2v-4.1a6 6 0 0 0 5-5.9V8a1 1 0 0 0-1-1z"/></svg></button>'+
        '<button type="button" class="v8-tbi" id="v8TblI" aria-label="Show or hide the table" title="Table" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="3.5" cy="10" r="1.8" fill="currentColor"/><circle cx="20.5" cy="10" r="1.8" fill="currentColor"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/><circle cx="19" cy="19" r="1.8" fill="currentColor"/></svg></button>'+
        '<textarea class="v8-tx" id="v8Tx" rows="1" maxlength="2000" placeholder="Type your question here…" aria-label="Type your question here"></textarea>'+
-       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-gpt" id="v8Gpt" aria-label="Ask the Round table" title="Ask the Round table: all 7 AIs through OpenRouter">Table</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
+       '<button type="button" class="v8-stop" id="v8Stop" hidden aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button><button type="button" class="v8-mic" id="v8Go" aria-label="Talk instead of typing">'+MIC+'</button><button type="button" class="v8-send" id="v8Send" aria-label="Send" disabled>'+SEND+'<span>Send</span></button><button type="button" class="v8-gpt" id="v8Gpt" aria-label="Ask your AIs" title="Ask your AIs: open each one, or have HQ run the council">Table</button><button type="button" class="v8-live" id="v8Live" data-st="idle" aria-pressed="false" aria-label="Start a live voice chat with the Oracle"><i aria-hidden="true"></i><span class="v8-lw">Live</span></button></div>'+
    '</div></section>';
   sw.insertBefore(d, sw.firstChild);
   $('v8TblI').addEventListener('click',function(e){ e.stopPropagation(); tblIconTap(); });
@@ -6877,16 +6877,36 @@ function gwTick(){ var h=null, hs=document.querySelectorAll('#swV78 .v8-gw'); fo
 setInterval(gwTick,250); window.addEventListener('resize',gwTick); window.addEventListener('scroll',gwTick,true);
 
 /* v7.38.23 (David, Dec 11: "log into my chat gpt account ... from the oracle" -> "Yes, add it"): the Oracle can't use a ChatGPT login, so this opens his own signed-in ChatGPT with the question filled in. Free on his plan; the answer stays in that tab. */
-/* v7.38.25 (David, Dec 11: "make chat gpt the council button or roundtable that uses open router"): this button sends the question to the full Round table (7 AIs) through OpenRouter */
-document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#v8Gpt'); if(!b) return; e.preventDefault();
-  var tx=document.getElementById('v8Tx'), q=tx&&tx.value.trim(); if(!q){ var ms=V.msgs||[]; for(var i=ms.length-1;i>=0;i--){ if(ms[i].who==='u'){ q=String(ms[i].text||'').trim(); break; } } }
-  if(!q){ addMsg('o','Type your question first, then tap Table to send it to the Round table.'); return; }
-  var S=window.SW||{}; try{ localStorage.setItem('sw_or','on'); }catch(x){}
-  try{ if(S.QC) S.QC.toRT=true; window.SW_TIER&&window.SW_TIER.set(0,7); if(S.pickSet) S.pickSet('table'); }catch(x){}
+/* v7.38.27 (David, Dec 11: "if I press table, all my LLMs open up in the browser, like one at a time ... either HQ or this app could essentially type in the browser"):
+   Table opens a panel. Each AI button opens that AI in a new tab with the question already in (or copied to paste). "HQ runs the council" hands it to the Round table page HQ checks every 15 min. OpenRouter stays as a small extra. */
+var TBP={q:'',done:{}};
+var TBP_AI=[['chatgpt','ChatGPT','https://chatgpt.com/?q='],['claude','Claude','https://claude.ai/new?q='],['perplexity','Perplexity','https://www.perplexity.ai/search?q='],['grok','Grok','https://grok.com/?q='],['gemini','Gemini','https://gemini.google.com/app'],['deepseek','DeepSeek','https://chat.deepseek.com/'],['meta','Meta AI','https://www.meta.ai/']];
+function tbpQ(){ var tx=document.getElementById('v8Tx'), q=tx&&tx.value.trim(); if(!q){ var ms=V.msgs||[]; for(var i=ms.length-1;i>=0;i--){ if(ms[i].who==='u'){ q=String(ms[i].text||'').trim(); break; } } } return q||''; }
+function tbpCopy(q){ try{ navigator.clipboard&&navigator.clipboard.writeText(q).catch(function(){}); }catch(x){} }
+function tbpPaint(){ var d=document.getElementById('v8Tbp'); if(!d) return; var nx=null; TBP_AI.forEach(function(a){ if(!nx&&!TBP.done[a[0]]) nx=a[0]; });
+  d.innerHTML='<div class="v8-tbp-h"><b>Ask your AIs</b><button type="button" class="v8-tbp-x" data-x="1" aria-label="Close">&#10005;</button></div>'+
+   '<div class="v8-tbp-q"></div>'+
+   '<div class="v8-tbp-l">Tap each one. It opens in a new tab with your question.'+'</div>'+
+   '<div class="v8-tbp-r">'+TBP_AI.map(function(a){ var paste=a[2].slice(-3)!=='?q='; return '<button type="button" data-ai="'+a[0]+'" class="'+(TBP.done[a[0]]?'done':'')+(a[0]===nx?' next':'')+'">'+(TBP.done[a[0]]?'&#10003; ':'')+a[1]+(paste?' <i>paste</i>':'')+'</button>'; }).join('')+'</div>'+
+   '<button type="button" class="v8-tbp-hq" data-hq="1">HQ runs the whole council for me</button>'+
+   '<button type="button" class="v8-tbp-or" data-or="1">Round table on OpenRouter (needs credits)</button>';
+  d.querySelector('.v8-tbp-q').textContent='"'+(TBP.q.length>160?TBP.q.slice(0,157)+'...':TBP.q)+'"'; }
+function tbpOpen(){ var q=tbpQ(); if(!q){ addMsg('o','Type your question first, then tap Table.'); return; } TBP.q=q; TBP.done={}; tbpCopy(q);
+  var d=document.getElementById('v8Tbp'); if(!d){ d=document.createElement('div'); d.id='v8Tbp'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Ask your AIs'); document.body.appendChild(d); }
+  tbpPaint(); d.hidden=false; var b=document.getElementById('v8Gpt'); if(b){ var r=b.getBoundingClientRect(); d.style.right=Math.max(8,window.innerWidth-r.right)+'px'; d.style.bottom=Math.max(8,window.innerHeight-r.top+10)+'px'; } }
+function tbpOR(q){ var S=window.SW||{}; try{ localStorage.setItem('sw_or','on'); }catch(x){} try{ if(S.QC) S.QC.toRT=true; window.SW_TIER&&window.SW_TIER.set(0,7); if(S.pickSet) S.pickSet('table'); }catch(x){}
   var sq=document.getElementById('swQ'), go=document.getElementById('swGo'); if(!sq||!go){ addMsg('o','The Round table is not ready yet. Try again in a moment.'); return; }
-  sq.value=q; try{ sq.dispatchEvent(new Event('input',{bubbles:true})); }catch(x){}
-  if(tx){ tx.value=''; tx.dispatchEvent(new Event('input')); } V.hq=q; addMsg('o','Sending to the Round table (7 AIs on OpenRouter): "'+cut(q,120)+'"');
-  go.click(); },true);
+  sq.value=q; try{ sq.dispatchEvent(new Event('input',{bubbles:true})); }catch(x){} var tx=document.getElementById('v8Tx'); if(tx){ tx.value=''; tx.dispatchEvent(new Event('input')); } V.hq=q; addMsg('o','Sending to the Round table on OpenRouter: "'+cut(q,120)+'"'); go.click(); }
+document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return;
+  if(t.closest('#v8Gpt')){ e.preventDefault(); var d0=document.getElementById('v8Tbp'); if(d0&&!d0.hidden){ d0.hidden=true; return; } tbpOpen(); return; }
+  var d=document.getElementById('v8Tbp'); if(!d||d.hidden) return;
+  if(!t.closest('#v8Tbp')){ d.hidden=true; return; }
+  if(t.closest('[data-x]')){ d.hidden=true; return; }
+  var ai=t.closest('[data-ai]'); if(ai){ var k=ai.dataset.ai, A=TBP_AI.filter(function(x){ return x[0]===k; })[0]; if(!A) return; var pre=A[2].slice(-3)==='?q=', u=pre?A[2]+encodeURIComponent(TBP.q.slice(0,4000)):A[2]; tbpCopy(TBP.q); window.open(u,'_blank','noopener'); TBP.done[k]=1; tbpPaint();
+    addMsg('o',pre?('Opened your '+A[1]+' with the question.'):('Opened your '+A[1]+'. The question is copied: click its box and paste (Cmd+V).')); return; }
+  if(t.closest('[data-hq]')){ tbpCopy(TBP.q); window.open('https://claude.ai/artifact/MjGGuyzeZ3AxCRnj9JSU73','_blank','noopener'); d.hidden=true;
+    addMsg('o','Opened your Round Table page. Your question is copied: paste it in the Round table box and tap the gold Round table button. HQ checks every 15 minutes (7 AM to 11 PM), types it into your signed-in AIs in Chrome, and posts the verdict on that page. Keep the Mac awake.'); return; }
+  if(t.closest('[data-or]')){ d.hidden=true; tbpOR(TBP.q); return; } },true);
 /* v7.38.17: bridge so Hazel's Live tools can drive the boxes */
 window.SW_UI={sqvSet:sqvSet,sqvGet:sqvGet,SPLIT_N:SPLIT_N,csPaint:csPaint,hpPaint:hpPaint,pkPaint:pkPaint,csLeft:csLeft,hpRight:hpRight,pkOn:pkOn,msgs:function(){ return V.msgs||[]; },repaint:function(){ try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} try{ window.dispatchEvent(new Event('resize')); }catch(x){} },120); }};
 document.addEventListener('change',function(e){ var sel=e.target&&e.target.closest&&e.target.closest('#swV78 .v8-sqp select'); if(!sel) return; sqvSet(sel.dataset.slot,sel.value); try{ NEWS.man=Date.now(); newsPill(); }catch(x){} try{ V.monSig=''; paintMonitor0(true); }catch(x){} setTimeout(function(){ try{ drawTable(); }catch(x){} },120); },true);
@@ -8585,6 +8605,19 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 /* v7.38.19 (David, Dec 11: "get rid of this ill figure out how i want to use this"): Paid / Free switch hidden for now */
 #swV78 .v8-seg[aria-label="Paid or free"],#v8TierSeg{display:none!important}
 #swV78 .v8-gpt{align-self:flex-end;margin-bottom:3px;flex:none;height:48px;min-width:48px;padding:0 10px;border-radius:24px;border:1px solid rgba(62,230,160,.5);background:#0d2a22;color:#9ff5d0;font:800 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
+#v8Tbp{position:fixed;z-index:95;width:min(360px,calc(100vw - 16px));background:#0f1726;border:1px solid #2d3d57;border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);color:#eaf2ff;font:14px/1.35 system-ui,-apple-system,sans-serif}
+#v8Tbp[hidden]{display:none}
+#v8Tbp .v8-tbp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#v8Tbp .v8-tbp-x{background:none;border:0;color:#9fb0c6;font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
+#v8Tbp .v8-tbp-q{color:#cfe0ff;font-style:italic;font-size:13px;margin-bottom:6px;word-break:break-word}
+#v8Tbp .v8-tbp-l{color:#9fb0c6;font-size:12.5px;margin-bottom:8px}
+#v8Tbp .v8-tbp-r{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#v8Tbp .v8-tbp-r button{min-height:40px;border-radius:10px;border:1px solid #2d3d57;background:#16213a;color:#eaf2ff;font:600 13px system-ui,-apple-system,sans-serif;cursor:pointer}
+#v8Tbp .v8-tbp-r button i{font-style:normal;font-size:10.5px;color:#9fb0c6;margin-left:4px}
+#v8Tbp .v8-tbp-r button.next{border-color:#3ee6a0;box-shadow:0 0 0 1px #3ee6a0 inset}
+#v8Tbp .v8-tbp-r button.done{background:#0d2a22;color:#9ff5d0}
+#v8Tbp .v8-tbp-hq{width:100%;min-height:44px;border-radius:12px;border:0;background:#ffb02e;color:#1a1204;font:800 14px system-ui,-apple-system,sans-serif;cursor:pointer;margin-bottom:6px}
+#v8Tbp .v8-tbp-or{width:100%;background:none;border:0;color:#9fb0c6;font-size:12px;text-decoration:underline;cursor:pointer;min-height:28px}
 #swV78 .v8-gpt:hover{background:#12392d}
 #swV78 .v8-wlbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 0%,rgba(255,80,80,.14),rgba(10,16,30,.92) 70%);border:1px solid rgba(255,110,110,.3);color:#eaf2ff}
 #swV78 .v8-wlh{display:flex;align-items:center;gap:8px;min-width:0}
