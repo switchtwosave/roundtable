@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.21-live-desk-box-dec11';
+var VERSION='v7.38.22-clean-voice-chat-live-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3623,7 +3623,7 @@ var KK={tts:null,p:null,q:[],busy:false,gen:0,audio:null,bad:false};
 function kkLips(x){ try{ if(window.SW_LIPS) window.SW_LIPS.set(!!x); }catch(e){} }
 function kkSplit(t){ var parts=String(t).match(/[^.!?]+[.!?]*\s*/g)||[t], out=[], cur=''; parts.forEach(function(p){ if((cur+p).length>220&&cur){ out.push(cur.trim()); cur=p; } else cur+=p; }); if(cur.trim()) out.push(cur.trim()); return out; }
 async function kkLoad(){ if(KK.tts) return KK.tts; if(KK.bad) throw new Error('no free voice'); if(!KK.p) KK.p=(async function(){ var ok=false; try{ ok=!!(navigator.gpu&&await navigator.gpu.requestAdapter()); }catch(e){} if(!ok) throw new Error('no WebGPU');
-    var m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js'); KK.tts=await m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'fp16',device:'webgpu'}); return KK.tts; })();
+    var m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js'); KK.tts=await m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'fp32',device:'webgpu'} /* v7.38.22 (David: "the sound is messed up"): fp16 came out distorted; fp32 matches the reference voice */); return KK.tts; })();
   try{ return await KK.p; }catch(e){ KK.bad=true; KK.p=null; throw e; } }
 function kkClip(tts,t){ return tts.generate(t,{voice:'af_heart'}).then(function(a){ return URL.createObjectURL(a.toBlob()); }); }
 function kkPlay(u,g){ return new Promise(function(res){ if(g!==KK.gen||hzMuted()){ res(); return; } var a=new Audio(u); KK.audio=a; a.onplaying=function(){ kkLips(true); }; a.onended=a.onerror=a.onpause=function(){ kkLips(false); try{ URL.revokeObjectURL(u); }catch(x){} res(); }; var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ res(); }); }); }
@@ -6676,7 +6676,12 @@ function wlLine(run,e){ var n=wlName(e.seat), lab=function(k){ try{ return cut(o
     case 'error': return 'Problem: '+tx(e.message||e.text);
   } return ''; }
 function wlHtml(){ var run=curRun(), ev=(run&&run.events)||[], live=running(run);
-  if(!run||!ev.length) return '<div class="v8-wl0"><span class="v8-wl-dot off"></span><b>Nothing running right now</b><span>Ask the council a question and you will see it here live: who is thinking, who answered what, who changed their mind, and the verdict.</span><a href="https://claude.ai/artifact/BJxYE8dXZJkA765TNKMTLX" target="_blank" rel="noopener noreferrer">HQ council desk &#8599;</a></div>';
+  if(!run||!ev.length){ var ms=(V.msgs||[]), ui=-1; for(var k=ms.length-1;k>=0;k--){ if(ms[k].who==='u'){ ui=k; break; } }
+    /* v7.38.22 (David: "nothing is running in live"): with only Claude answering there is no council run, so show the chat live */
+    if(ui>=0){ var after=ms.slice(ui+1).filter(function(m){ return /^o\b/.test(m.who); }), last=after.length?String(after[after.length-1].text||''):'', think=!after.length||/is thinking…$/.test(last);
+      var ans=last.replace(/^Claude:\s*/,'').replace(/\s*\(\$?[\d.]+[^)]*key\)\s*$/,'').replace(/[*#_`]/g,'');
+      return '<div class="v8-wlh"><span class="v8-wl-dot'+(think?'':' off')+'"></span><b>'+(think?'LIVE':'DONE')+'</b><span class="v8-wlq">'+esc(cut(ms[ui].text,110))+'</span></div><div class="v8-wln">'+(think?'Now: <b>Claude</b> is thinking…':'<b>Claude</b> answered')+'</div>'+(think?'':'<ul class="v8-wll"><li>'+esc(cut(ans,420))+'</li></ul>')+'<div class="v8-wln" style="color:#8a9bb2;font-size:12px">Only Claude is answering right now. Turn on the other AIs to watch the full council debate here.</div>'; }
+    return '<div class="v8-wl0"><span class="v8-wl-dot off"></span><b>Nothing running right now</b><span>Ask the council a question and you will see it here live: who is thinking, who answered what, who changed their mind, and the verdict.</span><a href="https://claude.ai/artifact/BJxYE8dXZJkA765TNKMTLX" target="_blank" rel="noopener noreferrer">HQ council desk &#8599;</a></div>'; }
   var lines=[], now=''; for(var i=ev.length-1;i>=0&&lines.length<7;i--){ var l=wlLine(run,ev[i]); if(!l) continue; if(!now&&ev[i].seat) now=wlName(ev[i].seat); lines.push('<li class="t-'+esc(ev[i].type)+'">'+esc(l)+'</li>'); }
   return '<div class="v8-wlh"><span class="v8-wl-dot'+(live?'':' off')+'"></span><b>'+(live?'LIVE':'DONE')+'</b><span class="v8-wlq">'+esc(cut(run.originalQ||run.q||'',110))+'</span></div>'+
     (live&&now?'<div class="v8-wln">Now: <b>'+esc(now)+'</b>'+(run.stage?' · '+esc(String(run.stage).replace(/_/g,' ')):'')+'</div>':'')+'<ul class="v8-wll">'+lines.join('')+'</ul>'; }
