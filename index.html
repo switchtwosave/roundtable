@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.31-live-websocket-only-dec11';
+var VERSION='v7.38.32-table-words-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6977,7 +6977,7 @@ function routeTick(){ var box=$('v8Route'); if(!box) return; var t=rtTurn(), run
   var wb=box.querySelector('.rt-who'); if(wb) wb.addEventListener('click',function(){ if(tb) tb.click(); RT.sig=''; routeTick(); });
   // the ask goes onto the table: a beam from Claude's seat to the seat it asked, with the question and why
   var ak=t.dataset.t0+'|'+tgt; if(tgt&&p&&RT.seen!==ak){ RT.seen=ak; V.ask={a:'claude',b:tgt,q:q,why:why,t:Date.now()};
-    if(tgt!=='claude') V.hand.push({a:'claude',b:tgt,k:'ask',t:Date.now()});
+    if(tgt!=='claude'){ V.hand.push({a:'claude',b:tgt,k:'ask',t:Date.now()}); try{ tfPush('claude','Claude','asks '+seatName(curRun(),tgt),q); }catch(x){} }
     if(!V.big&&!tblWanted()&&!V.tblForce){ V.tblForce=true; try{ tblFold(); }catch(x){} } try{ drawTable(); }catch(x){} } }
 setInterval(routeTick,500);
 function paintTop(){ var run=curRun(), m=$('v8Meta'); if(!m) return; try{ balPaint(); }catch(x){} m.textContent=run?('Round '+(V.round||1)+' · $'+((+run.cost)||0).toFixed(2)):'7 AIs ready';
@@ -7607,10 +7607,11 @@ function brDraw(svg,L,run,seats){ var VH=L.VH||340, o=[], keys=[], f=function(v)
   o.push('<svg x="'+B.x+'" y="'+B.y+'" width="'+B.w+'" height="'+f(bh)+'" viewBox="'+vb.join(' ')+'" overflow="visible">');
   o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality" opacity="0"/></g>');
   /* v7.38.29 (David, Dec 11: "make the mind map instead of the brain" ... "Yes, build it"): the live mind map floats over the table where the brain was. Drag it to spin. */
-  o.push('<foreignObject x="150" y="10" width="960" height="560" overflow="visible"><div xmlns="http://www.w3.org/1999/xhtml" class="v8-mm v8-mm-tbl" title="Drag to spin"><canvas role="img" aria-label="Living 3D mind map of the council"></canvas></div></foreignObject>');
   o.push('<g id="brDyn" style="display:none"></g></svg>');
+  /* v7.38.32 (David, Dec 11: "get rid of the mind map over the table ... whos sending what to who in words poping up over the table"): live word bubbles */
+  o.push('<foreignObject x="30" y="-6" width="740" height="222"><div xmlns="http://www.w3.org/1999/xhtml" id="brFeed" class="v8-tfeed" role="log" aria-live="polite" aria-label="Who is saying what at the table"></div></foreignObject>');
   o.push('</svg>');
-  svg.innerHTML=o.join(''); try{ mvKick(); }catch(x){} }
+  svg.innerHTML=o.join(''); try{ tfPaint(); }catch(x){} }
 function brPaint(g,now,L){ var G=BR.g; if(!G||!G.pf) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
@@ -7816,14 +7817,15 @@ function paintChrome(){ var st=$('swCbStop'), s=$('v8Stop'); if(st&&s) s.hidden=
   if(!signedIn()&&!V.msgs.length) hello(); }
 
 /* ---------- live run hooks (called by the app) ---------- */
-function start(run){ if(V.run===run) return; V.run=run; V.hq=run.originalQ||run.q; V.prevMsgs=V.msgs.filter(function(m){ return !/sign in with OpenRouter/i.test(m.text||''); }); V.msgs=[]; V.tick=[]; V.tickSig=''; V.lean=''; V.stageSeen={}; V.round=0; V.srcs=[]; V.spark=[]; V.hand=[]; V.think={}; V.runAt=Date.now(); V.ask=null; V.finSeen=null; V.monSig=''; V.chN={};
+function start(run){ if(V.run===run) return; V.run=run; V.hq=run.originalQ||run.q; V.prevMsgs=V.msgs.filter(function(m){ return !/sign in with OpenRouter/i.test(m.text||''); }); V.msgs=[]; V.tick=[]; V.tickSig=''; V.lean=''; V.stageSeen={}; V.round=0; V.srcs=[]; V.spark=[]; V.hand=[]; V.feed=[]; V.think={}; V.runAt=Date.now(); V.ask=null; V.finSeen=null; V.monSig=''; V.chN={};
   V.msgs=(V.prevMsgs||[]).slice(-30); V.prevMsgs=null; if(V.msgs.length) V.msgs.push({who:'o',text:'New question',html:'<span class="v8-sep">New question</span>'}); try{ var stx=$('v8Tx'); if(stx&&stx.value.trim()===String(run.originalQ||run.q).trim()){ stx.value=''; stx.dispatchEvent(new Event('input')); } }catch(x){}
   addMsg('u',run.originalQ||run.q); addMsg('o','On it. '+(((run.seats&&run.seats.length)||7)===7?'Seven':((run.seats&&run.seats.length)||7))+' AIs are on this now. Watch them at the table, and type here any time to add something.');
   paintAll(); }
 function ev(e,run){ if(run!==V.run) start(run);
   if(e.type==='stage'&&e.round) V.round=e.round;
   try{ if(e.type==='answer'&&(e.round||1)===1) aiAnswer(run,e); else if(e.type==='challenge') aiChallenge(run,e); else if(e.type==='move'&&!e.revoked) aiMove(run,e); }catch(x){}
-  if(e.type==='thinking') V.think[e.seat]=1;
+  if(e.type==='thinking'){ if(!V.think[e.seat]) try{ tfPush(e.seat,seatName(run,e.seat),'is thinking',''); }catch(x){} V.think[e.seat]=1; }
+  if(e.type==='agree') try{ tfPush(e.from,seatName(run,e.from),'agrees with '+seatName(run,e.to),e.why||''); }catch(x){}
   if(e.type==='answer'||e.type==='filed'||e.type==='absent'){ delete V.think[e.seat]; V.last=e.seat; V.lastAt=Date.now(); }
   if(e.type==='challenge'||e.type==='agree'){ V.hand.push({a:e.from,b:e.to,k:e.type,t:Date.now()}); V.last=e.from; V.lastAt=Date.now(); }
   if(e.type==='move'&&!e.revoked){ V.hand.push({a:e.by||e.seat,b:e.seat,k:'move',t:Date.now()}); V.last=e.seat; V.lastAt=Date.now(); }
@@ -7836,7 +7838,12 @@ function ev(e,run){ if(run!==V.run) start(run);
   if(!V.drawQ) V.drawQ=setTimeout(function(){ V.drawQ=0; if(V.on){ drawTable(); paintTicker(); paintTop(); paintMonitor(false); } },160); }
 function aiSeat(run,k){ return (run&&run.seats||[]).filter(function(s){ return s.key===k; })[0]||null; }
 function aiCol(k){ var i=ORDER.indexOf(k); return seatColor(k,i<0?3:i); }
-function aiMsg(run,k,tag,text){ text=String(text||'').replace(/\s+/g,' ').trim(); if(!text) return; var sh=cut(text,150), long=sh!==text;
+function tfPush(k,name,tag,text){ V.feed=V.feed||[]; V.feed.push({k:k,name:name,tag:tag||'',text:cut(String(text||'').replace(/\s+/g,' ').trim(),120),t:Date.now()}); if(V.feed.length>12) V.feed.shift(); try{ tfPaint(); }catch(x){} }
+function tfPaint(){ var box=$('brFeed'); if(!box) return; var F=(V.feed||[]).slice(-3), sig=F.map(function(m){ return m.t+m.k+m.tag; }).join('|'); if(box.dataset.sig===sig&&box.childNodes.length) return; box.dataset.sig=sig;
+  if(!F.length){ box.innerHTML='<div class="v8-tb v8-tb-idle">Ask a question. You will see who says what to whom, right here.</div>'; return; }
+  box.innerHTML=F.map(function(m,i){ var c=aiCol(m.k)||'#7fb8ff', old=i<F.length-1; return '<div class="v8-tb'+(old?' v8-tb-old':'')+'" style="--c:'+c+'"><b>'+esc(m.name)+'</b>'+(m.tag?' <em>'+esc(m.tag)+'</em>':'')+(m.text?': '+esc(m.text):'')+'</div>'; }).join(''); }
+window.SW_TF=function(k,n,t,x){ tfPush(k,n,t,x); };
+function aiMsg(run,k,tag,text){ text=String(text||'').replace(/\s+/g,' ').trim(); if(!text) return; var sh=cut(text,150), long=sh!==text; try{ tfPush(k,seatName(run,k),tag,text); }catch(x){}
   V.msgs.push({who:'o ai',text:text,full:text,short:sh,col:aiCol(k),name:seatName(run,k),tag:tag||'',open:false,long:long}); if(V.msgs.length>60) V.msgs.shift(); paintMsgs(); scrollChat(); }
 function aiHtml(m){ return '<span class="v8-ai-who"><i></i>'+esc(m.name)+(m.tag?' <em>'+esc(m.tag)+'</em>':'')+'</span><span class="v8-ai-t">'+esc(m.open?m.full:m.short)+'</span>'+(m.long?'<button type="button" class="v8-xp" data-i="'+V.msgs.indexOf(m)+'">'+(m.open?'Less':'More')+'</button>':''); }
 function aiAnswer(run,e){ var s=aiSeat(run,e.seat), o=s&&s.out||{}, lab=e.stance&&e.stance!=='U'?cut(optLabel(run,e.stance),50):'';
@@ -8341,6 +8348,13 @@ var LIPS=window.SW_LIPS={v:null,on:false,q:false,lv:0,o:0,lvAt:0,raf:0,
 #swV78 .v8-sq .v8-chart{width:100%;min-width:0}
 #swV78 .v8-sqb .v8-mapc{width:100%;height:100%;padding:12px 4px 4px;box-sizing:border-box}
 #swV78 .v8-keyask{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;padding:10px;border:1px solid #2b4a63;border-radius:14px;background:#0d1a27}#swV78 .v8-keyask input{flex:1 1 200px;min-width:0;background:#06101a;color:#eaf6ff;border:1px solid #33556f;border-radius:10px;padding:10px 12px;font-size:15px}#swV78 .v8-keyask button{background:#7fe3ff;color:#04121c;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}#swV78 .v8-keyask small{flex-basis:100%;color:#ff9a8a;font-size:12px}#swV78 .v8-keyask small:empty{display:none}
+#swV78 .v8-tfeed{width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:9px;pointer-events:none;font:500 21px/1.3 -apple-system,system-ui,sans-serif}
+#swV78 .v8-tb{--c:#7fb8ff;max-width:94%;box-sizing:border-box;background:rgba(6,12,26,.86);border:2px solid var(--c);border-radius:18px;padding:7px 16px;color:#eef4ff;box-shadow:0 0 16px rgba(80,160,255,.35);animation:v8tbIn .35s ease-out;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#swV78 .v8-tb b{color:var(--c)} #swV78 .v8-tb em{font-style:normal;color:#c9d6ea}
+#swV78 .v8-tb-old{opacity:.55;transform:scale(.93);font-size:18px}
+#swV78 .v8-tb-idle{border-style:dashed;border-color:#3a5578;color:#9fb3cc;box-shadow:none;font-size:19px}
+@keyframes v8tbIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#swV78 .v8-tb{animation:none}}
 #swV78 .v8-mm.v8-mm-tbl{position:absolute;left:0;top:0;width:55.6%;height:55.6%;overflow:visible;min-height:0;transform:scale(1.8);transform-origin:0 0;background:none!important}
 #swV78 .v8-mm{position:relative;width:100%;height:100%;min-height:180px;cursor:grab;touch-action:none;background:radial-gradient(ellipse at center,#0d1c2c 0%,#070d16 75%)}#swV78 .v8-mm:active{cursor:grabbing}#swV78 .v8-mm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #swV78 .v8-sqz{position:absolute;right:4px;top:4px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid rgba(127,227,255,.45);background:rgba(7,12,19,.85);color:#9fe8ff;font:700 14px/1 system-ui;display:grid;place-items:center;padding:0;cursor:pointer}
