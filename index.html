@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.29-mindmap-table-dec11';
+var VERSION='v7.38.30-live-websocket-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -8156,8 +8156,8 @@ var LIPS=window.SW_LIPS={v:null,on:false,q:false,lv:0,o:0,lvAt:0,raf:0,
         onError:function(e){ if(window.console) console.warn('live',kind,e); },
         onModeChange:function(m){ if(g!==L.gen) return; L.mode=(m&&m.mode)||''; var el=b(); if(el) el.dataset.sp=L.mode==='speaking'?'1':''; lipTick(); },
         onMessage:function(m){ if(g!==L.gen||!m) return; var who=m.source||m.role, t=m.message||m.text; if(!t) return; if(who==='user') me(t); else say(t); } }; };
-      try{ L.c=await C.startSession(mk('webrtc')); L.kind='webrtc'; }
-      catch(e1){ if(window.console) console.warn('live webrtc failed, using websocket',e1); L.gen++; L.c=await C.startSession(mk('websocket')); L.kind='websocket'; }
+      try{ L.c=await C.startSession(mk('websocket')); L.kind='websocket'; }
+      catch(e1){ if(window.console) console.warn('live websocket failed, using webrtc',e1); L.gen++; L.c=await C.startSession(mk('webrtc')); L.kind='webrtc'; }
       L.volSeen=false; clearInterval(L.lt); L.lt=setInterval(lipTick,40); window.SW_LIVE_KIND=L.kind;
       L.st='live'; paint();
     }catch(x){ if(window.console) console.warn('live',x); done(); say('Live chat could not start right now. It allows one chat at a time and a few a day, so try again in a bit.'); } }
