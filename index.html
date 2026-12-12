@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.23-ask-my-chatgpt-dec11';
+var VERSION='v7.38.24-lipsync-3dbrain-voices-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -3620,22 +3620,33 @@ function hzNext(){ if(HZ.playing||!HZ.q.length) return; var t=HZ.q.shift(); if(h
     .catch(function(e){ if(window.console) console.warn('hazel',e); }).then(function(){ HZ.playing=null; HZ.audio=null; hzNext(); }); }
 /* v7.38.19 (David, Dec 11: "cant i do it for free... no credits" -> "do it"): narration and chat replies use Kokoro, a free open voice that runs on the device (WebGPU). No key, no credits. Devices without WebGPU fall back to their best built-in voice. ElevenLabs stays only for Live. */
 var KK={tts:null,p:null,q:[],busy:false,gen:0,audio:null,bad:false};
+/* v7.38.24 (David, Dec 11: "i want the brain to have its own voice the seats at the table their own voices the avatar have her own ... so they are all talking to eachother and to me ... as a team"): one free Kokoro voice per speaker, and they take turns (each line waits for the last). Only Sarah's voice moves her lips. */
+var KK_V={host:'af_heart',narrator:'bm_george',brain:'bm_george',claude:'am_michael',chatgpt:'af_nova',gemini:'af_aoede',perplexity:'am_puck',grok:'am_fenrir',deepseek:'bm_lewis',meta:'af_sky'};
+function kkVoice(who){ return KK_V[who]||KK_V.narrator; }
 function kkLips(x){ try{ if(window.SW_LIPS) window.SW_LIPS.set(!!x); }catch(e){} }
 function kkSplit(t){ var parts=String(t).match(/[^.!?]+[.!?]*\s*/g)||[t], out=[], cur=''; parts.forEach(function(p){ if((cur+p).length>220&&cur){ out.push(cur.trim()); cur=p; } else cur+=p; }); if(cur.trim()) out.push(cur.trim()); return out; }
 async function kkLoad(){ if(KK.tts) return KK.tts; if(KK.bad) throw new Error('no free voice'); if(!KK.p) KK.p=(async function(){ var ok=false; try{ ok=!!(navigator.gpu&&await navigator.gpu.requestAdapter()); }catch(e){} if(!ok) throw new Error('no WebGPU');
-    var m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js'); KK.tts=await m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'fp32',device:'webgpu'} /* v7.38.22 (David: "the sound is messed up"): fp16 came out distorted; fp32 matches the reference voice */); return KK.tts; })();
+    var m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js'); KK.tts=await m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'fp32',device:'webgpu'}); return KK.tts; })();
   try{ return await KK.p; }catch(e){ KK.bad=true; KK.p=null; throw e; } }
-function kkClip(tts,t){ return tts.generate(t,{voice:'af_heart'}).then(function(a){ return URL.createObjectURL(a.toBlob()); }); }
-function kkPlay(u,g){ return new Promise(function(res){ if(g!==KK.gen||hzMuted()){ res(); return; } var a=new Audio(u); KK.audio=a; a.onplaying=function(){ kkLips(true); }; a.onended=a.onerror=a.onpause=function(){ kkLips(false); try{ URL.revokeObjectURL(u); }catch(x){} res(); }; var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ res(); }); }); }
-function kkDevice(list,g){ var ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance) return; var vs=(ss.getVoices()||[]).filter(function(v){ return /^en/i.test(v.lang||''); }), want=[/Premium/,/Enhanced/,/Ava/,/Zoe/,/Samantha/,/Google US English/,/Aria|Jenny/];
+function kkClip(tts,it){ return tts.generate(it.t,{voice:kkVoice(it.who)}).then(function(a){ var x=a.audio||[], sr=a.sampling_rate||24000, n=Math.max(1,Math.round(sr*0.02)), env=[], v=[];
+    for(var i=0;i<x.length;i+=n){ var s2=0, e=Math.min(x.length,i+n); for(var j=i;j<e;j++) s2+=x[j]*x[j]; var r=Math.sqrt(s2/Math.max(1,e-i)); env.push(r); if(r>0.005) v.push(r); }
+    v.sort(function(p,q){ return p-q; }); var p90=v.length?v[Math.floor(v.length*0.9)]:0.1; return {u:URL.createObjectURL(a.toBlob()), env:env, thr:Math.max(0.012,p90*0.22), it:it}; }); }
+function kkPlay(c,g){ var u=c.u, lips=c.it.who==='host'; return new Promise(function(res){ if(g!==KK.gen||hzMuted()){ res(); return; } var a=new Audio(u), last=-1e9, live=true; KK.audio=a;
+    var tick=function(){ if(!live) return; var i=Math.floor(a.currentTime/0.02), lv=c.env[i]||0, now=performance.now(); if(lv>c.thr) last=now; try{ if(lips) LIPS.gate(now-last<80); }catch(x){} setTimeout(tick,20); };
+    a.onplaying=function(){ if(lips){ kkLips(true); tick(); } }; a.onended=a.onerror=a.onpause=function(){ live=false; if(lips) kkLips(false); try{ URL.revokeObjectURL(u); }catch(x){} res(); };
+    var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ live=false; res(); }); }); }
+function kkDone(it){ try{ if(it&&it.last&&it.res) it.res(); }catch(e){} }
+function kkDevice(list,g){ var ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance){ list.forEach(kkDone); return; } var vs=(ss.getVoices()||[]).filter(function(v){ return /^en/i.test(v.lang||''); }), want=[/Premium/,/Enhanced/,/Ava/,/Zoe/,/Samantha/,/Google US English/,/Aria|Jenny/];
   var v=null; for(var i=0;i<want.length&&!v;i++){ for(var j=0;j<vs.length;j++){ if(want[i].test(vs[j].name)){ v=vs[j]; break; } } }
-  list.forEach(function(t){ var u=new SpeechSynthesisUtterance(t); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US'; u.onstart=function(){ if(g===KK.gen) kkLips(true); }; u.onend=u.onerror=function(){ if(!ss.speaking) kkLips(false); }; try{ ss.speak(u); }catch(e){} }); }
+  list.forEach(function(it){ var u=new SpeechSynthesisUtterance(it.t); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US'; var sk=['claude','chatgpt','gemini','perplexity','grok','deepseek','meta'].indexOf(it.who); if(sk>=0) u.pitch=[1.0,1.1,1.2,0.9,0.8,0.95,1.15][sk]; else if(it.who!=='host') u.pitch=0.85;
+    u.onstart=function(){ if(g===KK.gen&&it.who==='host') kkLips(true); }; u.onend=u.onerror=function(){ if(!ss.speaking) kkLips(false); kkDone(it); }; try{ ss.speak(u); }catch(e){ kkDone(it); } }); }
 async function kkPump(){ if(KK.busy) return; KK.busy=true; var g=KK.gen;
-  try{ var tts; try{ tts=await kkLoad(); }catch(e){ var all=KK.q.splice(0); if(g===KK.gen&&!hzMuted()) kkDevice(all,g); return; }
-    var next=null; while(g===KK.gen&&(next||KK.q.length)){ if(hzMuted()){ KK.q=[]; break; } var cur=next||kkClip(tts,KK.q.shift()); var u=await cur.catch(function(e){ if(window.console) console.warn('voice',e); return null; }); next=KK.q.length?kkClip(tts,KK.q.shift()):null; if(u) await kkPlay(u,g); } }
+  try{ var tts; try{ tts=await kkLoad(); }catch(e){ var all=KK.q.splice(0); if(g===KK.gen&&!hzMuted()) kkDevice(all,g); else all.forEach(kkDone); return; }
+    var next=null; while(g===KK.gen&&(next||KK.q.length)){ if(hzMuted()){ KK.q.splice(0).forEach(kkDone); break; } var cur=next||kkClip(tts,KK.q.shift()); var c=await cur.catch(function(e){ if(window.console) console.warn('voice',e); return null; }); next=KK.q.length?kkClip(tts,KK.q.shift()):null; if(c){ await kkPlay(c,g); kkDone(c.it); } } }
   finally{ KK.busy=false; if(g!==KK.gen&&KK.q.length) kkPump(); } }
-window.SW_SPEAK=function(text,who){ text=String(text||'').replace(/\s+/g,' ').trim().slice(0,900); if(!text||hzMuted()) return; KK.q=KK.q.concat(kkSplit(text)); if(KK.q.length>12) KK.q.splice(0,KK.q.length-12); kkPump(); };
-window.SW_SPEAK_STOP=function(){ KK.gen++; KK.q=[]; try{ if(KK.audio) KK.audio.pause(); }catch(e){} try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} kkLips(false); };
+window.SW_SPEAK=function(text,who){ text=String(text||'').replace(/\s+/g,' ').trim().slice(0,900); return new Promise(function(res){ if(!text||hzMuted()){ res(); return; }
+  var parts=kkSplit(text), w=who||'narrator'; parts.forEach(function(t,i){ KK.q.push({t:t,who:w,last:i===parts.length-1,res:res}); }); if(KK.q.length>14) KK.q.splice(0,KK.q.length-14).forEach(kkDone); kkPump(); }); };
+window.SW_SPEAK_STOP=function(){ KK.gen++; KK.q.splice(0).forEach(kkDone); try{ if(KK.audio) KK.audio.pause(); }catch(e){} try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} kkLips(false); };
 window.SW_KK=KK;
 /* v7.38.8 (David: "i thought its going through claude"): OpenRouter off + Anthropic key saved = Claude answers in the chat on his key */
 var CLO={h:[],busy:false};
@@ -4143,7 +4154,7 @@ function vxUnlock(){ if(VX.unlocked||!window.speechSynthesis) return; VX.unlocke
 function vxSpeak(text, who, done){
   var fin=false, t=0, end=function(){ if(fin) return; fin=true; clearTimeout(t); VX.cur=null; try{ var g=$('swGuide'); if(g) g.classList.remove('say'); }catch(x){} done(); };
   VX.cur={end:end};
-  if(window.SW_SPEAK&&!window.SW_LIVE){ try{ window.SW_SPEAK(text,who); }catch(e){} t=setTimeout(end,30); return; }
+  if(window.SW_SPEAK&&!window.SW_LIVE){ var pr=null; try{ pr=window.SW_SPEAK(text,who); }catch(e){} if(pr&&pr.then){ pr.then(end,end); t=setTimeout(end, Math.max(9000, String(text).length*160)); } else t=setTimeout(end,30); return; }
   var ss=window.speechSynthesis; if(!ss||GUIDE.muted||window.SW_LIVE){ t=setTimeout(end, Math.max(2600, String(text).length*58)); return; }
   var p=vxPick(who), u=new SpeechSynthesisUtterance(text); if(p.voice){ u.voice=p.voice; u.lang=p.voice.lang; } else u.lang='en-US'; u.pitch=p.pitch; u.rate=p.rate;
   u.onend=end; u.onerror=end; u.onboundary=function(){ var g=$('swGuide'); if(g){ g.classList.remove('say'); void g.offsetWidth; g.classList.add('say'); } };
@@ -4176,11 +4187,11 @@ function liveStart(run){
   try{ mindStart(run); }catch(x){} try{ monStart(run); }catch(x){} try{ liveTeach(run); }catch(x){}
   if(!guideOn()) return;
   var n=(run.seats||[]).length, S={intro:true, prio:3};
-  liveSay('Welcome to the round table. Tonight\'s question: '+cut(run.originalQ||run.q,220), Object.assign({step:'The question'},S));
-  liveSay(n+' AIs from different companies are taking their seats. Each answers alone first, then they debate, and only evidence can change a mind.', Object.assign({step:'The team', onSay:function(){ monOpen(); }},S));
+  liveSay('Welcome to the round table. Tonight\'s question: '+cut(run.originalQ||run.q,220), Object.assign({step:'The question',who:'host'},S));
+  liveSay(n+' AIs from different companies are taking their seats. Each answers alone first, then they debate, and only evidence can change a mind.', Object.assign({step:'The team',who:'host', onSay:function(){ monOpen(); }},S));
   (run.seats||[]).forEach(function(s){ var role=SEAT_ROLE[s.key]||'a fresh point of view';
-    liveSay(smName(run,s.key)+', here for '+role+'.', Object.assign({step:'Meet the team', onSay:function(){ var t=performance.now(); MIND.beam[s.key]=t; MIND.flare[s.key]=t+600; }},S)); });
-  liveSay('They are already working. While their answers come in, I will give you the background, then walk you through the debate as it happens.', Object.assign({step:'Starting'},S)); }
+    liveSay('I\'m '+smName(run,s.key)+', here for '+role+'.', Object.assign({step:'Meet the team',who:s.key, onSay:function(){ var t=performance.now(); MIND.beam[s.key]=t; MIND.flare[s.key]=t+600; }},S)); });
+  liveSay('They are already working. While their answers come in, the brain will give you the background and walk you through the debate.', Object.assign({step:'Starting',who:'host'},S)); }
 function liveFill(){ var run=LIVE.run; if(!run) return;
   if(run.status!=='running'){ if(!LIVE.endAt) LIVE.endAt=Date.now(); if(Date.now()-LIVE.endAt>9000){ clearInterval(LIVE.tick); LIVE.tick=0; monClose(); } return; }
   if(!guideOn()||GUIDE.busy||GUIDE.q.length||LIVE.introQ.length) return; if(Date.now()-GUIDE.last<7000) return;
@@ -4320,6 +4331,7 @@ function guideBox(){
 function guideSay(text, o){
   if(!guideOn()||!text) return; o=o||{};
   if(o.once){ if(GUIDE.seen[o.once]) return; GUIDE.seen[o.once]=1; }
+  if(!o.who) o.who='host'; /* v7.38.24: guide lines speak to David, so Sarah says them */
   if(window.speechSynthesis||window.SW_SPEAK) return liveSay(text,o);
   if(o.prio>=2) GUIDE.q=GUIDE.q.filter(function(x){ return x.prio>=2; });
   if(GUIDE.q.length>=3) GUIDE.q=GUIDE.q.filter(function(x){ return x.prio>=1; }).slice(-2);
@@ -6854,7 +6866,7 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
 /* v7.38.19 (David, Dec 11: "make web the google web browser"): the Web box is a live Google window. It floats over the box so redraws never reload it; it searches the current question. */
 var GW={node:null,fr:null,inp:null,auto:''};
 function gwGo(q){ if(!GW.fr) return; q=String(q||'').trim(); GW.fr.src=q?'https://www.google.com/search?igu=1&q='+encodeURIComponent(q):'https://www.google.com/webhp?igu=1'; if(GW.inp&&q) GW.inp.value=q; }
-function gwBuild(){ var d=document.createElement('div'); d.id='v8Gw'; d.innerHTML='<form class="v8-gwbar"><input type="search" placeholder="Search Google" aria-label="Search Google"><button type="submit">Search</button><a target="_blank" rel="noopener noreferrer" title="Open in a new tab">&#8599;</a></form><iframe title="Google" referrerpolicy="no-referrer-when-downgrade"></iframe>';
+function gwBuild(){ var d=document.createElement('div'); d.id='v8Gw'; d.innerHTML='<form class="v8-gwbar"><input type="search" placeholder="Search Google" aria-label="Search Google"><button type="submit">Search</button><a target="_blank" rel="noopener noreferrer" title="Open in a new tab">&#8599;</a><a class="v8-cmc" target="_blank" rel="noopener noreferrer" href="https://coinmarketcap.com/portfolio-tracker/" title="Open my CoinMarketCap account in a new tab">CMC</a></form><iframe title="Google" referrerpolicy="no-referrer-when-downgrade"></iframe>';
   GW.node=d; GW.fr=d.querySelector('iframe'); GW.inp=d.querySelector('input'); var a=d.querySelector('a');
   d.querySelector('form').addEventListener('submit',function(e){ e.preventDefault(); gwGo(GW.inp.value); });
   a.addEventListener('click',function(){ a.href='https://www.google.com/search?q='+encodeURIComponent(GW.inp.value||''); });
@@ -7391,8 +7403,40 @@ function brDrawV735(svg,L,run,seats){ var VH=L.VH||(svg.viewBox&&svg.viewBox.bas
   o.push('<image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" image-rendering="optimizeQuality"/>');
   o.push('<g id="brSway"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality"/></g>');
   o.push('<g id="v8holo" style="mix-blend-mode:screen"></g><g id="brDyn" style="mix-blend-mode:screen"></g>');
+  /* v7.38.24 (David, Dec 11: "can we made the brain 3d and rotating"): the flat brain is covered and a live 3D particle brain spins in its place */
+  o.push('<defs><filter id="br3F" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs><ellipse cx="628" cy="312" rx="330" ry="236" fill="#000" filter="url(#br3F)"/><ellipse cx="628" cy="312" rx="305" ry="212" fill="#000"/>');
+  o.push('<foreignObject x="268" y="62" width="720" height="500"><canvas class="v8-br3" width="720" height="500" style="width:100%;height:100%;display:block" aria-hidden="true"></canvas></foreignObject>');
   o.push('</svg>');
   svg.innerHTML=o.join(''); }
+
+/* v7.38.24: 3D brain. Points on a wrinkled two-hemisphere shape, colored by region like the picture (memory, creativity, reasoning, language, research), spun slowly with glowing links and labels that face you as they come round. */
+var BR3={P:null,E:null,lab:null,t0:performance.now()};
+function br3Build(){ var P=[], sd=7, rnd=function(){ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  var col=function(x,y,z){ var C=[[255,70,80],[190,80,255],[255,160,40],[60,140,255],[50,230,120]], w=[Math.max(0,-z-0.1)*Math.max(0,0.4-y)*3, Math.max(0,-z+0.2)*Math.max(0,y+0.1)*2, Math.max(0,0.7-Math.abs(z))*Math.max(0,y+0.2)*2.2, Math.max(0,z+0.1)*Math.max(0,y+0.5)*1.6, Math.max(0,z+0.2)*Math.max(0,0.2-y)*3], sw=w.reduce(function(a,b){ return a+b; },0)+1e-6, r=0,g=0,b=0; w.forEach(function(v,i){ r+=C[i][0]*v/sw; g+=C[i][1]*v/sw; b+=C[i][2]*v/sw; }); return [r|0,g|0,b|0]; };
+  for(var i=0;i<1100;i++){ var u=rnd()*2-1, th=rnd()*Math.PI*2, sq=Math.sqrt(1-u*u), dx=sq*Math.cos(th), dy=u, dz=sq*Math.sin(th);
+    var wr=1+0.07*Math.sin(dx*11+dz*7)*Math.sin(dy*13+dz*5)+0.04*Math.sin(dz*23+dy*9);
+    var x=dx*0.78*wr, y=dy*0.62*wr, z=dz*1.0*wr; if(y<-0.25) y=-0.25+(y+0.25)*0.55; if(Math.abs(x)<0.06) x+=x<0?-0.05:0.05; x+=x<0?-0.03:0.03;
+    if(y<-0.05&&Math.abs(z)<0.55&&rnd()<0.25){ y-=0.12; x*=1.08; }
+    P.push({x:x,y:y-0.05,z:z,c:col(x,y,z),s:0.6+rnd()*1.1,ph:rnd()*6.28}); }
+  for(var k=0;k<160;k++){ var a=rnd()*Math.PI*2, r=Math.sqrt(rnd()); P.push({x:Math.cos(a)*r*0.42,y:-0.42-rnd()*0.16,z:0.78+Math.sin(a)*r*0.22,c:[120,140,200],s:0.5+rnd()*0.7,ph:rnd()*6.28}); }
+  var E=[]; for(var i2=0;i2<P.length;i2+=2){ var best=-1, bd=1e9; for(var j=0;j<P.length;j+=3){ if(j===i2) continue; var d=(P[i2].x-P[j].x)*(P[i2].x-P[j].x)+(P[i2].y-P[j].y)*(P[i2].y-P[j].y)+(P[i2].z-P[j].z)*(P[i2].z-P[j].z); if(d<bd&&d>0.002){ bd=d; best=j; } } if(best>=0&&bd<0.05) E.push([i2,best,rnd()]); }
+  BR3.P=P; BR3.E=E; BR3.lab=[['MEMORY',-0.35,-0.15,-0.75,'#ff6b78'],['CREATIVITY',-0.4,0.42,-0.4,'#c890ff'],['REASONING',0.05,0.6,0.05,'#ffb45a'],['LANGUAGE',0.45,0.25,0.55,'#6fb0ff'],['RESEARCH',0.4,-0.12,0.7,'#5ef09a']]; }
+function br3Draw(){ var cs=document.querySelectorAll('#swV78 canvas.v8-br3'); if(!cs.length) return; if(!BR3.P) br3Build();
+  var now=performance.now(), t=(now-BR3.t0)/1000, rm=false; try{ rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(x){}
+  var yaw=rm?0.6:t*0.42, tilt=0.18+Math.sin(t*0.3)*0.05, cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
+  var busy=false; try{ busy=running(curRun())||!!(window.SW_LIPS&&window.SW_LIPS.on); }catch(x){} var glow=busy?1.35:1;
+  cs.forEach(function(cv){ var W=cv.width, H=cv.height, g=cv.getContext('2d'); if(!g) return; g.clearRect(0,0,W,H); g.globalCompositeOperation='lighter';
+    var S=Math.min(W*0.46,H*0.62), ox=W/2, oy=H*0.47, pr=function(p){ var x=p.x*cy+p.z*sy, z=-p.x*sy+p.z*cy, y=p.y*ct-z*st, z2=p.y*st+z*ct, f=3/(3+z2); return [ox+x*S*f, oy-y*S*f, z2, f]; };
+    var Q=BR3.P.map(pr);
+    BR3.E.forEach(function(e){ var a=Q[e[0]], b=Q[e[1]], c=BR3.P[e[0]].c, al=(0.10+0.12*(1-(a[2]+1)/2))*glow; g.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al.toFixed(3)+')'; g.lineWidth=1; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke();
+      var ph=(t*0.6+e[2])%1; if(e[2]<0.18){ var x=a[0]+(b[0]-a[0])*ph, y=a[1]+(b[1]-a[1])*ph; g.fillStyle='rgba(255,255,255,'+(0.5*glow).toFixed(2)+')'; g.beginPath(); g.arc(x,y,1.6,0,6.283); g.fill(); } });
+    for(var i=0;i<Q.length;i++){ var q=Q[i], p=BR3.P[i], front=1-(q[2]+1.2)/2.4, tw=0.75+0.25*Math.sin(t*2.2+p.ph), r=p.s*q[3]*(1.6+front*1.4), al=Math.max(0.12,Math.min(1,(0.35+front*0.75)*tw*glow));
+      g.fillStyle='rgba('+p.c[0]+','+p.c[1]+','+p.c[2]+','+(al*0.22).toFixed(3)+')'; g.beginPath(); g.arc(q[0],q[1],r*3.2,0,6.283); g.fill();
+      g.fillStyle='rgba('+Math.min(255,p.c[0]+60)+','+Math.min(255,p.c[1]+60)+','+Math.min(255,p.c[2]+60)+','+al.toFixed(3)+')'; g.beginPath(); g.arc(q[0],q[1],r,0,6.283); g.fill(); }
+    g.globalCompositeOperation='source-over'; g.textAlign='center'; g.font='700 '+Math.round(H*0.042)+'px system-ui,-apple-system,sans-serif';
+    BR3.lab.forEach(function(l){ var q=pr({x:l[1],y:l[2],z:l[3]}), vis=Math.max(0,Math.min(1,(-q[2]+0.15)*2.2)); if(vis<0.05) return; g.globalAlpha=vis; g.shadowColor=l[4]; g.shadowBlur=12; g.fillStyle='#fff'; g.fillText(l[0],q[0],q[1]); g.shadowBlur=0; g.globalAlpha=1; });
+    var sx=ox, syy=oy+S*0.62; g.globalCompositeOperation='lighter'; var gr=g.createLinearGradient(sx,syy-20,sx,H); gr.addColorStop(0,'rgba(255,170,60,0.0)'); gr.addColorStop(1,'rgba(255,170,60,0.55)'); g.strokeStyle=gr; g.lineWidth=5; g.beginPath(); g.moveTo(sx,syy-10); g.bezierCurveTo(sx-8,syy+20,sx+8,H-30,sx,H); g.stroke(); g.globalCompositeOperation='source-over'; }); }
+(function br3Loop(){ var go=function(){ try{ br3Draw(); }catch(e){} }; var last=0, raf=function(){ last=performance.now(); go(); requestAnimationFrame(raf); }; requestAnimationFrame(raf); setInterval(function(){ if(performance.now()-last>200) go(); },120); })();
 function brPaintV735(g,now,L){ var G=BR.g; if(!G||!G.pic) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
@@ -7498,7 +7542,9 @@ function brDraw(svg,L,run,seats){ var VH=L.VH||340, o=[], keys=[], f=function(v)
   /* his real brain, with the stem dropping into the hub */
   var vb=B.vb, bh=B.w*vb[3]/vb[2];
   o.push('<svg x="'+B.x+'" y="'+B.y+'" width="'+B.w+'" height="'+f(bh)+'" viewBox="'+vb.join(' ')+'" overflow="visible">');
-  o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality"/></g>');
+  o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality" opacity="0"/></g>');
+  /* v7.38.24: the flat brain is hidden and a live 3D particle brain spins in its place */
+  o.push('<foreignObject x="318" y="96" width="620" height="470"><canvas class="v8-br3" width="620" height="470" style="width:100%;height:100%;display:block" aria-hidden="true"></canvas></foreignObject>');
   o.push('<g id="brDyn" style="mix-blend-mode:screen"></g></svg>');
   o.push('</svg>');
   svg.innerHTML=o.join(''); }
@@ -7974,7 +8020,9 @@ body.sw-or-off #v8Conn,body.sw-or-off #swSign{display:none!important}
 /* v7.25.1 (David: "the voice is still crackling ... she's not moving her lips"):
    crackle = websocket mode plays each 24 kHz chunk the moment it lands, with no jitter buffer (late chunk = gap = click; per-chunk resampling clicks too).
    WebRTC mode gets a real jitter buffer and packet-loss concealment. Lips = her talking clip fades in, muted and looping, while her voice is actually sounding. */
-var LIPS=window.SW_LIPS={v:null,on:false,off:0,
+/* v7.38.24 (David, Dec 11: "its not lip syncing good its way off"): the talking clip now shows only while her voice is actually loud (checked every 20-40 ms), so the mouth opens on words and closes in the gaps */
+var LIPS=window.SW_LIPS={v:null,on:false,off:0,q:false,
+  gate:function(open){ var q=!open; if(q===LIPS.q) return; LIPS.q=q; var t=document.getElementById('v8Exp'); if(t) t.classList.toggle('lip-q',q); },
   el:function(){ var v=LIPS.v; if(!v){ v=document.createElement('video'); v.className='v8-lips'; v.muted=true; v.defaultMuted=true; v.setAttribute('muted',''); v.loop=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.setAttribute('aria-hidden','true'); v.src='host-talk.mp4?v=7142'; LIPS.v=v; } return v; },
   place:function(){ var t=document.getElementById('v8Exp'), v=LIPS.el(); if(t&&v.parentNode!==t){ var img=t.querySelector('img.v8-host'); if(img&&img.nextSibling) t.insertBefore(v,img.nextSibling); else t.appendChild(v); } if(t){ t.classList.toggle('lip-on',LIPS.on); var img2=t.querySelector('img.v8-host'); if(img2){ try{ v.style.transform=getComputedStyle(img2).transform; }catch(x){} } } },
   set:function(on){ on=!!on; LIPS.place(); if(on===LIPS.on) return; LIPS.on=on; var v=LIPS.el(), t=document.getElementById('v8Exp'); if(t) t.classList.toggle('lip-on',on); clearTimeout(LIPS.off);
@@ -7982,8 +8030,8 @@ var LIPS=window.SW_LIPS={v:null,on:false,off:0,
     else LIPS.off=setTimeout(function(){ if(!LIPS.on) try{ v.pause(); }catch(x){} },300); } };
 setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); },150);
 (function(){ var AG='agent_2201m990ppdvftvaentjzrxmv603', L={c:null,st:'idle',gen:0,mode:'',volSeen:false,voiceAt:0,lt:0};
-  function lipTick(){ var v=0; try{ v=L.c&&L.c.getOutputVolume?(+L.c.getOutputVolume()||0):0; }catch(x){} if(v>0.012){ L.volSeen=true; L.voiceAt=Date.now(); }
-    LIPS.set(L.st==='live'&&L.mode==='speaking'&&(!L.volSeen||Date.now()-L.voiceAt<350)); }
+  function lipTick(){ var v=0; try{ v=L.c&&L.c.getOutputVolume?(+L.c.getOutputVolume()||0):0; }catch(x){} if(v>0.03){ L.volSeen=true; L.voiceAt=Date.now(); }
+    var sp=L.st==='live'&&L.mode==='speaking'; LIPS.set(sp&&(!L.volSeen||Date.now()-L.voiceAt<600)); LIPS.gate(sp&&(!L.volSeen||Date.now()-L.voiceAt<90)); }
   function b(){ return document.getElementById('v8Live'); }
   function say(t){ try{ window.SW_V78&&window.SW_V78.say(t); }catch(x){} }
   function me(t){ try{ window.SW_V78&&window.SW_V78.user&&window.SW_V78.user(t); }catch(x){} }
@@ -8032,7 +8080,7 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
         onMessage:function(m){ if(g!==L.gen||!m) return; var who=m.source||m.role, t=m.message||m.text; if(!t) return; if(who==='user') me(t); else say(t); } }; };
       try{ L.c=await C.startSession(mk('webrtc')); L.kind='webrtc'; }
       catch(e1){ if(window.console) console.warn('live webrtc failed, using websocket',e1); L.gen++; L.c=await C.startSession(mk('websocket')); L.kind='websocket'; }
-      L.volSeen=false; clearInterval(L.lt); L.lt=setInterval(lipTick,90); window.SW_LIVE_KIND=L.kind;
+      L.volSeen=false; clearInterval(L.lt); L.lt=setInterval(lipTick,40); window.SW_LIVE_KIND=L.kind;
       L.st='live'; paint();
     }catch(x){ if(window.console) console.warn('live',x); done(); say('Live chat could not start right now. It allows one chat at a time and a few a day, so try again in a bit.'); } }
   async function stop(){ var c=L.c; L.st='idle'; paint(); try{ if(c) await c.endSession(); }catch(x){} done(); }
@@ -8252,7 +8300,8 @@ setInterval(function(){ if(LIPS.v&&(LIPS.on||LIPS.v.parentNode)) LIPS.place(); }
 
 /* v7.25.1: Sarah's lips. Her talking clip sits over the photo and fades in only while her voice is sounding */
 #swV78 .v8-exp video.v8-lips{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform-origin:50% 35%;opacity:0;transition:opacity .18s ease;pointer-events:none}
-#swV78 .v8-exp.lip-on video.v8-lips{opacity:1}
+#swV78 .v8-exp.lip-on video.v8-lips{opacity:1;transition:opacity .05s linear}
+#swV78 .v8-exp.lip-on.lip-q video.v8-lips{opacity:0}
 </style>
 <script id="sw-v710">
 /* v7.10: one sound at a time, and a stop / pause / mute bar you can always see while sound plays. */
@@ -8485,6 +8534,7 @@ body.sw-pk-off #swV78 .v8-sqb,body.sw-pk-off #swV78 .v8-hslot>.v8-sqb,body.sw-pk
 #v8Gw .v8-gwbar input{flex:1;min-width:0;height:30px;border-radius:999px;border:1px solid #2d3d57;background:#16213a;color:#eaf2ff;padding:0 12px;font-size:14px}
 #v8Gw .v8-gwbar button{height:30px;border-radius:999px;border:0;background:#4285f4;color:#fff;font-weight:700;padding:0 12px;cursor:pointer}
 #v8Gw .v8-gwbar a{color:#9fc1ff;text-decoration:none;font-size:18px;padding:0 6px}
+#v8Gw .v8-gwbar a.v8-cmc{font-size:12px;font-weight:800;color:#fff;background:#3861fb;border-radius:999px;padding:6px 10px;line-height:1}
 #v8Gw iframe{flex:1;border:0;width:100%;background:#fff}
 /* v7.38.19 (David, Dec 11: "get rid of this ill figure out how i want to use this"): Paid / Free switch hidden for now */
 #swV78 .v8-seg[aria-label="Paid or free"],#v8TierSeg{display:none!important}
