@@ -1946,7 +1946,7 @@ function urlsIn(t){ var m=String(t||'').match(/https?:\/\/[^\s"'<>)\]]+/gi)||[];
 var SELF_ID=/\b(as|i am|i'm|being|speaking as)\s+(an?\s+)?(claude|chatgpt|gpt[-\w.]*|openai'?s? model|gemini|google'?s? model|perplexity|grok|xai'?s? model|deepseek|llama|meta ai|muse|qwen|kimi|glm|anthropic'?s? model)\b/gi;
 function anon(t){ return String(t||'').replace(SELF_ID,'$1 [seat]'); }
 async function sha256(t){ try{ var c=(typeof crypto!=='undefined'&&crypto.subtle)?crypto.subtle:null; if(!c) return ''; var b=await c.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('').slice(0,16); }catch(e){ return ''; } }
-var VERSION='v7.38.28-mini-councils-dec11';
+var VERSION='v7.38.29-mindmap-table-dec11';
 var CHECKER_FALLBACK='perplexity/sonar';
 var CLERK_MODEL='mistralai/mistral-large-2512';
 var REFEREE='google/gemini-4-carbon';
@@ -6819,8 +6819,8 @@ function mvDraw(ts){ ts=performance.now(); MMV.raf=0; var boxes=document.querySe
   for(var b=0;b<boxes.length;b++){ var box=boxes[b], cv=box.querySelector('canvas'); if(!cv) continue; var W=box.clientWidth, H=box.clientHeight; if(W<20||H<20) continue;
     var dpr=Math.min(2,window.devicePixelRatio||1); if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
     var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-    var bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.7); bg.addColorStop(0,'rgba(40,90,140,.18)'); bg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=bg; g.fillRect(0,0,W,H);
-    var S=Math.min(W,H)/560, F=520;
+    var bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.7); bg.addColorStop(0,'rgba(40,90,140,.18)'); bg.addColorStop(1,'rgba(0,0,0,0)'); if(!box.classList.contains('v8-mm-tbl')){ g.fillStyle=bg; g.fillRect(0,0,W,H); }
+    var S=Math.min(W,H)/560*(box.classList.contains('v8-mm-tbl')?1.55:1), F=520;
     var P=function(x,y,z){ var X=x*cy-z*sy, Z=x*sy+z*cy, Y=y*cp-Z*sp, Z2=y*sp+Z*cp; var s=F/Math.max(140,F+Z2); return {x:W/2+X*s*S*1.02, y:H/2+Y*s*S*1.02, s:s, z:Z2}; };
     MMV.stars.forEach(function(st){ var p=P(st.x,st.y,st.z); if(!isFinite(p.x)||!isFinite(p.y)) return; var a=Math.max(0.05,Math.min(0.5,(p.s-0.5)*0.6)); g.fillStyle='rgba(160,210,255,'+a.toFixed(2)+')'; g.beginPath(); g.arc(p.x,p.y,st.r*p.s,0,6.283); g.fill(); });
     var pr={}; MMV.nodes.forEach(function(n){ if(ts>=n.born) pr[n.id]=P(n.x,n.y,n.z); });
@@ -7605,11 +7605,12 @@ function brDraw(svg,L,run,seats){ var VH=L.VH||340, o=[], keys=[], f=function(v)
   /* his real brain, with the stem dropping into the hub */
   var vb=B.vb, bh=B.w*vb[3]/vb[2];
   o.push('<svg x="'+B.x+'" y="'+B.y+'" width="'+B.w+'" height="'+f(bh)+'" viewBox="'+vb.join(' ')+'" overflow="visible">');
-  o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality"/></g>');
-  /* v7.38.26 (David: "put the old brain back"): the 3D brain is off; his picture's brain is back */
-  o.push('<g id="brDyn" style="mix-blend-mode:screen"></g></svg>');
+  o.push('<g id="brSway" style="mix-blend-mode:screen"><image href="'+PIC.src+'" x="0" y="0" width="1254" height="1254" preserveAspectRatio="none" clip-path="url(#pgBrain)" image-rendering="optimizeQuality" opacity="0"/></g>');
+  /* v7.38.29 (David, Dec 11: "make the mind map instead of the brain" ... "Yes, build it"): the live mind map floats over the table where the brain was. Drag it to spin. */
+  o.push('<foreignObject x="150" y="10" width="960" height="560" overflow="visible"><div xmlns="http://www.w3.org/1999/xhtml" class="v8-mm v8-mm-tbl" title="Drag to spin"><canvas role="img" aria-label="Living 3D mind map of the council"></canvas></div></foreignObject>');
+  o.push('<g id="brDyn" style="display:none"></g></svg>');
   o.push('</svg>');
-  svg.innerHTML=o.join(''); }
+  svg.innerHTML=o.join(''); try{ mvKick(); }catch(x){} }
 function brPaint(g,now,L){ var G=BR.g; if(!G||!G.pf) return; var run=curRun(), live=running(run), f2=function(v){ return Math.round(v*10)/10; }, rm=holoRM(), o=[], keys=G.keys, t=(now-HO.t0)/1000;
   var sig=live?('run|'+((run&&run.q)||'')):(run&&run.q?'done|'+run.q:'idle');
   if(sig!==SP.sig){ SP.sig=sig; SP.ev=[]; SP.seen=live?now:0; }
@@ -8341,6 +8342,7 @@ var LIPS=window.SW_LIPS={v:null,on:false,q:false,lv:0,o:0,lvAt:0,raf:0,
 #swV78 .v8-sq .v8-chart{width:100%;min-width:0}
 #swV78 .v8-sqb .v8-mapc{width:100%;height:100%;padding:12px 4px 4px;box-sizing:border-box}
 #swV78 .v8-keyask{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;padding:10px;border:1px solid #2b4a63;border-radius:14px;background:#0d1a27}#swV78 .v8-keyask input{flex:1 1 200px;min-width:0;background:#06101a;color:#eaf6ff;border:1px solid #33556f;border-radius:10px;padding:10px 12px;font-size:15px}#swV78 .v8-keyask button{background:#7fe3ff;color:#04121c;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}#swV78 .v8-keyask small{flex-basis:100%;color:#ff9a8a;font-size:12px}#swV78 .v8-keyask small:empty{display:none}
+#swV78 .v8-mm.v8-mm-tbl{position:absolute;left:0;top:0;width:55.6%;height:55.6%;overflow:visible;min-height:0;transform:scale(1.8);transform-origin:0 0;background:none!important}
 #swV78 .v8-mm{position:relative;width:100%;height:100%;min-height:180px;cursor:grab;touch-action:none;background:radial-gradient(ellipse at center,#0d1c2c 0%,#070d16 75%)}#swV78 .v8-mm:active{cursor:grabbing}#swV78 .v8-mm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #swV78 .v8-sqz{position:absolute;right:4px;top:4px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid rgba(127,227,255,.45);background:rgba(7,12,19,.85);color:#9fe8ff;font:700 14px/1 system-ui;display:grid;place-items:center;padding:0;cursor:pointer}
 @media (max-width:600px){ #swV78 .v8-home.g{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:5px} #swV78 .v8-sqz{width:24px;height:24px;font-size:13px} #swV78 .v8-sql{font-size:9.5px} }
